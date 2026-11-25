@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import IrodsButtons from '@/components/IrodsButtons.vue'
+import IrodsDropdown from '@/components/IrodsDropdown.vue'
 import { type IrodsButtonsRendererParams } from '@/types.ts'
 
 // External Data ---------------------------------------------------------------
@@ -21,16 +22,19 @@ function getIrodsPath (params: IrodsButtonsRendererParams) {
 </script>
 
 <template>
-  <IrodsButtons
-      :enabled="getEnabledState(params as IrodsButtonsRendererParams)"
-      :irods-backend-enabled="params?.irodsBackendEnabled"
-      :irods-dir-modal-ref="params?.modalRef"
-      :irods-path="getIrodsPath(params as IrodsButtonsRendererParams)"
-      :irods-status="params?.irodsStatus"
-      :irods-webdav-url="params?.irodsWebdavUrl"
-      :notify-cb="params?.notifyCb"
-      :show-file-list="true">
-  </IrodsButtons>
+  <IrodsDropdown
+    :enabled="getEnabledState(params as IrodsButtonsRendererParams)"
+    :irods-backend-enabled="params?.irodsBackendEnabled"
+    :irods-dir-modal-ref="params?.modalRef"
+    :irods-path="getIrodsPath(params as IrodsButtonsRendererParams)"
+    :irods-status="params?.irodsStatus"
+    :irods-webdav-url="params?.irodsWebdavUrl"
+    :mango-enable="params?.mangoEnable"
+    :mango-url="params?.mangoUrl"
+    :notify-cb="params?.notifyCb"
+    :show-file-list="true"
+    teleport-target=".card">
+  </IrodsDropdown>
 </template>
 
 <style scoped>

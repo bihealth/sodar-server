@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { BButton } from 'bootstrap-vue-next'
 
-import IrodsButtons from '@/components/IrodsButtons.vue'
+import IrodsDropdown from '@/components/IrodsDropdown.vue'
 import IrodsStatsBadge from '@/components/IrodsStatsBadge.vue'
 import TableDetailModal from '@/components/modals/TableDetailModal.vue'
 
@@ -97,7 +97,7 @@ function getTitleTextClass (): string {
           </span>
         </span>
       </span>
-      <!-- Buttons -->
+      <!-- Buttons and dropdown -->
       <span class="text-nowrap">
         <!-- Table detail modal button -->
         <BButton
@@ -108,15 +108,17 @@ function getTitleTextClass (): string {
           <i class="iconify" data-icon="mdi:information-slab-circle">
           </i>
         </BButton>
-        <IrodsButtons
+        <IrodsDropdown
             v-if="!appStore.editMode"
             :irods-backend-enabled="appStore.sodarContext!.irods_backend_enabled"
             :irods-path="tableContext!.irods_path"
             :irods-status="appStore.sodarContext!.irods_status"
             :irods-webdav-url="appStore.sodarContext!.irods_webdav_url"
+            :mango-enable="appStore.sodarContext!.mango_enable"
+            :mango-url="appStore.sodarContext!.mango_url"
             :notify-cb="appStore.notifyCb"
             :show-file-list="false">
-        </IrodsButtons>
+        </IrodsDropdown>
         <BButton
             v-if="appStore.editMode"
             variant="primary"

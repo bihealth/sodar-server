@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import IrodsButtons from '@/components/IrodsButtons.vue'
+import IrodsDropdown from '@/components/IrodsDropdown.vue'
 import { type AssayShortcut } from '@/types.ts'
 import { useAppStore } from '@/stores/appStore.ts'
 import { useTableStore } from '@/stores/tableStore.ts'
@@ -8,6 +10,7 @@ import { useTableStore } from '@/stores/tableStore.ts'
 
 const appStore = useAppStore()
 const tableStore = useTableStore()
+const card = ref(null)
 defineProps(['assayUuid', 'modalRef'])
 
 // Helpers ---------------------------------------------------------------------
@@ -22,7 +25,7 @@ function getTextClass (shortcut: AssayShortcut): string {
 </script>
 
 <template>
-  <div v-if="appStore.getPerm('view_files')"
+  <div ref="card" v-if="appStore.getPerm('view_files')"
        class="card sodar-ss-assay-shortcut-card">
     <div class="card-header">
       <h4>Assay Shortcuts</h4>
@@ -48,7 +51,7 @@ function getTextClass (shortcut: AssayShortcut): string {
              :title="shortcut.title">
           </i>
         </span>
-        <IrodsButtons
+        <IrodsDropdown
             :edit-mode="false"
             :enabled="shortcut.enabled"
             :extra-links="shortcut.extra_links"
@@ -58,9 +61,12 @@ function getTextClass (shortcut: AssayShortcut): string {
             :irods-path="shortcut.path"
             :irods-status="appStore.sodarContext!.irods_status"
             :irods-webdav-url="appStore.sodarContext!.irods_webdav_url"
+            :mango-enable="appStore.sodarContext!.mango_enable"
+            :mango-url="appStore.sodarContext!.mango_url"
             :notify-cb="appStore.notifyCb"
-            :show-file-list="true">
-        </IrodsButtons>
+            :show-file-list="true"
+            :teleport-target="card">
+        </IrodsDropdown>
       </span>
     </div>
   </div>
