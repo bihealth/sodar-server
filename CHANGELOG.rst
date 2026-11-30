@@ -87,6 +87,7 @@ Fixed
     - Unwanted ``ISATab`` deletion on sheet restore failure (#2599)
     - Uncaught exceptions in sheet config restore (#2602)
     - User ``display_config`` settings not cleared on display config rebuild (#2602)
+    - Table header button padding (#2654)
 
 Removed
 -------

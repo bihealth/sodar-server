@@ -143,6 +143,7 @@ h4 {
 }
 .sodar-ss-table-header-btn {
   height: 30px;
+  line-height: 25px;
   padding-top: 2px;
   margin-top: -2px;
 }
