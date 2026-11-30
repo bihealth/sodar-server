@@ -32,11 +32,10 @@ UI.
 Differences in edit mode compared to browsing mode:
 
 - Navigation tabs and dropdown are hidden.
-- The app header displays the edit mode status badge along with the
-  :ref:`investigation property editing <app_samplesheets_edit_inv>` and
-  :ref:`sheet version backup <app_samplesheets_edit_version>` buttons.
+- The app header displays the edit mode status badge and possible additional
+  badges.
 - The :guilabel:`Sheet Operations` dropdown is replaced by the
-  :guilabel:`Finish Editing` button.
+  :guilabel:`Editing Operations` dropdown.
 - Study and assay headers contain buttons to open modals for
   :ref:`study and assay property editing <app_samplesheets_edit_study>`.
 - An :guilabel:`Insert Row` button is added to the table header of each study
@@ -47,18 +46,19 @@ Differences in edit mode compared to browsing mode:
 - iRODS columns are hidden and replaced by a row edit column.
 - Hyperlinks for e.g. ontology terms are not rendered in table cells.
 
-.. figure:: _static/app_samplesheets/edit_nav_buttons.png
+.. figure:: _static/app_samplesheets/edit_mode_header.png
     :align: center
-    :scale: 75%
+    :scale: 80%
 
-    Editing status badge and navigation buttons
+    Editing status badge and editing dropdown
 
 .. note::
 
     Currently, SODAR allows editing a single study at a time. When in edit mode,
     study navigation is hidden. To switch to editing a different study in a
-    multi-study project, you need to first click on :guilabel:`Finish Editing`,
-    then navigate to the desired study.
+    multi-study project, you need to first click on :guilabel:`Finish Editing`
+    in the :guilabel:`Editing Operations` dropdown, then navigate to the
+    desired study.
 
 
 .. _app_samplesheets_edit_inv:
@@ -66,9 +66,9 @@ Differences in edit mode compared to browsing mode:
 Investigation Properties
 ========================
 
-To update investigation properties, click on the button on the left side of the
-:guilabel:`Finish Editing` button. This will open a modal with a form to edit
-currently supported investigation variables.
+To update investigation properties, Open the :guilabel:`Editing Operations`
+dropdown and click on :guilabel:`Update Investigation`. This will open a modal
+with a form to edit currently supported investigation variables.
 
 **TODO:** Add screenshot
 
@@ -393,14 +393,15 @@ sheets when cells are edited and rows inserted or deleted. The application also
 enables saving backup versions of the entire ISA-Tab, which can be restored or
 exported later.
 
-There are two ways to save a backup version. Upon clicking the *Finish Editing*,
-button, the current sheet version is automatically saved as a backup version if
-changes have been made since entering the edit mode.
+There are two ways to save a backup version. Upon selecting the
+:guilabel:`Finish Editing` item in the :guilabel:`Editing Operations` dropdown,
+the current sheet version is automatically saved as a backup version if changes
+have been made since entering the edit mode.
 
-The user can also save a backup version manually by clicking the save button
-next to the :guilabel:`Finish Editing` button. This opens a modal where you can
-enter an optional description for the version for e.g. specifying which changes
-were made and why.
+The user can also save a backup version manually by clicking the
+:guilabel:`Save Sheet Version` item in the same dropdown. This opens a modal
+in which you can enter an optional description for the version for e.g.
+specifying which changes were made and why.
 
 .. figure:: _static/app_samplesheets/edit_version_modal.png
     :align: center
@@ -417,13 +418,14 @@ For further details on browsing and managing backup sheet versions, see
 Finish Editing
 ==============
 
-To finish editing and return to the sample sheet browsing view, you can click on
-the :guilabel:`Finish Editing` button. In most cases this is not strictly
-necessary, as all the edits you have made have already been committed.
+To finish editing and return to the sample sheet browsing view, you can open the
+:guilabel:`Editing Operations` dropdown and click the :guilabel:`Finish Editing`
+item. In most cases this is not strictly necessary, as all the edits you have
+made have already been committed.
 
 Certain changes will require a study cache update for the UI to be correctly
 displayed for browsing. In that case, you will see an :guilabel:`Update Cache`
-badge next to the application title bar edit buttons. When displayed, you are
+badge next to the application title bar edit controls. When displayed, you are
 strongly recommended to trigger cache updating by either clicking on
 :guilabel:`Finish Editing`, or selecting :guilabel:`Update Sheet Cache` from
 the :guilabel:`Sheet Operations` dropdown while in the browsing view. For more
@@ -433,7 +435,7 @@ information, see :ref:`app_samplesheets_edit_cache`.
     :align: center
     :scale: 75%
 
-    Edit mode buttons with cache update alert displayed
+    Edit mode controls with cache update alert displayed
 
 
 .. _app_samplesheets_edit_column_config:

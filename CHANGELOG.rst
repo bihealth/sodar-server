@@ -74,6 +74,7 @@ Changed
     - Omit top header "name" suffixes in vue3app rendering (#1772)
     - Optimize ``cancer`` study app cache update iRODS queries (#477)
     - Prevent ``ColumnConfigModal`` closing on backdrop click (#2627)
+    - Replace edit control buttons with dropdown (#2635)
 
 Fixed
 -----

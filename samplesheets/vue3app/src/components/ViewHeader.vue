@@ -300,27 +300,6 @@ function truncate (s: string, maxLen: number): string {
           </a>
         </span>
       </div>
-      <!-- Edit investigation button -->
-      <BButton
-          v-if="appStore.editMode"
-          id="sodar-ss-btn-inv-edit"
-          variant="info"
-          class="mr-1"
-          title="Update investigation metadata and properties"
-          @click="invEditCompRef!.show()">
-        <i class="iconify" data-icon="mdi:file-document-edit"></i>
-      </BButton>
-      <!-- Save version button -->
-      <BButton
-          v-if="appStore.editMode"
-          id="sodar-ss-btn-version-save"
-          variant="primary"
-          class="mr-1"
-          title="Save current sheet version as backup"
-          :disabled="editStore.versionSaved"
-          @click="versionSaveCompRef!.show()">
-        <i class="iconify" data-icon="mdi:content-save-all"></i>
-      </BButton>
       <!-- Operations dropdown -->
       <BDropdown
           v-if="!appStore.editMode"
@@ -476,20 +455,40 @@ function truncate (s: string, maxLen: number): string {
           <span v-if="appStore.sodarContext.irods_status">and Data</span>
         </BDropdownItem>
       </BDropdown>
-      <!-- Finish editing button (replace op dropdown in edit mode) -->
-      <BButton
+      <!-- Editing dropdown (replace ops dropdown in edit mode) -->
+      <BDropdown
           v-if="appStore.editMode"
+          id="sodar-ss-edit-dropdown"
+          text="Editing Operations"
           variant="primary"
-          class="text-left"
-          id="sodar-ss-btn-edit-finish"
-          :title="getFinishEditTitle()"
-          @click="toggleEditMode()"
-          :disabled="editStore.unsavedRow !== null">
-        Finish Editing
-        <span class="pull-right">
+          placement="bottom-end">
+        <BDropdownItem
+            class="sodar-ss-edit-item"
+            id="sodar-ss-edit-item-inv"
+            title="Update investigation metadata and properties"
+            @click="invEditCompRef!.show()">
+          <i class="iconify" data-icon="mdi:folder-edit"></i>
+          Update Investigation
+        </BDropdownItem>
+        <BDropdownItem
+            class="sodar-ss-edit-item"
+            id="sodar-ss-edit-item-save"
+            title="Save current sheet version as backup"
+            :disabled="editStore.versionSaved"
+            @click="versionSaveCompRef!.show()">
+          <i class="iconify" data-icon="mdi:content-save-all"></i>
+          Save Sheet Version
+        </BDropdownItem>
+        <BDropdownItem
+            class="sodar-ss-edit-item"
+            id="sodar-ss-edit-item-finish"
+            :title="getFinishEditTitle()"
+            @click="toggleEditMode()"
+            :disabled="editStore.unsavedRow !== null">
           <i class="iconify" data-icon="mdi:check-bold"></i>
-        </span>
-      </BButton>
+          Finish Editing
+        </BDropdownItem>
+      </BDropdown>
     </div>
   </div>
   <InvestigationEditModal

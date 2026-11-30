@@ -25,6 +25,7 @@ Major feature release.
 - :ref:`Add sheet cache update REST API view <api_samplesheets>`
 - :ref:`Add setzonepaths management command <admin_commands_sodar>`
 - Add Python v3.14 support
+- Update sample sheet edit mode controls
 - :ref:`Upgrade Sample Sheets REST API version to v1.3 <api_samplesheets_version_1_3>`
 - Upgrade to Node.js v26
 - Upgrade to SODAR Core v1.5.2
