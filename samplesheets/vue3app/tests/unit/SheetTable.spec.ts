@@ -102,7 +102,7 @@ describe('SheetTable.vue', () => {
     // Register ag-grid modules
     ModuleRegistry.registerModules([AllCommunityModule])
   })
-  
+
   beforeEach(() => {
     vi.resetAllMocks()
 

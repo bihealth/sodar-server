@@ -22,7 +22,7 @@ const valid = ref<boolean>(true)
 
 // Internal Vars ---------------------------------------------------------------
 
-const lcLookup: Array<string> = []
+let lcLookup: Array<string> = []
 
 // Setup -----------------------------------------------------------------------
 
@@ -48,11 +48,13 @@ function enableInsert () {
 
 function onDeleteClick (cKey: string) {
   delete cFields.value[cKey]
+  const lookupKey = cKey.trim().toLowerCase()
+  lcLookup = lcLookup.filter(s => s !== lookupKey)
 }
 
 function onInsertClick () {
   cFields.value[insKey.value.trim()] = insVal.value.trim()
-  lcLookup.push(insVal.value.trim())
+  lcLookup.push(insKey.value.trim().toLowerCase())
   insKey.value = ''
   insVal.value = ''
 }

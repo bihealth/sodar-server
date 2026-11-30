@@ -140,4 +140,32 @@ describe('IsaCommentEditSection.vue', () => {
     expect(wrapper.find(insKeySel).classes()).toContain('text-danger')
     expect(wrapper.find(insBtnSel).attributes().disabled).toBeDefined()
   })
+
+  test('insert comment and enter duplicate key', async () => {
+    const wrapper = mountComponent()
+    await wrapper.find(insKeySel).setValue(cKey3)
+    await wrapper.find(insValSel).setValue(cVal)
+    expect(wrapper.find(insKeySel).classes()).not.toContain('text-danger')
+    await wrapper.find(insBtnSel).trigger('click')
+    await wrapper.find(insKeySel).setValue(cKey3)
+    await wrapper.find(insValSel).setValue(cVal)
+    // Newly added comment should be checked for
+    expect(wrapper.find(insKeySel).classes()).toContain('text-danger')
+    expect(wrapper.find(insBtnSel).attributes().disabled).toBeDefined()
+  })
+
+  test('delete comment and re-enter key', async () => {
+    const wrapper = mountComponent()
+    await wrapper.find(insKeySel).setValue(cKey3)
+    await wrapper.find(insValSel).setValue(cVal)
+    await wrapper.find(insBtnSel).trigger('click')
+    const rows = wrapper.findAll(rowSel)
+    expect(rows.length).toBe(3)
+    await rows[2]!.find(delBtnSel).trigger('click')
+    await wrapper.find(insKeySel).setValue(cKey3)
+    await wrapper.find(insValSel).setValue(cVal)
+    // It should be OK to re-enter key
+    expect(wrapper.find(insKeySel).classes()).not.toContain('text-danger')
+    expect(wrapper.find(insBtnSel).attributes().disabled).not.toBeDefined()
+  })
 })
