@@ -20,22 +20,19 @@ const props = defineProps(['assayMode', 'editModalRef', 'tableUuid'])
 const tableDetailModalComponent = ref<typeof TableDetailModal | null>(null)
 const tableContext = ref<SodarContextAssay | SodarContextStudy | null>(null)
 const tableType = ref<string>('')
-
-// Internal Vars ---------------------------------------------------------------
-
-let tableTitle
+const tableTitle = ref<string>('')
 
 // Setup -----------------------------------------------------------------------
 
 if (!props.assayMode) {
   tableContext.value = appStore.sodarContext!.studies[
     props.tableUuid] as SodarContextStudy
-  tableTitle = 'Study'
+  tableTitle.value = 'Study'
   tableType.value = 'study'
 } else {
   tableContext.value = appStore.sodarContext!.studies[
     appStore.currentStudyUuid]!.assays[props.tableUuid] as SodarContextAssay
-  tableTitle = 'Assay'
+  tableTitle.value = 'Assay'
   tableType.value = 'assay'
 }
 const tableIdSuffix = tableType.value + '-' + props.tableUuid
@@ -122,11 +119,12 @@ function getTitleTextClass (): string {
         </IrodsButtons>
         <BButton
             v-if="appStore.editMode"
-            variant="info"
-            :class="'sodar-list-btn sodar-ss-btn-edit-' + tableType"
+            variant="primary"
+            :class="'sodar-ss-table-header-btn sodar-ss-btn-edit-' + tableType"
             :title="'Update ' + tableType + ' metadata and properties'"
             @click="editModalRef!.show(tableUuid)">
           <i class="iconify" data-icon="mdi:lead-pencil"></i>
+          Update {{ tableTitle }}
         </BButton>
       </span>
     </div>
@@ -142,5 +140,10 @@ function getTitleTextClass (): string {
 h4 {
   margin-left: 30px;
   text-indent: -30px;
+}
+.sodar-ss-table-header-btn {
+  height: 30px;
+  padding-top: 2px;
+  margin-top: -2px;
 }
 </style>

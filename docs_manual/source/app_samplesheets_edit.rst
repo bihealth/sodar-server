@@ -80,8 +80,8 @@ with a form to edit currently supported investigation variables.
 Study Properties
 ================
 
-To update  study properties, click on the button on the right side of the study
-header containing the study title. This will open a modal with a form to edit
+To update  study properties, click the :guilabel:`Update Study` button on
+the right side of the study header. This will open a modal with a form to edit
 currently supported study variables.
 
 **TODO:** Add screenshot
@@ -94,9 +94,9 @@ currently supported study variables.
 Assay Properties
 ================
 
-To update  assay properties, click on the button on the right side of the assay
-header containing the assay title. This will open a modal containing a form
-similar to study properties.
+To update  assay properties, click the :guilabel:`Update Assay` button on the
+right side of the assay header. This will open a modal containing a form similar
+to study properties.
 
 **TODO:** Add screenshot
 
