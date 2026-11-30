@@ -75,8 +75,8 @@ function onInsertKeyInput () {
     <tr>
       <th colspan="3">Comments</th>
     </tr>
-    <tr v-for="(cKey, cIdx) in Object.keys(cFields)"
-        :key="cIdx"
+    <tr v-for="cKey in Object.keys(cFields)"
+        :key="cKey"
         class="sodar-ss-isa-comment-edit-row">
       <td>
         {{ cKey }}
@@ -102,31 +102,31 @@ function onInsertKeyInput () {
         </BButton>
       </td>
     </tr>
-  <tr>
-    <td class="sodar-ss-isa-comment-td-insert-key">
-      <BFormInput
-          v-model="insKey"
-          :class="'sodar-ss-isa-comment-insert-key ' + insKeyClass"
-          @update:model-value="onInsertKeyInput()">
-      </BFormInput>
-    </td>
-    <td>
-      <BFormInput
-          v-model="insVal"
-          class="sodar-ss-isa-comment-insert-value">
-      </BFormInput>
-    </td>
-    <td>
-      <BButton
-          variant="primary"
-          class="sodar-list-btn sodar-ss-row-btn
-                 sodar-ss-isa-comment-insert-btn"
-          :disabled="!enableInsert()"
-          @click="onInsertClick()">
-        <i class="iconify" data-icon="mdi:plus-thick"></i>
-      </BButton>
-    </td>
-  </tr>
+    <tr>
+      <td class="sodar-ss-isa-comment-td-insert-key">
+        <BFormInput
+            v-model="insKey"
+            :class="'sodar-ss-isa-comment-insert-key ' + insKeyClass"
+            @update:model-value="onInsertKeyInput()">
+        </BFormInput>
+      </td>
+      <td>
+        <BFormInput
+            v-model="insVal"
+            class="sodar-ss-isa-comment-insert-value">
+        </BFormInput>
+     </td>
+      <td>
+        <BButton
+            variant="primary"
+            class="sodar-list-btn sodar-ss-row-btn
+                   sodar-ss-isa-comment-insert-btn"
+            :disabled="!enableInsert()"
+            @click="onInsertClick()">
+          <i class="iconify" data-icon="mdi:plus-thick"></i>
+        </BButton>
+      </td>
+    </tr>
   </tbody>
 </template>
 
