@@ -68,7 +68,7 @@ from samplesheets.tests.test_views import (
     CONFIG_DATA_DEFAULT,
     SHEET_PATH_SMALL2_ALT,
 )
-from samplesheets.utils import get_node_obj, get_ext_link_labels
+from samplesheets.utils import get_node_obj, get_ext_link_labels, get_mango_url
 from samplesheets.views import SheetImportMixin
 from samplesheets.views_ajax import (
     ACTIVE_REQ_ALERT,
@@ -309,6 +309,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'parser_warnings': (True if self.inv.parser_warnings else False),
             'irods_webdav_enabled': settings.IRODS_WEBDAV_ENABLED,
             'irods_webdav_url': settings.IRODS_WEBDAV_URL,
+            'mango_enable': settings.MANGO_ENABLE,
+            'mango_url': get_mango_url(self.project, self.user),
             'external_link_labels': get_ext_link_labels(),
             'ontology_url_template': settings.SHEETS_ONTOLOGY_URL_TEMPLATE,
             'ontology_url_skip': settings.SHEETS_ONTOLOGY_URL_SKIP,
@@ -503,6 +505,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'parser_warnings': False,
             'irods_webdav_enabled': settings.IRODS_WEBDAV_ENABLED,
             'irods_webdav_url': settings.IRODS_WEBDAV_URL,
+            'mango_enable': settings.MANGO_ENABLE,
+            'mango_url': get_mango_url(self.project, self.user),
             'external_link_labels': None,
             'min_col_width': settings.SHEETS_MIN_COLUMN_WIDTH,
             'max_col_width': settings.SHEETS_MAX_COLUMN_WIDTH,
@@ -719,6 +723,19 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'is_superuser': True,
         }
         self.assertEqual(rd['perms'], expected)
+
+    @override_settings(MANGO_ENABLE=True)
+    def test_get_with_mango(self):
+        """Test GET with ManGO enabled"""
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+
+        rd = json.loads(response.data)
+        self.assertTrue(rd['mango_enable'])
+        self.assertEqual(
+            rd['mango_url'], get_mango_url(self.project, self.user)
+        )
 
 
 class TestStudyTablesAjaxView(IrodsAccessTicketMixin, SamplesheetsViewTestBase):
