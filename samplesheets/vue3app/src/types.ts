@@ -461,9 +461,12 @@ export interface IrodsDropdownRendererParams {
   irodsBackendEnabled: boolean
   irodsStatus: boolean
   irodsWebdavUrl: string
+  mangoEnable: boolean
+  mangoUrl: string
   modalRef: TemplateRef
   notifyCb?: NotifyCb
   value: AssayIrodsPath | null
+  teleportTarget: TemplateRef | string | null
 }
 
 export interface StudyShortcutsRendererParams {

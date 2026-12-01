@@ -58,40 +58,41 @@ describe('IrodsDropdown.vue', () => {
   test('render component with default properties', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) { // All buttons should be enabled
-      expect(buttons[i]?.attributes().disabled).not.toBeDefined()
+    const items = wrapper.findAll('.sodar-list-item')
+    expect(items.length).toBe(5)
+    for (let i = 0; i < items.length; i++) { // All buttons should be enabled
+      expect(items[i]?.attributes().disabled).not.toBeDefined()
     }
     // Ensure variable button is present
-    expect(wrapper.find('.sodar-ss-irods-list-btn').exists()).toBe(true)
+    expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(true)
   })
 
   test('hide list button with showFileList=false', async () => {
     props.showFileList = false
     const wrapper = mountComponent()
-    expect(wrapper.findAll('.sodar-list-btn').length).toBe(4)
-    expect(wrapper.find('.sodar-ss-irods-list-btn').exists()).toBe(false)
+    expect(wrapper.findAll('.sodar-list-item').length).toBe(4)
+    expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(false)
   })
 
   test('hide list button with irodsBackendEnabled=false', async () => {
     props.irodsBackendEnabled = false
     const wrapper = mountComponent()
-    expect(wrapper.findAll('.sodar-list-btn').length).toBe(4)
-    expect(wrapper.find('.sodar-ss-irods-list-btn').exists()).toBe(false)
+    expect(wrapper.findAll('.sodar-list-item').length).toBe(4)
+    expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(false)
   })
 
   test('hide list button with empty irodsWebdavUrl', async () => {
     props.irodsWebdavUrl = ''
     const wrapper = mountComponent()
-    expect(wrapper.findAll('.sodar-list-btn').length).toBe(4)
-    expect(wrapper.find('.sodar-ss-irods-list-btn').exists()).toBe(false)
+    expect(wrapper.findAll('.sodar-list-item').length).toBe(4)
+    expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(false)
   })
 
   test('disable buttons with irodsStatus=false', async () => {
     props.irodsStatus = false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
+    const buttons = wrapper.findAll('.sodar-list-item button')
+    expect(buttons.length).toBe(5)
     for (let i = 0; i < buttons.length; i++) {
       expect(buttons[i]?.attributes().disabled).toBeDefined()
     }
@@ -100,7 +101,8 @@ describe('IrodsDropdown.vue', () => {
   test('disable buttons with enabled=false', async () => {
     props.enabled = false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
+    const buttons = wrapper.findAll('.sodar-list-item button')
+    expect(buttons.length).toBe(5)
     for (let i = 0; i < buttons.length; i++) {
       expect(buttons[i]?.attributes().disabled).toBeDefined()
     }
@@ -111,7 +113,7 @@ describe('IrodsDropdown.vue', () => {
     expect(mockModal.show).not.toHaveBeenCalled()
     props.irodsDirModalRef = mockModal
     const wrapper = mountComponent()
-    await wrapper.find('.sodar-ss-irods-list-btn').trigger('click')
+    await wrapper.find('.sodar-ss-irods-list-item button').trigger('click')
     expect(mockModal.show).toHaveBeenCalled()
   })
 
@@ -119,13 +121,13 @@ describe('IrodsDropdown.vue', () => {
     props.extraLinks = [ticketLink]
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const buttons = wrapper.findAll('.sodar-list-btn')
+    const buttons = wrapper.findAll('.sodar-list-item button')
     expect(buttons.length).toBe(6)
     for (let i = 0; i < buttons.length; i++) {
       expect(buttons[i]?.attributes().disabled).not.toBeDefined()
     }
     // Ensure extra link button is present
-    expect(wrapper.find('.sodar-irods-ticket-access-1-btn').exists()).toBe(true)
+    expect(wrapper.find('.sodar-irods-ticket-access-1-item').exists()).toBe(true)
   })
 
   test('display disabled extra link', async () => {
@@ -134,7 +136,7 @@ describe('IrodsDropdown.vue', () => {
     props.extraLinks = [link]
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const btn = wrapper.find('.sodar-irods-ticket-access-1-btn')
+    const btn = wrapper.find('.sodar-irods-ticket-access-1-item')
     expect(btn.attributes().disabled).not.toBeDefined()
   })
 
@@ -142,7 +144,7 @@ describe('IrodsDropdown.vue', () => {
     props.notifyCb = vi.fn()
     expect(props.notifyCb).not.toHaveBeenCalled()
     const wrapper = mountComponent()
-    await wrapper.find('.sodar-ss-irods-copy-btn').trigger('click')
+    await wrapper.find('.sodar-ss-irods-copy-item button').trigger('click')
     expect(mockCopy).toHaveBeenCalledWith(props.irodsPath)
     expect(props.notifyCb).toHaveBeenCalledWith(
       IRODS_PATH_COPY_MSG, VARIANT_INFO)
@@ -152,7 +154,7 @@ describe('IrodsDropdown.vue', () => {
     props.notifyCb = vi.fn()
     expect(props.notifyCb).not.toHaveBeenCalled()
     const wrapper = mountComponent()
-    await wrapper.find('.sodar-irods-copy-dav-btn').trigger('click')
+    await wrapper.find('.sodar-irods-copy-dav-item button').trigger('click')
     expect(mockCopy).toHaveBeenCalledWith(
       props.irodsWebdavUrl + props.irodsPath)
     expect(props.notifyCb).toHaveBeenCalledWith(
