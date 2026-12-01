@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { BDropdown, BDropdownItemButton } from 'bootstrap-vue-next'
 import { useClipboard } from '@vueuse/core'
-import { ref, onMounted } from 'vue'
 import {
   IRODS_PATH_COPY_MSG,
   VARIANT_INFO,
@@ -75,7 +74,7 @@ function getEnabledState (): boolean {
     </BDropdownItemButton>
     <BDropdownItemButton
         class="sodar-list-item sodar-ss-irods-item sodar-ss-irods-copy-item
-               sodar-irods-copy-dav-item mr-1"
+               sodar-irods-copy-dav-item"
         @click="copy(props.irodsWebdavUrl + props.irodsPath,
                      WEBDAV_URL_COPY_MSG)"
         :disabled="!getEnabledState()">
@@ -91,11 +90,11 @@ function getEnabledState (): boolean {
       </a>
     </BDropdownItemButton>
     <BDropdownItemButton
-        class="sodar-list-item sodar-ss-irods-item sodar-irods-dav-item"
+        class="sodar-list-item sodar-ss-irods-item sodar-irods-mango-item"
         :disabled="!(getEnabledState() && mangoEnable)">
       <a
           :class="'dropdown-item p-0' + (getEnabledState() && mangoEnable ? '' : ' disabled')"
-          :href="irodsMangoUrl + irodsPath">
+          :href="mangoUrl + irodsPath">
         <i class="iconify" data-icon="mdi:open-in-new"></i> Open in ManGO
       </a>
     </BDropdownItemButton>
