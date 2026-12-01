@@ -32,7 +32,7 @@ function getIrodsPath (params: IrodsDropdownRendererParams) {
     :mango-url="params?.mangoUrl"
     :notify-cb="params?.notifyCb"
     :show-file-list="true"
-    teleport-target=".card">
+    :teleport-target="params?.teleportTarget">
   </IrodsDropdown>
 </template>
 

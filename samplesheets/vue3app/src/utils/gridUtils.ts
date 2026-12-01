@@ -158,6 +158,7 @@ export function getAssayIrodsHeaderGroup (
           irodsWebdavUrl: sodarContext.irods_webdav_url,
           modalRef: modalRef,
           notifyCb: notifyCb,
+          teleportTarget: '.card',
         },
         editable: false,
         field: 'irodsLinks',

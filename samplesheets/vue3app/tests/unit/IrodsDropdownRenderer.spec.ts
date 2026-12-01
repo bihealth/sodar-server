@@ -21,8 +21,11 @@ const defaultParams: IrodsDropdownRendererParams = {
   irodsBackendEnabled: true,
   irodsStatus: true,
   irodsWebdavUrl: 'https://davrods.local',
+  mangoEnable: true,
+  mangoUrl: 'https://mango.local/mango/collection/browse',
   modalRef: {} as TemplateRef,
-  value: { path: ASSAY_PATH_PREFIX + collName, enabled: true }
+  value: { path: ASSAY_PATH_PREFIX + collName, enabled: true },
+  teleportTarget: null
 }
 let params: IrodsDropdownRendererParams
 
@@ -52,23 +55,25 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with default params', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    expect(buttons.length).toBe(4)
-    for (let i = 0; i < 3; i++) { // All buttons should be enabled
+    console.log(wrapper.findAll('*'))
+    const buttons = wrapper.findAll('.sodar-list-item button')
+    expect(buttons.length).toBe(5)
+    for (let i = 0; i < buttons.length; i++) { // All buttons should be enabled
       expect(buttons[i]?.attributes().disabled).not.toBeDefined()
     }
     // Assert variable button is present
-    expect(wrapper.find('.sodar-ss-irods-list-btn').exists()).toBe(true)
+    expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(true)
     // Buttons should link to value path
-    expect(wrapper.find('.sodar-irods-dav-btn').attributes().href).toBe(
+    expect(wrapper.find('.sodar-irods-dav-item a').attributes().href).toBe(
       params.irodsWebdavUrl + (params.value as AssayIrodsPath).path)
   })
 
   test('render component with value.enabled=false', async () => {
     (params.value as AssayIrodsPath).enabled = false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    for (let i = 0; i < 3; i++) { // All buttons should be disabled
+    const buttons = wrapper.findAll('.sodar-list-item button')
+    expect(buttons.length).toBe(5)
+    for (let i = 0; i < buttons.length; i++) { // All buttons should be disabled
       expect(buttons[i]?.attributes().disabled).toBeDefined()
     }
   })
@@ -76,8 +81,9 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with empty path in value', async () => {
     (params.value as AssayIrodsPath).path = ''
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    for (let i = 0; i < 3; i++) { // All buttons should be disabled
+    const buttons = wrapper.findAll('.sodar-list-item button')
+    expect(buttons.length).toBe(5)
+    for (let i = 0; i < buttons.length; i++) { // All buttons should be disabled
       expect(buttons[i]?.attributes().disabled).toBeDefined()
     }
   })
@@ -85,27 +91,29 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with no value', async () => {
     params.value = null
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    for (let i = 0; i < 3; i++) { // All buttons should be enabled
+    const buttons = wrapper.findAll('.sodar-list-item button')
+    expect(buttons.length).toBe(5)
+    for (let i = 0; i < buttons.length; i++) { // All buttons should be enabled
       expect(buttons[i]?.attributes().disabled).not.toBeDefined()
     }
     // Buttons should link to assay root path
-    expect(wrapper.find('.sodar-irods-dav-btn').attributes().href).toBe(
+    expect(wrapper.find('.sodar-irods-dav-item a').attributes().href).toBe(
       params.irodsWebdavUrl + params.assayIrodsPath)
   })
 
   test('render component with irodsStatus=false', async () => {
     params.irodsStatus= false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    for (let i = 0; i < 3; i++) { // All buttons should be disabled
+    const buttons = wrapper.findAll('.sodar-list-item button')
+    expect(buttons.length).toBe(5)
+    for (let i = 0; i < buttons.length; i++) { // All buttons should be disabled
       expect(buttons[i]?.attributes().disabled).toBeDefined()
     }
   })
 
   test('copy iRODS path to clipboard on button click', async () => {
     const wrapper = mountComponent()
-    await wrapper.find('.sodar-ss-irods-copy-btn').trigger('click')
+    await wrapper.find('.sodar-ss-irods-copy-item button').trigger('click')
     expect(mockCopy).toHaveBeenCalledWith(params.value!.path)
     expect(params.notifyCb).toHaveBeenCalledWith(
       IRODS_PATH_COPY_MSG, VARIANT_INFO)

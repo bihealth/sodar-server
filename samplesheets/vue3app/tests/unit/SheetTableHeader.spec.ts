@@ -201,7 +201,7 @@ describe('SheetTableHeader.vue', () => {
   test('copy iRODS path to clipboard on button click', async () => {
     expect(mockNotifyCb).not.toHaveBeenCalled()
     const wrapper = mountComponent(studyProps)
-    await wrapper.find('.sodar-ss-irods-copy-btn').trigger('click')
+    await wrapper.find('.sodar-ss-irods-copy-item button').trigger('click')
     expect(mockCopy).toHaveBeenCalledWith(STUDY_PATH)
     expect(mockNotifyCb).toHaveBeenCalledWith(
       IRODS_PATH_COPY_MSG, VARIANT_INFO)
