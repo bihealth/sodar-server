@@ -8,7 +8,7 @@ import SheetTable from '@/components/SheetTable.vue'
 import DataCellEditor from '@/components/editors/DataCellEditor.vue'
 import DataCellRenderer from '@/components/renderers/DataCellRenderer.vue'
 import HeaderEditRenderer from '@/components/renderers/HeaderEditRenderer.vue'
-import IrodsButtonsRenderer from '@/components/renderers/IrodsButtonsRenderer.vue'
+import IrodsDropdownRenderer from '@/components/renderers/IrodsDropdownRenderer.vue'
 import RowEditRenderer from '@/components/renderers/RowEditRenderer.vue'
 import StudyShortcutsRenderer from '@/components/renderers/StudyShortcutsRenderer.vue'
 
@@ -95,7 +95,7 @@ describe('SheetTable.vue', () => {
       DataCellEditor,
       DataCellRenderer,
       HeaderEditRenderer,
-      IrodsButtonsRenderer,
+      IrodsDropdownRenderer,
       RowEditRenderer,
       StudyShortcutsRenderer
     }

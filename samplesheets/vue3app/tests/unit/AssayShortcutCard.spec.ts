@@ -91,7 +91,7 @@ describe('AssayShortcutCard.vue', () => {
     const tableStore = useTableStore()
     const wrapper = mountComponent()
     const shortcuts = wrapper.findAll('.sodar-ss-assay-shortcut')
-    const buttons = wrapper.findAll('.sodar-ss-irods-list-btn')
+    const buttons = wrapper.findAll('.sodar-ss-irods-list-item button')
     // Assert order of shortcuts, misc files should be disabled
     expect(buttons[0]?.attributes().disabled).not.toBeDefined()
     expect(shortcuts[1]?.text()).toContain('Misc Files')
@@ -106,17 +106,17 @@ describe('AssayShortcutCard.vue', () => {
     const wrapper = mountComponent()
     const shortcuts = wrapper.findAll('.sodar-ss-assay-shortcut')
     expect(shortcuts[2]?.text()).toContain('TrackHubX')
-    const buttons = shortcuts[2]?.findAll('.sodar-list-btn')
-    expect(buttons?.length).toBe(5)
-    const extraBtn = shortcuts[2]?.find('.sodar-irods-ticket-access-1-btn')
+    const buttons = shortcuts[2]?.findAll('.sodar-list-item')
+    expect(buttons?.length).toBe(6)
+    const extraBtn = shortcuts[2]?.find('.sodar-irods-ticket-access-1-item')
     expect(extraBtn?.exists()).toBe(true)
-    // Extra link rendering details testsd in IrodsButtons tests
+    // Extra link rendering details tested in IrodsDropdown tests
   })
 
   test('copy iRODS path to clipboard on button click', async () => {
     expect(mockNotifyCb).not.toHaveBeenCalled()
     const wrapper = mountComponent()
-    await wrapper.find('.sodar-ss-irods-copy-btn').trigger('click')
+    await wrapper.find('.sodar-ss-irods-copy-item button').trigger('click')
     expect(mockCopy).toHaveBeenCalledWith(
       `${ASSAY_PATH}/${RESULTS_REPORTS_DIR}`)
     expect(mockNotifyCb).toHaveBeenCalledWith(
