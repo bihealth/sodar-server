@@ -75,6 +75,7 @@ Changed
     - Optimize ``cancer`` study app cache update iRODS queries (#477)
     - Prevent ``ColumnConfigModal`` closing on backdrop click (#2627)
     - Replace edit control buttons with dropdown (#2635)
+    - Split editing documentation into multiple files (#2614)
 
 Fixed
 -----

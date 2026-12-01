@@ -29,11 +29,11 @@ Table of Contents
 ^^^^^^^^^^^^^^^^^
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Contents:
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Introduction
     :name: sodar_intro
 
@@ -41,7 +41,7 @@ Table of Contents
     glossary
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: User Interface
     :name: user_interface
 
@@ -60,7 +60,7 @@ Table of Contents
     ui_alerts
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Sample Sheets
     :name: sample_sheets
 
@@ -69,6 +69,7 @@ Table of Contents
     app_samplesheets_create
     app_samplesheets_export
     app_samplesheets_edit
+    app_samplesheets_cache
     app_samplesheets_version
     app_samplesheets_irods_ticket
     app_samplesheets_irods_delete
@@ -76,7 +77,7 @@ Table of Contents
     app_samplesheets_sync
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Landing Zones
     :name: landing_zones
 
