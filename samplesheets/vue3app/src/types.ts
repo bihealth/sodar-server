@@ -456,7 +456,7 @@ export interface HeaderEditRendererGetParams {
   tableUuid: string
 }
 
-export interface IrodsButtonsRendererParams {
+export interface IrodsDropdownRendererParams {
   assayIrodsPath: string
   irodsBackendEnabled: boolean
   irodsStatus: boolean

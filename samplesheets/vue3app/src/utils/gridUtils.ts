@@ -150,7 +150,7 @@ export function getAssayIrodsHeaderGroup (
           'sodar-ss-data-no-focus'
         ],
         cellDataType: 'text',
-        cellRenderer: 'IrodsButtonsRenderer',
+        cellRenderer: 'IrodsDropdownRenderer',
         cellRendererParams: {
           assayIrodsPath: assayContext.irods_path,
           irodsStatus: sodarContext.irods_status,

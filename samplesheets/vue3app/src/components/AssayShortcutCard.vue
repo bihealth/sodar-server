@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import IrodsButtons from '@/components/IrodsButtons.vue'
 import IrodsDropdown from '@/components/IrodsDropdown.vue'
 import { type AssayShortcut } from '@/types.ts'
 import { useAppStore } from '@/stores/appStore.ts'

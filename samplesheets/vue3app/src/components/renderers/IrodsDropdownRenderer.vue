@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import IrodsButtons from '@/components/IrodsButtons.vue'
 import IrodsDropdown from '@/components/IrodsDropdown.vue'
-import { type IrodsButtonsRendererParams } from '@/types.ts'
+import { type IrodsDropdownRendererParams } from '@/types.ts'
 
 // External Data ---------------------------------------------------------------
 
@@ -9,13 +8,13 @@ defineProps({ params: Object })
 
 // Helpers ---------------------------------------------------------------------
 
-function getEnabledState (params: IrodsButtonsRendererParams) {
+function getEnabledState (params: IrodsDropdownRendererParams) {
   if (!params.value) return true
-  if (!params.value.path) return false // Disable buttons if path=null
+  if (!params.value.path) return false // Disable items if path=null
   return params.value.enabled
 }
 
-function getIrodsPath (params: IrodsButtonsRendererParams) {
+function getIrodsPath (params: IrodsDropdownRendererParams) {
   if (params.value) return params.value.path
   return params.assayIrodsPath
 }
@@ -23,10 +22,10 @@ function getIrodsPath (params: IrodsButtonsRendererParams) {
 
 <template>
   <IrodsDropdown
-    :enabled="getEnabledState(params as IrodsButtonsRendererParams)"
+    :enabled="getEnabledState(params as IrodsDropdownRendererParams)"
     :irods-backend-enabled="params?.irodsBackendEnabled"
     :irods-dir-modal-ref="params?.modalRef"
-    :irods-path="getIrodsPath(params as IrodsButtonsRendererParams)"
+    :irods-path="getIrodsPath(params as IrodsDropdownRendererParams)"
     :irods-status="params?.irodsStatus"
     :irods-webdav-url="params?.irodsWebdavUrl"
     :mango-enable="params?.mangoEnable"

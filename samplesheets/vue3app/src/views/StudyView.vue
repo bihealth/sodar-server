@@ -10,7 +10,7 @@ import ColumnToggleModal from '@/components/modals/ColumnToggleModal.vue'
 import DataCellEditor from '@/components/editors/DataCellEditor.vue'
 import DataCellRenderer from '@/components/renderers/DataCellRenderer.vue'
 import HeaderEditRenderer from '@/components/renderers/HeaderEditRenderer.vue'
-import IrodsButtonsRenderer from '@/components/renderers/IrodsButtonsRenderer.vue'
+import IrodsDropdownRenderer from '@/components/renderers/IrodsDropdownRenderer.vue'
 import IrodsDirModal from '@/components/modals/IrodsDirModal.vue'
 import ObjectSelectEditor from '@/components/editors/ObjectSelectEditor.vue'
 import OntologyEditModal from '@/components/modals/OntologyEditModal.vue'
@@ -177,7 +177,7 @@ defineExpose({
   DataCellEditor,
   DataCellRenderer,
   HeaderEditRenderer,
-  IrodsButtonsRenderer,
+  IrodsDropdownRenderer,
   ObjectSelectEditor,
   OntologyEditor,
   RowEditRenderer,
