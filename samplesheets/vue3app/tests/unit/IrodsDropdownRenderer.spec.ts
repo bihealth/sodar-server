@@ -22,7 +22,7 @@ const defaultParams: IrodsDropdownRendererParams = {
   irodsStatus: true,
   irodsWebdavUrl: 'https://davrods.local',
   mangoEnable: true,
-  mangoUrl: 'https://mango.local/mango/collection/browse',
+  mangoUrl: 'https://mango.local/mango/collection/browse/',
   modalRef: {} as TemplateRef,
   value: { path: ASSAY_PATH_PREFIX + collName, enabled: true },
   teleportTarget: null
@@ -55,7 +55,6 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with default params', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    console.log(wrapper.findAll('*'))
     const buttons = wrapper.findAll('.sodar-list-item button')
     expect(buttons.length).toBe(5)
     for (let i = 0; i < buttons.length; i++) { // All buttons should be enabled
@@ -66,6 +65,8 @@ describe('IrodsDropdownRenderer.vue', () => {
     // Buttons should link to value path
     expect(wrapper.find('.sodar-irods-dav-item a').attributes().href).toBe(
       params.irodsWebdavUrl + (params.value as AssayIrodsPath).path)
+    expect(wrapper.find('.sodar-irods-mango-item a').attributes().href).toBe(
+      params.mangoUrl + (params.value as AssayIrodsPath).path)
   })
 
   test('render component with value.enabled=false', async () => {
@@ -99,6 +100,8 @@ describe('IrodsDropdownRenderer.vue', () => {
     // Buttons should link to assay root path
     expect(wrapper.find('.sodar-irods-dav-item a').attributes().href).toBe(
       params.irodsWebdavUrl + params.assayIrodsPath)
+    expect(wrapper.find('.sodar-irods-mango-item a').attributes().href).toBe(
+      params.mangoUrl + params.assayIrodsPath)
   })
 
   test('render component with irodsStatus=false', async () => {
