@@ -91,11 +91,11 @@ function getEnabledState (): boolean {
     </BDropdownItemButton>
     <BDropdownItemButton
         class="sodar-list-item sodar-ss-irods-item sodar-irods-mango-item"
-        :disabled="!(getEnabledState() && mangoEnable)">
+        :disabled="!(getEnabledState() && props.mangoEnable && props.mangoUrl)">
       <a
-          :class="'dropdown-item p-0' + (getEnabledState() && mangoEnable ? '' : ' disabled')"
+          :class="'dropdown-item p-0' + (getEnabledState() && props.mangoEnable && props.mangoUrl ? '' : ' disabled')"
           :href="mangoUrl + irodsPath">
-        <i class="iconify" data-icon="mdi:open-in-new"></i> Open in ManGO
+        <i class="iconify" data-icon="mdi:open-in-app"></i> Open in ManGO
       </a>
     </BDropdownItemButton>
   </BDropdown>

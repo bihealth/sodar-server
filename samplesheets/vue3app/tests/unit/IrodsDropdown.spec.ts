@@ -24,10 +24,10 @@ const defaultProps: IrodsDropdownProps = {
   irodsDirModalRef: null,
   irodsWebdavUrl: 'https://davrods.local',
   mangoEnable: true,
-  mangoUrl: 'https://mango.local/mango/collection/browse',
+  mangoUrl: 'https://mango.local/mango/collection/browse/',
   irodsPath: ASSAY_PATH,
   irodsStatus: true,
-  showFileList: true,
+  showFileList: true
 }
 let props: IrodsDropdownProps
 
@@ -58,11 +58,13 @@ describe('IrodsDropdown.vue', () => {
   test('render component with default properties', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const items = wrapper.findAll('.sodar-list-item')
-    expect(items.length).toBe(5)
-    for (let i = 0; i < items.length; i++) { // All buttons should be enabled
-      expect(items[i]?.attributes().disabled).not.toBeDefined()
+    const buttons = wrapper.findAll('.sodar-list-item button')
+    expect(buttons.length).toBe(5)
+    for (let i = 0; i < buttons.length; i++) { // All buttons should be enabled
+      expect(buttons[i]?.attributes().disabled).not.toBeDefined()
     }
+    expect(wrapper.find('.sodar-irods-mango-item a').attributes().href).toBe(
+      props.mangoUrl + props.irodsPath)
     // Ensure variable button is present
     expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(true)
   })
@@ -159,6 +161,13 @@ describe('IrodsDropdown.vue', () => {
       props.irodsWebdavUrl + props.irodsPath)
     expect(props.notifyCb).toHaveBeenCalledWith(
       WEBDAV_URL_COPY_MSG, VARIANT_INFO)
+  })
+
+  test('disable ManGO button with mangoEnable=false', async () => {
+    props.mangoEnable = false
+    const wrapper = mountComponent()
+    expect(wrapper.find('.sodar-irods-mango-item button').attributes().disabled).toBeDefined()
+    expect(wrapper.find('.sodar-irods-mango-item a').classes('disabled')).toBeDefined()
   })
 })
 
