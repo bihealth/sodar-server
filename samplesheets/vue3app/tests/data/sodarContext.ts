@@ -130,7 +130,7 @@ export const sodarContext: SodarContext = {
   parser_warnings: true,
   irods_webdav_enabled: true,
   irods_webdav_url: 'https://davrods.local',
-  mango_enable: false,
+  mango_enable: true,
   mango_url: 'https://mango.local/mango/collection/browse',
   external_link_labels: {
     'x-generic-remote': 'External ID',

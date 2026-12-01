@@ -13,7 +13,7 @@ export interface IsaCommentEditSectionProps {
   mandatory?: Array<string>
 }
 
-export interface IrodsButtonsProps {
+export interface IrodsDropdownProps {
   enabled: boolean
   extraLinks: Array<object> // TODO: Improve
   irodsBackendEnabled: boolean
@@ -21,6 +21,8 @@ export interface IrodsButtonsProps {
   irodsPath: string
   irodsStatus: boolean
   irodsWebdavUrl: string
+  mangoEnable: boolean
+  mangoUrl: string
   notifyCb?: NotifyCb
   showFileList: boolean
 }
