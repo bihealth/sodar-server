@@ -101,6 +101,8 @@ export interface SodarContext {
   irods_status: boolean | null
   irods_webdav_enabled: boolean
   irods_webdav_url: string
+  mango_enable: boolean
+  mango_url: string
   max_col_width: number
   min_col_width: number
   ontology_url_skip?: Array<string>
