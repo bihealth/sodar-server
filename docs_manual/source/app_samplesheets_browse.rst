@@ -40,7 +40,7 @@ Study Title
     The study title is displayed here. To the right hand side you will find
     a badge listing iRODS file statistics for the study. The
     :guilabel:`Study Details` button opens a modal with study metadata. The
-    rightmost buttons link out to iRODS storage on the study level.
+    rightmost dropdown links out to iRODS storage on the study level.
 Study Table
     The study table lists the study sources (e.g. patients or donors), sample
     collection processes and samples derived from the sources. The table header
@@ -50,7 +50,7 @@ Study Table
 Assay Title
     For each assay, the assay title is displayed. Similar to the study title,
     an :guilabel:`Assay Details` button for opening a modal with assay metadata
-    is included, along with buttons linking out to assay-specifc iRODS data.
+    is included, along with a dropdown linking out to assay-specifc iRODS data.
 Assay Shortcuts
     The assay shortcuts card provides iRODS links to specific collections on the
     assay level.
@@ -65,7 +65,7 @@ Study and Assay Detail Modal
 
 The study and assay title bar buttons include a button to open a details modal
 for the related study or assay table. This button is located to the left of the
-study or assay specific iRODS buttons. Example of the button on an assay title
+study or assay specific iRODS dropdown. Example of the button on an assay title
 row:
 
 .. figure:: _static/app_samplesheets/table_detail_buttons.png
@@ -212,8 +212,9 @@ specific projects on which you are working. For a detailed reference of how
 iRODS links are applied to different sample sheets, see
 :ref:`metadata_advanced`.
 
-Certain buttons may appear inactive in the UI. This denotes that the collections
-these link point to have not been created or do not contain any files.
+iRODS links are organized in a dropdown. Certain buttons may appear inactive in
+the UI. This denotes that the collections these links point to have not been
+created or do not contain any files.
 
 .. note::
 
@@ -227,7 +228,7 @@ Study Links and IGV Integration
 In study tables, a pinned right hand side column for study level links for iRODS
 and `Integrative Genomics Viewer (IGV) <https://software.broadinstitute.org/software/igv/>`_
 integration is presented for certain configurations. These links are provided
-under two buttons for each row.
+as two items under the :guilabel:`iRODS` dropdown in the Links column.
 
 .. figure:: _static/app_samplesheets/study_links.png
     :align: center
@@ -235,7 +236,7 @@ under two buttons for each row.
 
     Study link buttons
 
-The buttons consist of:
+The dropdown items consist of:
 
 |btn_assay_webdav| Open IGV Session File
     This button automatically opens the IGV session file for a case or a
@@ -284,7 +285,8 @@ may be included for specific assay types. For more details, see
 
     Assay shortcuts example
 
-For each collection, four buttons for iRODS access are presented:
+For each collection, a dropdown for iRODS access is presented. It contains
+five items:
 
 |btn_assay_list| List Files
     Opens a modal with an iRODS file list of the specific collection.
@@ -296,6 +298,10 @@ For each collection, four buttons for iRODS access are presented:
 |btn_assay_webdav| Browse Files in WebDAV
     Opens a new browser tab with the Davrods web interface for browsing the
     collection through WebDAV.
+|btn_assay_mango| Open in ManGO
+    Opens a new browser tab with the ManGO web interface for browsing the
+    collection. Support for ManGO is considered experimental and this button
+    may not be available if the administrator decided to disable ManGO.
 
 Assay Table Row Links
 ---------------------
@@ -330,8 +336,9 @@ accidental upload into the read-only sample repository. Further information on
 these requests can be found in :ref:`app_samplesheets_irods_delete`.
 
 If you prefer navigating through the subcollections instead of having a flat
-list of files, you can click the rightmost "Browse Files in WebDAV" button
-for folder style browsing.
+list of files, you can choose between two web interfaces for folder style
+browsing: click on either the "Browse Files in WebDAV" button or (if enabled)
+the "Open in ManGO" button.
 
 
 .. _app_samplesheets_browse_overview:
