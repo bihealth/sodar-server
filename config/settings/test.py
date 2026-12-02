@@ -23,6 +23,10 @@ SECRET_KEY = env('DJANGO_SECRET_KEY', default='CHANGEME!!!')
 ADMINS = [('Admin User', 'admin@example.com')]
 MANAGERS = ADMINS
 
+# GENERAL CONFIGURATION
+# ------------------------------------------------------------------------------
+TIME_ZONE = 'Europe/Berlin'
+
 # Mail settings
 # ------------------------------------------------------------------------------
 EMAIL_HOST = 'localhost'

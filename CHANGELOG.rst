@@ -57,6 +57,7 @@ Changed
     - Deprecate ``*_vue3`` commands in ``Makefile`` (#2393)
     - Disable changelog and release notes collapsing in docs (#2630)
     - Update REST API documentation datetime fields (#2385)
+    - Enable ``TIME_ZONE`` Django setting env var configuring (#2656)
 - **Irodsbackend**
     - Return ``LandingZone.irods_path`` from ``IrodsAPI.get_path()`` if set (#2620)
 - **Samplesheets**
