@@ -7,6 +7,7 @@ import uuid
 
 from altamisa.constants import table_headers as th
 from copy import deepcopy
+from importlib import import_module
 from typing import Any, Optional
 
 from irods.path import iRODSPath
@@ -90,6 +91,7 @@ from samplesheets.views_ajax import (
 
 conf_api = SheetConfigAPI()
 plugin_api = PluginAPI()
+site = import_module(settings.SITE_PACKAGE)
 table_builder = SampleSheetTableBuilder()
 
 
@@ -154,6 +156,9 @@ PLUGIN_TITLE_PEP_MS = (
 COMMENT_KEY = 'Test Comment'
 COMMENT_KEY2 = 'Test Comment 2'
 POST_KW = {'content_type': 'application/json'}
+
+# Update config data version for current SODAR version
+CONFIG_DATA_DEFAULT['version'] = site.__version__
 
 
 class OtherProjectSetupMixin:

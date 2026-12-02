@@ -53,7 +53,7 @@ Changed
     - Upgrade general Python dependencies (#2578)
     - Upgrade Docker build for Python v3.14 (#2557)
     - Upgrade to Node.js v26 (#2632)
-    - Replace versioneer with setuptools-scm (#2582)
+    - Replace versioneer with setuptools-scm (#2582, #2657)
     - Deprecate ``*_vue3`` commands in ``Makefile`` (#2393)
     - Disable changelog and release notes collapsing in docs (#2630)
 - **Irodsbackend**
@@ -76,6 +76,7 @@ Changed
     - Prevent ``ColumnConfigModal`` closing on backdrop click (#2627)
     - Replace edit control buttons with dropdown (#2635)
     - Split editing documentation into multiple files (#2614)
+    - Use current SODAR version as sheet config version (#2601)
 
 Fixed
 -----
@@ -102,6 +103,7 @@ Removed
     - Legacy Vue2 app from ``vueapp`` (#2393)
     - ``use_vue3_app`` app setting (#2393)
     - ``utils.compare_inv_replace()`` helper (#2590)
+    - ``SHEETS_CONFIG_VERSION`` Django setting (#2601)
 
 
 v1.3.3 (2026-09-25)

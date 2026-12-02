@@ -76,9 +76,6 @@ from samplesheets.views import (
     APP_NAME,
 )
 
-# Sodarcache dependency
-
-
 app_settings = AppSettingAPI()
 logger = logging.getLogger(__name__)
 plugin_api = PluginAPI()
@@ -276,7 +273,6 @@ if settings.SHEETS_SYNC_ENABLE:
 SHEETS_INFO_SETTINGS = [
     'SHEETS_ALLOW_CRITICAL',
     'SHEETS_API_FILE_EXISTS_RESTRICT',
-    'SHEETS_CONFIG_VERSION',
     'SHEETS_ENABLE_CACHE',
     'SHEETS_ENABLE_STUDY_TABLE_CACHE',
     'SHEETS_EXTERNAL_LINK_PATH',

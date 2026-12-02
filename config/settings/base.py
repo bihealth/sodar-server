@@ -796,8 +796,6 @@ SHEETS_ENABLE_STUDY_TABLE_CACHE = env.bool(
 )
 # iRODS file query limit
 SHEETS_IRODS_LIMIT = env.int('SHEETS_IRODS_LIMIT', 50)
-# Minimum edit config version
-SHEETS_CONFIG_VERSION = '0.8.0'
 # Min default column width
 SHEETS_MIN_COLUMN_WIDTH = env.int('SHEETS_MIN_COLUMN_WIDTH', 100)
 # Max default column width

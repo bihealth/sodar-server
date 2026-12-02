@@ -64,6 +64,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          fetch-tags: true
       - name: Install project Python dependencies
         run: |
           pip install -r requirements/base.txt --use-pep517

@@ -4,6 +4,7 @@ import json
 import os
 import uuid
 
+from importlib import import_module
 from typing import Optional
 
 from django.conf import settings
@@ -27,6 +28,7 @@ from samplesheets.tests.test_io import SampleSheetIOMixin, SHEET_DIR
 
 app_settings = AppSettingAPI()
 conf_api = SheetConfigAPI()
+site = import_module(settings.SITE_PACKAGE)
 table_builder = SampleSheetTableBuilder()
 
 
@@ -42,8 +44,10 @@ CONFIG_PROTOCOL_UUIDS = [
 CONFIG_DIR = os.path.dirname(__file__) + '/config/'
 CONFIG_PATH_DEFAULT = CONFIG_DIR + 'i_small_default.json'
 CONFIG_PATH_UPDATED = CONFIG_DIR + 'i_small_updated.json'
+CONFIG_OLD_VERSION = '0.7.0'
 with open(CONFIG_PATH_DEFAULT) as fp:
     CONFIG_DATA_DEFAULT = json.load(fp)
+CONFIG_DATA_DEFAULT['version'] = site.__version__
 
 
 class SheetConfigMixin:
@@ -243,10 +247,7 @@ class TestSheetConfig(
     def test_validate_sheet_config_older(self):
         """Test validate_sheet_config() with an older version (should fail)"""
         sheet_config = self.build_sheet_config(self.investigation)
-        v = sheet_config['version'].split('.')
-        v[1] = str(int(v[1]) - 1)
-        sheet_config['version'] = '.'.join(v)
-
+        sheet_config['version'] = CONFIG_OLD_VERSION
         with self.assertRaises(ValueError):
             conf_api.validate_sheet_config(sheet_config)
 
@@ -266,16 +267,12 @@ class TestSheetConfig(
     def test_get_sheet_config_old(self):
         """Test get_sheet_config() with an old version of the config"""
         sheet_config = self.build_sheet_config(self.investigation)
-        v = sheet_config['version'].split('.')
-        v[1] = str(int(v[1]) - 1)
-        sheet_config['version'] = '.'.join(v)
+        sheet_config['version'] = CONFIG_OLD_VERSION
         app_settings.set(
             'samplesheets', 'sheet_config', sheet_config, project=self.project
         )
         sheet_config = conf_api.get_sheet_config(self.investigation)
-        self.assertEqual(
-            sheet_config['version'], settings.SHEETS_CONFIG_VERSION
-        )
+        self.assertEqual(sheet_config['version'], site.__version__)
 
     def test_restore_sheet_config(self):
         """Test restore_sheet_config()"""
