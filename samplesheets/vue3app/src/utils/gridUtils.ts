@@ -156,6 +156,8 @@ export function getAssayIrodsHeaderGroup (
           irodsStatus: sodarContext.irods_status,
           irodsBackendEnabled: sodarContext.irods_backend_enabled,
           irodsWebdavUrl: sodarContext.irods_webdav_url,
+          mangoEnable: sodarContext.mango_enable,
+          mangoUrl: sodarContext.mango_url,
           modalRef: modalRef,
           notifyCb: notifyCb,
           teleportTarget: '.card',
