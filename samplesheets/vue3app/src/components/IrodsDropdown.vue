@@ -52,7 +52,7 @@ function getEnabledState (): boolean {
         :key="extraLink.id"
         :class="'sodar-list-item sodar-ss-irods-item ' + extraLink.class"
         :title="extraLink.title"
-        :disabled="extraLink.enabled">
+        :disabled="!extraLink.enabled">
       <a
           :class="'dropdown-item p-0' + (extraLink.enabled ? '' : ' disabled')"
           :href="extraLink.url">

@@ -97,7 +97,7 @@ describe('AssayShortcutCard.vue', () => {
     expect(shortcuts[1]?.text()).toContain('Misc Files')
     expect(tableStore.assayShortcuts[
       ASSAY_UUID]!['misc_files']!.enabled).toBe(false)
-    expect(buttons[1]?.attributes().disabled).toBeDefined()
+    expect(shortcuts[1]?.find('button').attributes().disabled).toBeDefined()
     expect(buttons[2]?.attributes().disabled).not.toBeDefined()
     expect(buttons[3]?.attributes().disabled).not.toBeDefined()
   })

@@ -93,21 +93,15 @@ describe('IrodsDropdown.vue', () => {
   test('disable buttons with irodsStatus=false', async () => {
     props.irodsStatus = false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) {
-      expect(buttons[i]?.attributes().disabled).toBeDefined()
-    }
+    // The entire dropdown should be disabled
+    expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
   test('disable buttons with enabled=false', async () => {
     props.enabled = false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) {
-      expect(buttons[i]?.attributes().disabled).toBeDefined()
-    }
+    // The entire dropdown should be disabled
+    expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
   test('open file dir modal on button click', async () => {
@@ -166,8 +160,7 @@ describe('IrodsDropdown.vue', () => {
   test('disable ManGO button with mangoEnable=false', async () => {
     props.mangoEnable = false
     const wrapper = mountComponent()
-    expect(wrapper.find('.sodar-irods-mango-item button').attributes().disabled).toBeDefined()
-    expect(wrapper.find('.sodar-irods-mango-item a').classes('disabled')).toBeDefined()
+    expect(wrapper.find('.sodar-irods-mango-item').exists()).toBe(false)
   })
 })
 

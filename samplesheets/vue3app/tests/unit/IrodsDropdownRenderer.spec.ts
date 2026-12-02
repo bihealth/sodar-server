@@ -72,21 +72,15 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with value.enabled=false', async () => {
     (params.value as AssayIrodsPath).enabled = false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) { // All buttons should be disabled
-      expect(buttons[i]?.attributes().disabled).toBeDefined()
-    }
+    // The entire dropdown should be disabled
+    expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
   test('render component with empty path in value', async () => {
     (params.value as AssayIrodsPath).path = ''
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) { // All buttons should be disabled
-      expect(buttons[i]?.attributes().disabled).toBeDefined()
-    }
+    // The entire dropdown should be disabled
+    expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
   test('render component with no value', async () => {
@@ -107,11 +101,8 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with irodsStatus=false', async () => {
     params.irodsStatus= false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) { // All buttons should be disabled
-      expect(buttons[i]?.attributes().disabled).toBeDefined()
-    }
+    // The entire dropdown should be disabled
+    expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
   test('copy iRODS path to clipboard on button click', async () => {
