@@ -58,7 +58,7 @@ describe('IrodsDropdown.vue', () => {
   test('render component with default properties', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const items = wrapper.findAll('.sodar-ss-irods-item button')
+    const items = wrapper.findAll('.sodar-ss-irods-item')
     expect(items.length).toBe(5)
     for (let i = 0; i < items.length; i++) { // All items should be enabled
       expect(items[i]?.attributes().disabled).not.toBeDefined()
@@ -117,7 +117,7 @@ describe('IrodsDropdown.vue', () => {
     props.extraLinks = [ticketLink]
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const items = wrapper.findAll('.sodar-ss-irods-item button')
+    const items = wrapper.findAll('.sodar-ss-irods-item')
     expect(items.length).toBe(6)
     for (let i = 0; i < items.length; i++) {
       expect(items[i]?.attributes().disabled).not.toBeDefined()

@@ -55,7 +55,7 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with default params', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const items = wrapper.findAll('.sodar-ss-irods-item button')
+    const items = wrapper.findAll('.sodar-ss-irods-item')
     expect(items.length).toBe(5)
     for (let i = 0; i < items.length; i++) { // All items should be enabled
       expect(items[i]?.attributes().disabled).not.toBeDefined()
@@ -86,7 +86,7 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with no value', async () => {
     params.value = null
     const wrapper = mountComponent()
-    const items = wrapper.findAll('.sodar-ss-irods-item button')
+    const items = wrapper.findAll('.sodar-ss-irods-item')
     expect(items.length).toBe(5)
     for (let i = 0; i < items.length; i++) { // All items should be enabled
       expect(items[i]?.attributes().disabled).not.toBeDefined()
