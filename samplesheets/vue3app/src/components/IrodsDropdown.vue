@@ -59,14 +59,14 @@ function getEnabledState (): boolean {
         v-if="showFileList && irodsBackendEnabled && irodsWebdavUrl"
         class="sodar-ss-irods-item sodar-ss-irods-list-item"
         @click="props.irodsDirModalRef.show(props.irodsPath)">
-      <i class="iconify" data-icon="mdi:folder-open-outline"></i> List Files
+      <i class="iconify" data-icon="mdi:folder-open-outline"></i> Open File List
     </BDropdownItem>
     <BDropdownItem
         class="sodar-ss-irods-item sodar-ss-irods-copy-item
                sodar-irods-copy-path-item"
         @click="copy(irodsPath, IRODS_PATH_COPY_MSG)">
       <i class="iconify" data-icon="mdi:console-line"></i>
-      Copy iRODS Path into Clipboard
+      Copy iRODS Path
     </BDropdownItem>
     <BDropdownItem
         class="sodar-ss-irods-item sodar-ss-irods-copy-item
@@ -74,7 +74,7 @@ function getEnabledState (): boolean {
         @click="copy(props.irodsWebdavUrl + props.irodsPath,
                      WEBDAV_URL_COPY_MSG)">
       <i class="iconify" data-icon="mdi:clipboard-text-multiple"></i>
-      Copy WebDAV URL into Clipboard
+      Copy WebDAV URL
     </BDropdownItem>
     <BDropdownItem
         class="sodar-ss-irods-item sodar-irods-dav-item"
