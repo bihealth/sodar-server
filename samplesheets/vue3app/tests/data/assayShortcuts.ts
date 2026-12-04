@@ -9,7 +9,7 @@ export const ticketLink: AssayShortcutExtraLink = {
   url: 'https://ticket:xzy123@0.0.0.0' + ASSAY_PATH_PREFIX + 'TrackHubs/track1',
   icon: 'mdi:ticket',
   id: 'ticket_access_1',
-  class: 'sodar-irods-ticket-access-1-btn',
+  class: 'sodar-irods-ticket-access-1-item',
   title: 'Latest Access Ticket for track1',
   enabled: true
 }

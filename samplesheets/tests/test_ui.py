@@ -207,11 +207,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
         self.investigation.irods_status = True
         self.investigation.save()
         self.login_and_redirect(self.user_contributor, self.url)
-        mango_link = self.selenium.find_element(
-            By.CLASS_NAME, 'sodar-irods-mango-item'
-        )
-        self.assertIsNone(mango_link.get_attribute('href'))
-        self.assertTrue('disabled' in mango_link.get_attribute('class').split())
+        with self.assertRaises(NoSuchElementException):
+            self.selenium.find_element(By.CLASS_NAME, 'sodar-irods-mango-item')
 
 
 class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):

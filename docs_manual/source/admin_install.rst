@@ -319,7 +319,7 @@ The following overrides are available for customizing the environment:
     Davrods service for WebDAV connections to iRODS. Requires the iRODS iCAT
     server.
 ``docker-compose.override.yml.mango``
-    ManGO and Apach Tika services for browsing, uploading, and downloading
+    ManGO and Apache Tika services for browsing, uploading, and downloading
     iRODS files. Requires the iRODS iCAT server. Currently, the ManGO
     integration is still experimental; set `SODAR_MANGO_ENABLE=0` in your
     environment to disable the ManGO features in SODAR.

@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { config, mount, type VueWrapper } from '@vue/test-utils'
 import { createBootstrap } from 'bootstrap-vue-next/plugins/createBootstrap'
 
-import IrodsButtonsRenderer from '@/components/renderers/IrodsButtonsRenderer.vue'
+import IrodsDropdownRenderer from '@/components/renderers/IrodsDropdownRenderer.vue'
 import {
   type AssayIrodsPath,
-  type IrodsButtonsRendererParams
+  type IrodsDropdownRendererParams
 } from '@/types.ts'
 import { IRODS_PATH_COPY_MSG, VARIANT_INFO } from '@/constants.ts'
 
@@ -16,15 +16,18 @@ import { ASSAY_PATH, ASSAY_PATH_PREFIX } from '../testConstants.ts'
 // Test Data -------------------------------------------------------------------
 
 const collName: string = '0814-N1-DNA1-WGS1'
-const defaultParams: IrodsButtonsRendererParams = {
+const defaultParams: IrodsDropdownRendererParams = {
   assayIrodsPath: ASSAY_PATH,
   irodsBackendEnabled: true,
   irodsStatus: true,
   irodsWebdavUrl: 'https://davrods.local',
+  mangoEnable: true,
+  mangoUrl: 'https://mango.local/mango/collection/browse/',
   modalRef: {} as TemplateRef,
-  value: { path: ASSAY_PATH_PREFIX + collName, enabled: true }
+  value: { path: ASSAY_PATH_PREFIX + collName, enabled: true },
+  teleportTarget: null
 }
-let params: IrodsButtonsRendererParams
+let params: IrodsDropdownRendererParams
 
 // Global Setup ----------------------------------------------------------------
 
@@ -39,73 +42,72 @@ vi.mock('@vueuse/core', async () => {
 
 // Tests -----------------------------------------------------------------------
 
-describe('IrodsButtonsRenderer.vue', () => {
+describe('IrodsDropdownRenderer.vue', () => {
   function mountComponent (): VueWrapper {
-    return mount(IrodsButtonsRenderer, { props: { params: params } })
+    return mount(IrodsDropdownRenderer, { props: { params: params } })
   }
 
   beforeEach(() => {
-    params = copy(defaultParams) as IrodsButtonsRendererParams
+    params = copy(defaultParams) as IrodsDropdownRendererParams
     params.notifyCb = vi.fn()
   })
 
   test('render component with default params', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    expect(buttons.length).toBe(4)
-    for (let i = 0; i < 3; i++) { // All buttons should be enabled
-      expect(buttons[i]?.attributes().disabled).not.toBeDefined()
+    const items = wrapper.findAll('.sodar-ss-irods-item')
+    expect(items.length).toBe(5)
+    for (let i = 0; i < items.length; i++) { // All items should be enabled
+      expect(items[i]?.attributes().disabled).not.toBeDefined()
     }
     // Assert variable button is present
-    expect(wrapper.find('.sodar-ss-irods-list-btn').exists()).toBe(true)
-    // Buttons should link to value path
-    expect(wrapper.find('.sodar-irods-dav-btn').attributes().href).toBe(
+    expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(true)
+    // Items should link to value path
+    expect(wrapper.find('.sodar-irods-dav-item a').attributes().href).toBe(
       params.irodsWebdavUrl + (params.value as AssayIrodsPath).path)
+    expect(wrapper.find('.sodar-irods-mango-item a').attributes().href).toBe(
+      params.mangoUrl + (params.value as AssayIrodsPath).path)
   })
 
   test('render component with value.enabled=false', async () => {
     (params.value as AssayIrodsPath).enabled = false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    for (let i = 0; i < 3; i++) { // All buttons should be disabled
-      expect(buttons[i]?.attributes().disabled).toBeDefined()
-    }
+    // The entire dropdown should be disabled
+    expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
   test('render component with empty path in value', async () => {
     (params.value as AssayIrodsPath).path = ''
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    for (let i = 0; i < 3; i++) { // All buttons should be disabled
-      expect(buttons[i]?.attributes().disabled).toBeDefined()
-    }
+    // The entire dropdown should be disabled
+    expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
   test('render component with no value', async () => {
     params.value = null
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    for (let i = 0; i < 3; i++) { // All buttons should be enabled
-      expect(buttons[i]?.attributes().disabled).not.toBeDefined()
+    const items = wrapper.findAll('.sodar-ss-irods-item')
+    expect(items.length).toBe(5)
+    for (let i = 0; i < items.length; i++) { // All items should be enabled
+      expect(items[i]?.attributes().disabled).not.toBeDefined()
     }
-    // Buttons should link to assay root path
-    expect(wrapper.find('.sodar-irods-dav-btn').attributes().href).toBe(
+    // Items should link to assay root path
+    expect(wrapper.find('.sodar-irods-dav-item a').attributes().href).toBe(
       params.irodsWebdavUrl + params.assayIrodsPath)
+    expect(wrapper.find('.sodar-irods-mango-item a').attributes().href).toBe(
+      params.mangoUrl + params.assayIrodsPath)
   })
 
   test('render component with irodsStatus=false', async () => {
     params.irodsStatus= false
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-btn')
-    for (let i = 0; i < 3; i++) { // All buttons should be disabled
-      expect(buttons[i]?.attributes().disabled).toBeDefined()
-    }
+    // The entire dropdown should be disabled
+    expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
   test('copy iRODS path to clipboard on button click', async () => {
     const wrapper = mountComponent()
-    await wrapper.find('.sodar-ss-irods-copy-btn').trigger('click')
+    await wrapper.find('.sodar-ss-irods-copy-item button').trigger('click')
     expect(mockCopy).toHaveBeenCalledWith(params.value!.path)
     expect(params.notifyCb).toHaveBeenCalledWith(
       IRODS_PATH_COPY_MSG, VARIANT_INFO)
