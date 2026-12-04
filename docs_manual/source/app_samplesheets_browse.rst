@@ -289,11 +289,11 @@ may be included for specific assay types. For more details, see
 For each collection, a dropdown for iRODS access is presented. It contains
 the following items:
 
-List Files
+Open File List
     Opens a modal with an iRODS file list of the specific collection.
-Copy iRODS Path into Clipboard
+Copy iRODS Path
     Copies the pure iRODS path to be used with e.g. iRODS iCommands.
-Copy WebDAV URL into Clipboard
+Copy WebDAV URL
     Copies the entire WebDAV URL for the path for e.g. easy linking with
     other systems.
 Browse Files in WebDAV
@@ -323,10 +323,10 @@ the file is present.
 iRODS File List Modals
 ----------------------
 
-Within the iRODS dropdown for an assay, clicking on the "List Files" item opens
-up an iRODS file list modal. It displays a flat list of files under the related
-iRODS collection, including files in all of its subcollections. The list can be
-filtered in the modal's title bar. The file links link out to the WebDAV.
+Within the iRODS dropdown for an assay, clicking on the "Open File List" item
+opens up an iRODS file list modal. It displays a flat list of files under the
+related iRODS collection, including files in all of its subcollections. The list
+can be filtered in the modal's title bar. The file links link out to the WebDAV.
 
 .. figure:: _static/app_samplesheets/irods_list_modal.png
     :align: center

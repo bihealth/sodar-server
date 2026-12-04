@@ -116,18 +116,22 @@ iRODS Links
 The items in the iRODS dropdown for the landing zone are identical to the ones
 seen in the :ref:`Sample Sheets <app_samplesheets>` application:
 
-|btn_assay_list| List Files
+Open File List
     Opens a modal with a flat iRODS file list of the landing zone.
-|btn_assay_path| Copy iRODS Path into Clipboard
+Copy iRODS Path
     Copies the iRODS path of the landing zone, to be used with iRODS iCommands.
-|btn_assay_url| Copy WebDAV URL into Clipboard
+Copy WebDAV URL
     Copies the entire WebDAV URL for the landing zone path.
-|btn_assay_webdav| Browse Files in WebDAV
+Browse Files in WebDAV
     Opens a new browser tab with the Davrods web interface for browsing the
     landing zone collection through WebDAV.
-|btn_assay_mango| Open in ManGO
+
+If ManGO is enabled in your SODAR instance, an additional item will be present:
+
+Open in ManGO
     Opens a new browser tab with the ManGO web interface for browsing the
-    landing zone collection.
+    landing zone collection, and possibly upload files to it. Support for ManGO
+    is considered experimental.
 
 
 .. _app_landingzones_browse_file_list:
@@ -169,10 +173,3 @@ pages of results, you will find pagination controls in the bottom of the modal.
     :scale: 60%
 
     iRODS file list modal for a landing zone
-
-
-.. |btn_assay_list| image:: _static/app_samplesheets/btn_assay_list.png
-.. |btn_assay_path| image:: _static/app_samplesheets/btn_assay_path.png
-.. |btn_assay_url| image:: _static/app_samplesheets/btn_assay_url.png
-.. |btn_assay_webdav| image:: _static/app_samplesheets/btn_assay_webdav.png
-.. |btn_assay_mango| image:: _static/app_samplesheets/btn_assay_mango.png
