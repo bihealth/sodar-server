@@ -81,11 +81,11 @@ network drive or browsing it in read-only mode on a web browser. Links in SODAR
 UI provide shortcuts to specific collections and files on the WebDAV.
 
 
-ManGO (experimental)
+ManGO (Experimental)
 ====================
 
-Similarly to WebDAV, the ManGO portal offers a way to navigate iRODS
-files through the browser with a web interface. Through ManGO, you can
-also download or upload files directly to/from iRODS. If enabled (see
-:ref:`admin_settings_sodar_mango`), links in SODAR UI provide shortcuts to
+Similarly to WebDAV, the ManGO portal offers a way to navigate iRODS files
+through a folder-style web interface. Through ManGO, you can also download
+files from iRODS as well as upload files to iRODS landing zones. If enabled
+(see :ref:`admin_settings_sodar_mango`), links in SODAR UI provide shortcuts to
 specific collections and files in ManGO.
