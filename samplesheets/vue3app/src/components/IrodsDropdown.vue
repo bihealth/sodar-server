@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BDropdown, BDropdownItemButton } from 'bootstrap-vue-next'
+import { BDropdown, BDropdownItem } from 'bootstrap-vue-next'
 import { useClipboard } from '@vueuse/core'
 import {
   IRODS_PATH_COPY_MSG,
@@ -42,61 +42,51 @@ function getEnabledState (): boolean {
   <BDropdown
       class="text-nowrap sodar-ss-irods-links d-inline"
       :teleport-to="teleportTarget"
-      :disabled="!getEnabledState()"
-      size="sm">
+      :disabled="!getEnabledState()">
     <template #button-content>
       <i class="iconify" data-icon="mdi:database"></i> iRODS
     </template>
-    <BDropdownItemButton
+    <BDropdownItem
         v-for="extraLink in extraLinks"
         :key="extraLink.id"
-        :class="'sodar-list-item sodar-ss-irods-item ' + extraLink.class"
+        :class="'sodar-ss-irods-item ' + extraLink.class"
         :title="extraLink.title"
+        :href="extraLink.url"
         :disabled="!extraLink.enabled">
-      <a
-          :class="'dropdown-item p-0' + (extraLink.enabled ? '' : ' disabled')"
-          :href="extraLink.url">
         {{ extraLink.title }}
-      </a>
-    </BDropdownItemButton>
-    <BDropdownItemButton
+    </BDropdownItem>
+    <BDropdownItem
         v-if="showFileList && irodsBackendEnabled && irodsWebdavUrl"
-        class="sodar-list-item sodar-ss-irods-item sodar-ss-irods-list-item"
+        class="sodar-ss-irods-item sodar-ss-irods-list-item"
         @click="props.irodsDirModalRef.show(props.irodsPath)">
-      <i class="iconify" data-icon="mdi:folder-open-outline"></i> List files
-    </BDropdownItemButton>
-    <BDropdownItemButton
-        class="sodar-list-item sodar-ss-irods-item sodar-ss-irods-copy-item
+      <i class="iconify" data-icon="mdi:folder-open-outline"></i> List Files
+    </BDropdownItem>
+    <BDropdownItem
+        class="sodar-ss-irods-item sodar-ss-irods-copy-item
                sodar-irods-copy-path-item"
         @click="copy(irodsPath, IRODS_PATH_COPY_MSG)">
       <i class="iconify" data-icon="mdi:console-line"></i>
-        Copy iRODS path into clipboard
-    </BDropdownItemButton>
-    <BDropdownItemButton
-        class="sodar-list-item sodar-ss-irods-item sodar-ss-irods-copy-item
+      Copy iRODS Path into Clipboard
+    </BDropdownItem>
+    <BDropdownItem
+        class="sodar-ss-irods-item sodar-ss-irods-copy-item
                sodar-irods-copy-dav-item"
         @click="copy(props.irodsWebdavUrl + props.irodsPath,
                      WEBDAV_URL_COPY_MSG)">
       <i class="iconify" data-icon="mdi:clipboard-text-multiple"></i>
-        Copy WebDAV URL into clipboard
-    </BDropdownItemButton>
-    <BDropdownItemButton
-        class="sodar-list-item sodar-ss-irods-item sodar-irods-dav-item">
-      <a
-          class='dropdown-item p-0'
-          :href="irodsWebdavUrl + irodsPath">
+      Copy WebDAV URL into Clipboard
+    </BDropdownItem>
+    <BDropdownItem
+        class="sodar-ss-irods-item sodar-irods-dav-item"
+        :href="irodsWebdavUrl + irodsPath">
         <i class="iconify" data-icon="mdi:open-in-new"></i> Browse Files in WebDAV
-      </a>
-    </BDropdownItemButton>
-    <BDropdownItemButton
-        class="sodar-list-item sodar-ss-irods-item sodar-irods-mango-item"
-        v-if="props.mangoEnable && props.mangoUrl">
-      <a
-          class='dropdown-item p-0'
-          :href="mangoUrl + irodsPath">
+    </BDropdownItem>
+    <BDropdownItem
+        v-if="props.mangoEnable && props.mangoUrl"
+        class="sodar-ss-irods-item sodar-irods-mango-item"
+        :href="mangoUrl + irodsPath">
         <i class="iconify" data-icon="mdi:open-in-app"></i> Open in ManGO
-      </a>
-    </BDropdownItemButton>
+    </BDropdownItem>
   </BDropdown>
 </template>
 
