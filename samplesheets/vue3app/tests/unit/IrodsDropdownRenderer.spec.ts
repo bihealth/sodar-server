@@ -55,14 +55,14 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with default params', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) { // All buttons should be enabled
-      expect(buttons[i]?.attributes().disabled).not.toBeDefined()
+    const items = wrapper.findAll('.sodar-ss-irods-item button')
+    expect(items.length).toBe(5)
+    for (let i = 0; i < items.length; i++) { // All items should be enabled
+      expect(items[i]?.attributes().disabled).not.toBeDefined()
     }
     // Assert variable button is present
     expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(true)
-    // Buttons should link to value path
+    // Items should link to value path
     expect(wrapper.find('.sodar-irods-dav-item a').attributes().href).toBe(
       params.irodsWebdavUrl + (params.value as AssayIrodsPath).path)
     expect(wrapper.find('.sodar-irods-mango-item a').attributes().href).toBe(
@@ -86,12 +86,12 @@ describe('IrodsDropdownRenderer.vue', () => {
   test('render component with no value', async () => {
     params.value = null
     const wrapper = mountComponent()
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) { // All buttons should be enabled
-      expect(buttons[i]?.attributes().disabled).not.toBeDefined()
+    const items = wrapper.findAll('.sodar-ss-irods-item button')
+    expect(items.length).toBe(5)
+    for (let i = 0; i < items.length; i++) { // All items should be enabled
+      expect(items[i]?.attributes().disabled).not.toBeDefined()
     }
-    // Buttons should link to assay root path
+    // Items should link to assay root path
     expect(wrapper.find('.sodar-irods-dav-item a').attributes().href).toBe(
       params.irodsWebdavUrl + params.assayIrodsPath)
     expect(wrapper.find('.sodar-irods-mango-item a').attributes().href).toBe(

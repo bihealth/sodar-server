@@ -58,10 +58,10 @@ describe('IrodsDropdown.vue', () => {
   test('render component with default properties', async () => {
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(5)
-    for (let i = 0; i < buttons.length; i++) { // All buttons should be enabled
-      expect(buttons[i]?.attributes().disabled).not.toBeDefined()
+    const items = wrapper.findAll('.sodar-ss-irods-item button')
+    expect(items.length).toBe(5)
+    for (let i = 0; i < items.length; i++) { // All items should be enabled
+      expect(items[i]?.attributes().disabled).not.toBeDefined()
     }
     expect(wrapper.find('.sodar-irods-mango-item a').attributes().href).toBe(
       props.mangoUrl + props.irodsPath)
@@ -72,32 +72,32 @@ describe('IrodsDropdown.vue', () => {
   test('hide list button with showFileList=false', async () => {
     props.showFileList = false
     const wrapper = mountComponent()
-    expect(wrapper.findAll('.sodar-list-item').length).toBe(4)
+    expect(wrapper.findAll('.sodar-ss-irods-item').length).toBe(4)
     expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(false)
   })
 
   test('hide list button with irodsBackendEnabled=false', async () => {
     props.irodsBackendEnabled = false
     const wrapper = mountComponent()
-    expect(wrapper.findAll('.sodar-list-item').length).toBe(4)
+    expect(wrapper.findAll('.sodar-ss-irods-item').length).toBe(4)
     expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(false)
   })
 
   test('hide list button with empty irodsWebdavUrl', async () => {
     props.irodsWebdavUrl = ''
     const wrapper = mountComponent()
-    expect(wrapper.findAll('.sodar-list-item').length).toBe(4)
+    expect(wrapper.findAll('.sodar-ss-irods-item').length).toBe(4)
     expect(wrapper.find('.sodar-ss-irods-list-item').exists()).toBe(false)
   })
 
-  test('disable buttons with irodsStatus=false', async () => {
+  test('disable items with irodsStatus=false', async () => {
     props.irodsStatus = false
     const wrapper = mountComponent()
     // The entire dropdown should be disabled
     expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
-  test('disable buttons with enabled=false', async () => {
+  test('disable items with enabled=false', async () => {
     props.enabled = false
     const wrapper = mountComponent()
     // The entire dropdown should be disabled
@@ -117,10 +117,10 @@ describe('IrodsDropdown.vue', () => {
     props.extraLinks = [ticketLink]
     const wrapper = mountComponent()
     expect(wrapper.find('.sodar-ss-irods-links').exists()).toBe(true)
-    const buttons = wrapper.findAll('.sodar-list-item button')
-    expect(buttons.length).toBe(6)
-    for (let i = 0; i < buttons.length; i++) {
-      expect(buttons[i]?.attributes().disabled).not.toBeDefined()
+    const items = wrapper.findAll('.sodar-ss-irods-item button')
+    expect(items.length).toBe(6)
+    for (let i = 0; i < items.length; i++) {
+      expect(items[i]?.attributes().disabled).not.toBeDefined()
     }
     // Ensure extra link button is present
     expect(wrapper.find('.sodar-irods-ticket-access-1-item').exists()).toBe(true)

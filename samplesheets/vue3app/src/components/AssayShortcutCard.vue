@@ -9,8 +9,11 @@ import { useTableStore } from '@/stores/tableStore.ts'
 
 const appStore = useAppStore()
 const tableStore = useTableStore()
-const card = ref(null)
 defineProps(['assayUuid', 'modalRef'])
+
+// Refs
+
+const shortcutCardRef = ref(null)
 
 // Helpers ---------------------------------------------------------------------
 
@@ -24,7 +27,7 @@ function getTextClass (shortcut: AssayShortcut): string {
 </script>
 
 <template>
-  <div ref="card" v-if="appStore.getPerm('view_files')"
+  <div ref="shortcutCardRef" v-if="appStore.getPerm('view_files')"
        class="card sodar-ss-assay-shortcut-card">
     <div class="card-header">
       <h4>Assay Shortcuts</h4>
@@ -64,7 +67,7 @@ function getTextClass (shortcut: AssayShortcut): string {
             :mango-url="appStore.sodarContext!.mango_url"
             :notify-cb="appStore.notifyCb"
             :show-file-list="true"
-            :teleport-target="card">
+            :teleport-target="shortcutCardRef">
         </IrodsDropdown>
       </span>
     </div>

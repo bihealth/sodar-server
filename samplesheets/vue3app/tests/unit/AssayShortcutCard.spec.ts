@@ -106,7 +106,7 @@ describe('AssayShortcutCard.vue', () => {
     const wrapper = mountComponent()
     const shortcuts = wrapper.findAll('.sodar-ss-assay-shortcut')
     expect(shortcuts[2]?.text()).toContain('TrackHubX')
-    const buttons = shortcuts[2]?.findAll('.sodar-list-item')
+    const buttons = shortcuts[2]?.findAll('.sodar-ss-irods-item')
     expect(buttons?.length).toBe(6)
     const extraBtn = shortcuts[2]?.find('.sodar-irods-ticket-access-1-item')
     expect(extraBtn?.exists()).toBe(true)

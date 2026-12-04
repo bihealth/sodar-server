@@ -725,7 +725,7 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
         self.assertEqual(rd['perms'], expected)
 
     @override_settings(MANGO_ENABLE=True)
-    def test_get_with_mango(self):
+    def test_get_mango(self):
         """Test GET with ManGO enabled"""
         with self.login(self.user):
             response = self.client.get(self.url)
