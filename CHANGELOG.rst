@@ -5,8 +5,8 @@ Changelog for the SODAR project. Loosely follows the
 `Keep a Changelog <http://keepachangelog.com/en/1.0.0/>`_ guidelines.
 
 
-Unreleased
-==========
+v1.3.4 (2026-12-08)
+===================
 
 Changed
 -------
@@ -25,6 +25,7 @@ Fixed
     - Unwanted ``ISATab`` deletion on sheet restore failure (from v1.4) (#2599)
     - Uncaught exceptions in sheet config restore (from v1.4) (#2602)
     - User ``display_config`` settings not cleared on display config rebuild (from v1.4) (#2602)
+    - Sporadic ``ReferenceError`` in vue3app CI tests (#2537)
 
 
 v1.3.3 (2026-09-25)

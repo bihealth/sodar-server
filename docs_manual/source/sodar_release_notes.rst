@@ -8,8 +8,8 @@ list of changes in current and previous releases, see the
 :ref:`full changelog<sodar_changelog>`.
 
 
-v1.3.4 (WIP)
-============
+v1.3.4 (2026-12-08)
+===================
 
 Hotfix release.
 
@@ -18,7 +18,7 @@ Hotfix release.
 - Fix uncaught exceptions in sheet config restore (*)
 - Fix user display config settings not cleared on display config rebuild (*)
 - Fix vueapp and vue3app iRODS dir modal responsiveness (*)
-- Fix iRODS ticket test assertion errors (*)
+- Fix sporadic samplesheets testing failures (*)
 - Upgrade critical dependencies
 
 (*) Patched from v1.4 dev.
