@@ -14,6 +14,17 @@ Changed
 - **General**
     - Upgrade to Django v5.2.20 (#2663)
     - Upgrade critical Python and Vue app dependencies (#2663)
+    - Update REST API documentation datetime fields (from v1.4) (#2385)
+
+Fixed
+-----
+
+- **Samplesheets**
+    - Vueapp and vue3app ``IrodsDirModal`` responsiveness (from v1.4) (#2569)
+    - ``TestFixIrodsTickets`` sporadic output assertion errors (from v1.4) (#2597)
+    - Unwanted ``ISATab`` deletion on sheet restore failure (from v1.4) (#2599)
+    - Uncaught exceptions in sheet config restore (from v1.4) (#2602)
+    - User ``display_config`` settings not cleared on display config rebuild (from v1.4) (#2602)
 
 
 v1.3.3 (2026-09-25)

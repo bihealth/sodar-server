@@ -398,7 +398,7 @@ class TestFixIrodsTickets(
                 STUDY_DOES_NOT_EXIST.format(
                     ticket_string=DATA_TICKET_STR, ticket_study=study_uuid
                 ),
-                cm.output[2],
+                ';'.join(cm.output),
             )
 
     def test_fixirodstickets_orphaned_assay(self):
@@ -427,5 +427,5 @@ class TestFixIrodsTickets(
                 ASSAY_DOES_NOT_EXIST.format(
                     ticket_string=DATA_TICKET_STR, ticket_assay=assay_uuid
                 ),
-                cm.output[2],
+                ';'.join(cm.output),
             )

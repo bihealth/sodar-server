@@ -607,7 +607,7 @@ class ZoneIrodsFileListAPIView(
     - ``type``: Item type (``obj`` for data object, ``coll`` for collection)
     - ``path``: Full iRODS path for item
     - ``size``: Size in bytes (only for data objects)
-    - ``modify_time``: Datetime of last modification (``YYYY-MM-DDThh:mm:ssZ``, only for data objects)
+    - ``modify_time``: Datetime of last modification (ISO 8601 format, only for data objects)
     - ``checksum``: Checksum (only for data objects)
 
     **Version Changes**:

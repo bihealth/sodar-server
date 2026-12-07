@@ -371,6 +371,7 @@ class SheetImportAPIView(
                 investigation = self.handle_replace(
                     investigation=investigation,
                     old_inv=old_inv,
+                    restore=False,
                     tl_event=tl_event,
                 )
                 ex_msg = None
@@ -431,8 +432,8 @@ class IrodsAccessTicketRetrieveAPIView(
     - ``ticket``: Ticket string for accessing the path (string)
     - ``assay``: Assay UUID (string)
     - ``study``: Study UUID (string)
-    - ``date_created``: Creation datetime (``YYYY-MM-DDThh:mm:ssZ``)
-    - ``date_expires``: Expiry datetime (``YYYY-MM-DDThh:mm:ssZ`` or ``null``)
+    - ``date_created``: Creation datetime (ISO 8601 format)
+    - ``date_expires``: Expiry datetime (ISO 8601 format or ``null``)
     - ``allowed_hosts``: Allowed hosts for ticket access (list)
     - ``user``: UUID of user who created the request (string)
     - ``is_active``: Whether the request is currently active (boolean)
@@ -507,7 +508,7 @@ class IrodsAccessTicketCreateAPIView(
 
     - ``path``: Full iRODS path to collection or data object (string)
     - ``label``: Text label for ticket (string, optional)
-    - ``date_expires``: Expiration date (``YYYY-MM-DDThh:mm:ssZ``, optional)
+    - ``date_expires``: Expiration date (ISO 8601 format, optional)
     - ``allowed_hosts``: Allowed hosts for ticket access (list, optional)
 
     **Returns:** Ticket dict, see ``IrodsAccessTicketRetrieveAPIView``
@@ -584,7 +585,7 @@ class IrodsAccessTicketUpdateAPIView(
     **Parameters:**
 
     - ``label``: Label (string)
-    - ``date_expires``: Expiration date (``YYYY-MM-DDThh:mm:ssZ``, optional)
+    - ``date_expires``: Expiration date (ISO 8601 format, optional)
     - ``allowed_hosts``: Allowed hosts for ticket access (list, optional)
 
     **Returns:** Ticket dict, see ``IrodsAccessTicketRetrieveAPIView``
@@ -1118,7 +1119,7 @@ class ProjectIrodsFileListAPIView(
     - ``type``: Item type (``obj`` for data object, ``coll`` for collection)
     - ``path``: Full iRODS path for item
     - ``size``: Size in bytes (only for data objects)
-    - ``modify_time``: Datetime of last modification (``YYYY-MM-DDThh:mm:ssZ``, only for data objects)
+    - ``modify_time``: Datetime of last modification (ISO 8601 format, only for data objects)
     - ``checksum``: Checksum (only for data objects)
 
     **Version Changes**:

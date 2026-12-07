@@ -11,9 +11,17 @@ list of changes in current and previous releases, see the
 v1.3.4 (WIP)
 ============
 
-Release for maintenance and bug fixes.
+Hotfix release.
 
+- Update REST API documentation datetime field descriptions (*)
+- Fix unwanted sheet version deletion on restore failure (*)
+- Fix uncaught exceptions in sheet config restore (*)
+- Fix user display config settings not cleared on display config rebuild (*)
+- Fix vueapp and vue3app iRODS dir modal responsiveness (*)
+- Fix iRODS ticket test assertion errors (*)
 - Upgrade critical dependencies
+
+(*) Patched from v1.4 dev.
 
 
 v1.3.3 (2026-09-25)

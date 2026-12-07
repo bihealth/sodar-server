@@ -282,6 +282,7 @@ export default {
 table.sodar-irods-obj-table thead tr th:nth-child(1),
 table.sodar-irods-obj-table tbody tr td:nth-child(1) {
   width: 100%;
+  word-break: break-all;
 }
 
 table.sodar-irods-obj-table thead tr th:nth-child(2),
@@ -324,5 +325,19 @@ input#sodar-ss-irods-filter {
   width: 26px;
   height: 26px;
   vertical-align: top !important;
+}
+
+/* Responsive modifications */
+@media screen and (max-width: 1200px) {
+  table.sodar-irods-obj-table thead tr th:nth-child(3),
+  table.sodar-irods-obj-table tbody tr td:nth-child(3) {
+    display: none;
+  }
+}
+@media screen and (max-width: 1000px) {
+  table.sodar-irods-obj-table thead tr th:nth-child(2),
+  table.sodar-irods-obj-table tbody tr td:nth-child(2) {
+    display: none;
+  }
 }
 </style>

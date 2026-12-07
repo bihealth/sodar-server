@@ -266,6 +266,7 @@ class SheetImportMixin:
         self,
         investigation: Investigation,
         old_inv: Investigation,
+        restore: bool = False,
         tl_event: Any = None,
     ) -> Optional[Investigation]:
         """
@@ -273,6 +274,7 @@ class SheetImportMixin:
 
         :param investigation: Investigation object for new investigation
         :param old_inv: Investigation object for old investigation
+        :param restore: Called for restore action
         :param tl_event: TimelineEvent or None
         :return: Investigation or None
         """
@@ -348,9 +350,10 @@ class SheetImportMixin:
                 Investigation.objects.filter(project=project).exclude(
                     pk=old_inv.pk
                 ).delete()
-                ISATab.objects.filter(project=project).order_by(
-                    '-pk'
-                ).first().delete()
+                if not restore:  # Delete ISATab version if new upload
+                    ISATab.objects.filter(project=project).order_by(
+                        '-pk'
+                    ).first().delete()
             self.handle_import_exception(ex, tl_event)
             return None
 
@@ -500,6 +503,7 @@ class SheetImportMixin:
                     APP_NAME, 'display_config_default', project=project
                 )
 
+        # Only restore configurations if studies and assays match
         if isa_version and action == 'restore':
             logger.debug('Restoring previous edit and display configurations')
             sheet_config = isa_version.data.get('sheet_config')
@@ -508,13 +512,19 @@ class SheetImportMixin:
                 inv_tables = table_builder.build_inv_tables(
                     investigation, use_config=False
                 )
+            validate_ok = False
             try:
                 conf_api.validate_sheet_config(sheet_config)
+                validate_ok = True
                 conf_api.restore_sheet_config(
                     investigation, inv_tables, sheet_config
                 )
-            except ValueError:
+            except Exception as ex:
                 sheet_config_valid = False
+                # Set current display_config to none to rebuild default
+                display_config = None
+                err_label = 'restoring' if validate_ok else 'validating'
+                logger.error(f'Exception {err_label} sheet config: {ex}')
 
         if not sheet_config or not sheet_config_valid or not display_config:
             if not inv_tables:
@@ -529,6 +539,8 @@ class SheetImportMixin:
                 # TODO: Delete possible cached sheets here
             if not display_config:
                 logger.debug('Building new display configuration')
+                # Clear existing user display configs
+                app_settings.delete(APP_NAME, 'display_config', project=project)
                 display_config = conf_api.build_display_config(
                     inv_tables, sheet_config
                 )
@@ -1374,6 +1386,7 @@ class SheetRemoteSyncAPI(SheetImportMixin):
             investigation = self.handle_replace(
                 investigation=investigation,
                 old_inv=old_inv,
+                restore=False,
                 tl_event=None,
             )
         # Activate investigation
@@ -1523,7 +1536,10 @@ class SheetImportView(
         if form_action == 'replace' and old_inv:
             # NOTE: This function handles error/timeline reporting internally
             self.object = self.handle_replace(
-                investigation=self.object, old_inv=old_inv, tl_event=tl_event
+                investigation=self.object,
+                old_inv=old_inv,
+                restore=False,
+                tl_event=tl_event,
             )
 
         # If all went well, finalize import
@@ -2185,7 +2201,10 @@ class SheetVersionRestoreView(
 
         if new_inv:
             new_inv = self.handle_replace(
-                investigation=new_inv, old_inv=old_inv, tl_event=tl_event
+                investigation=new_inv,
+                old_inv=old_inv,
+                restore=True,  # Avoid deleting ISATab on failure
+                tl_event=tl_event,
             )
         if new_inv:
             self.finalize_import(

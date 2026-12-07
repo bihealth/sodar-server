@@ -124,6 +124,7 @@ SHEET_NAME_EMPTY_ASSAY = 'i_small_assay_empty.zip'
 SHEET_PATH_EMPTY_ASSAY = SHEET_DIR_SPECIAL + SHEET_NAME_EMPTY_ASSAY
 SHEET_NAME_NO_PLUGIN_ASSAY = 'i_small_assay_no_plugin.zip'
 SHEET_PATH_NO_PLUGIN_ASSAY = SHEET_DIR_SPECIAL + SHEET_NAME_NO_PLUGIN_ASSAY
+SHEET_PATH_RENAME = SHEET_DIR_SPECIAL + 'i_small2_renamed.zip'
 SHEET_VERSION_DESC = 'description'
 SOURCE_NAME = '0815'
 SOURCE_NAME_FAIL = 'oop5Choo'
@@ -1205,17 +1206,21 @@ class TestSheetVersionListView(SamplesheetsViewTestBase):
 class TestSheetVersionRestoreView(SamplesheetsViewTestBase):
     """Tests for SheetVersionRestoreView"""
 
+    @classmethod
+    def _get_tl_events(cls):
+        """Return timeline events for sheet restore"""
+        return TimelineEvent.objects.filter(event_name='sheet_restore')
+
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
-        self.isatab = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
-        )
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.isatab = ISATab.objects.get(investigation_uuid=self.inv.sodar_uuid)
         # Set up helpers
         self.cache_backend = plugin_api.get_backend_api('sodar_cache')
         self.timeline = plugin_api.get_backend_api('timeline_backend')
+        self.sheet_io = SampleSheetIO()
 
     def test_get(self):
         """Test SheetVersionRestoreView GET"""
@@ -1231,17 +1236,14 @@ class TestSheetVersionRestoreView(SamplesheetsViewTestBase):
 
     def test_post(self):
         """Test POST"""
-        sheet_io = SampleSheetIO()
-        isatab_new = sheet_io.save_isa(
+        isatab_new = self.sheet_io.save_isa(
             project=self.project,
-            inv_uuid=self.investigation.sodar_uuid,
-            isa_data=sheet_io.export_isa(self.investigation),
+            inv_uuid=self.inv.sodar_uuid,
+            isa_data=self.sheet_io.export_isa(self.inv),
         )
         self.assertEqual(Investigation.objects.count(), 1)
         self.assertEqual(ISATab.objects.count(), 2)
-        self.assertEqual(
-            TimelineEvent.objects.filter(event_name='sheet_restore').count(), 0
-        )
+        self.assertEqual(self._get_tl_events().count(), 0)
 
         with self.login(self.user):
             response = self.client.post(
@@ -1258,19 +1260,17 @@ class TestSheetVersionRestoreView(SamplesheetsViewTestBase):
         )
         self.assertEqual(Investigation.objects.count(), 1)
         self.assertEqual(ISATab.objects.count(), 2)
-        self.assertEqual(
-            TimelineEvent.objects.filter(event_name='sheet_restore').count(), 1
-        )
-        e = TimelineEvent.objects.filter(event_name='sheet_restore').first()
+        tl_events = self._get_tl_events()
+        self.assertEqual(tl_events.count(), 1)
+        e = tl_events.first()
         self.assertEqual(e.get_status().status_type, self.timeline.TL_STATUS_OK)
 
     def test_post_study_cache(self):
         """Test POST with cached study table"""
-        sheet_io = SampleSheetIO()
-        isatab_new = sheet_io.save_isa(
+        isatab_new = self.sheet_io.save_isa(
             project=self.project,
-            inv_uuid=self.investigation.sodar_uuid,
-            isa_data=sheet_io.export_isa(self.investigation),
+            inv_uuid=self.inv.sodar_uuid,
+            isa_data=self.sheet_io.export_isa(self.inv),
         )
 
         study_tables = table_builder.build_study_tables(self.study)
@@ -1295,6 +1295,111 @@ class TestSheetVersionRestoreView(SamplesheetsViewTestBase):
         cache_item = self.cache_backend.get_cache_item(*cache_args)
         self.assertEqual(cache_item.data, {})
         self.assertEqual(JSONCacheItem.objects.count(), 1)
+
+    def test_post_fail(self):
+        """Test POST with failed restore"""
+        isatab_new = self.sheet_io.save_isa(
+            project=self.project,
+            inv_uuid=self.inv.sodar_uuid,
+            isa_data=self.sheet_io.export_isa(self.inv),
+        )
+        # Replace project investigation with another one from different sheets
+        self.inv.delete()
+        self.inv = self.import_isa_from_file(SHEET_PATH_MINIMAL, self.project)
+        self.study = self.inv.studies.first()
+        # Set irods_status to True to force extra checks
+        self.inv.irods_status = True
+        self.inv.save()
+
+        self.assertEqual(Investigation.objects.count(), 1)
+        version_count = ISATab.objects.count()
+        self.assertEqual(self._get_tl_events().count(), 0)
+
+        with self.login(self.user):
+            response = self.client.post(
+                reverse(
+                    'samplesheets:version_restore',
+                    kwargs={'isatab': isatab_new.sodar_uuid},
+                )
+            )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Investigation.objects.count(), 1)
+        # No ISATab versions should be added or removed
+        self.assertEqual(ISATab.objects.count(), version_count)
+        tl_events = self._get_tl_events()
+        self.assertEqual(tl_events.count(), 1)
+        # Timeline event should denote failure
+        self.assertEqual(
+            tl_events.first().get_status().status_type,
+            self.timeline.TL_STATUS_FAILED,
+        )
+
+    def test_post_rename(self):
+        """Test POST with renamed study and assay files without metadata"""
+        isatab_new = self.sheet_io.save_isa(
+            project=self.project,
+            inv_uuid=self.inv.sodar_uuid,
+            isa_data=self.sheet_io.export_isa(self.inv),
+        )
+        # Save sheet config for version to be restored
+        isatab_new.data['sheet_config'] = conf_api.get_sheet_config(self.inv)
+        isatab_new.save()
+        # Delete investigation and import a new one with renamed files
+        self.inv.delete()
+        self.inv = self.import_isa_from_file(SHEET_PATH_RENAME, self.project)
+
+        self.assertEqual(Investigation.objects.count(), 1)
+        self.assertEqual(ISATab.objects.count(), 3)
+        self.assertEqual(self._get_tl_events().count(), 0)
+        dc_kwargs = {
+            'name': 'display_config',
+            'project': self.project,
+            'user': self.user,
+        }
+        self.assertIsNone(AppSetting.objects.filter(**dc_kwargs).first())
+
+        with self.login(self.user):
+            response = self.client.post(
+                reverse(
+                    'samplesheets:version_restore',
+                    kwargs={'isatab': isatab_new.sodar_uuid},
+                )
+            )
+
+        self.assertEqual(response.status_code, 302)
+        isatab_latest = ISATab.objects.all().order_by('-date_created').first()
+        self.assertNotEqual(
+            isatab_latest.date_created, self.isatab.date_created
+        )
+        self.assertEqual(Investigation.objects.count(), 1)
+        self.assertEqual(ISATab.objects.count(), 3)
+
+        # Assert sheet config and display configs
+        self.inv = Investigation.objects.get(project=self.project, active=True)
+        study = self.inv.studies.first()
+        study_uuid = str(study.sodar_uuid)
+        assay_uuid = str(study.assays.first().sodar_uuid)
+        sheet_config = app_settings.get(
+            APP_NAME, 'sheet_config', project=self.project
+        )
+        self.assertIn(assay_uuid, sheet_config['studies'][study_uuid]['assays'])
+        display_config = app_settings.get(
+            APP_NAME, 'display_config_default', project=self.project
+        )
+        self.assertIn(
+            assay_uuid, display_config['studies'][study_uuid]['assays']
+        )
+        # User display config should still be undefined (created when navigating
+        # to view)
+        self.assertIsNone(AppSetting.objects.filter(**dc_kwargs).first())
+
+        tl_events = self._get_tl_events()
+        self.assertEqual(tl_events.count(), 1)
+        self.assertEqual(
+            tl_events.first().get_status().status_type,
+            self.timeline.TL_STATUS_OK,
+        )
 
 
 class TestSheetVersionUpdateView(SamplesheetsViewTestBase):
