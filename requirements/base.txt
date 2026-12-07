@@ -5,7 +5,7 @@ setuptools==84.2.1
 packaging==26.3
 
 # Django
-django==5.2.19
+django==5.2.20
 
 # Configuration
 django-environ==0.14.0
