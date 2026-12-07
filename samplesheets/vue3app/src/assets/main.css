@@ -172,3 +172,6 @@ table.sodar-ss-isa-isa-edit-table tbody td:nth-child(3) {
   height: 24px;
   padding: 0 0.5rem;
 }
+button.dropdown-item:focus {
+  outline: none;
+}
