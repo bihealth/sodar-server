@@ -8,6 +8,14 @@ list of changes in current and previous releases, see the
 :ref:`full changelog<sodar_changelog>`.
 
 
+v1.3.4 (WIP)
+============
+
+Release for maintenance and bug fixes.
+
+- Upgrade critical dependencies
+
+
 v1.3.3 (2026-09-25)
 ===================
 

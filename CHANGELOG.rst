@@ -5,6 +5,17 @@ Changelog for the SODAR project. Loosely follows the
 `Keep a Changelog <http://keepachangelog.com/en/1.0.0/>`_ guidelines.
 
 
+Unreleased
+==========
+
+Changed
+-------
+
+- **General**
+    - Upgrade to Django v5.2.20 (#2663)
+    - Upgrade critical Python and Vue app dependencies (#2663)
+
+
 v1.3.3 (2026-09-25)
 ===================
 

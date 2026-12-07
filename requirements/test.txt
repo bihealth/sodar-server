@@ -3,7 +3,7 @@
 
 django-test-plus==2.4.1
 factory-boy==3.3.3
-coverage==7.15.0
+coverage==7.15.4
 django_coverage_plugin==3.2.2
 
 # pytest
