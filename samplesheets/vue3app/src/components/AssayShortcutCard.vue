@@ -11,7 +11,7 @@ const appStore = useAppStore()
 const tableStore = useTableStore()
 defineProps(['assayUuid', 'modalRef'])
 
-// Refs
+// Refs ------------------------------------------------------------------------
 
 const shortcutCardRef = ref(null)
 
