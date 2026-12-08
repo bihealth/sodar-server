@@ -15,6 +15,9 @@
 <div class="btn-group sodar-list-btn-group sodar-irods-dropdown" role="group" title="iRODS Links">
   <button class="btn btn-secondary dropdown-toggle py-0 px-2"
           type="button"
+          {% if disable_all %}
+            disabled
+          {% endif %}
           data-toggle="dropdown"
           aria-haspopup="true"
           aria-expanded="false">
@@ -43,16 +46,15 @@
          title="Browse files in WebDAV">
         <i class="iconify" data-icon="mdi:open-in-new"></i> Browse Files in WebDAV
       </a>
-      <a class="dropdown-item sodar-irods-browse-item sodar-irods-mango-item
-               {% if not irods_mango_url %} disabled {% endif %}"
-         {% if irods_mango_url %}
+      {% if irods_mango_url %}
+        <a class="dropdown-item sodar-irods-browse-item sodar-irods-mango-item"
            role="button"
            href="{{ irods_mango_url }}{{ irods_path }}"
            target="_blank"
-         {% endif %}
-         title="Open files in ManGO">
-        <i class="iconify" data-icon="mdi:open-in-app"></i> Open in ManGO
-      </a>
+           title="Open files in ManGO">
+          <i class="iconify" data-icon="mdi:open-in-app"></i> Open in ManGO
+        </a>
+      {% endif %}
     {% endblock %}
   </div>
 </div>

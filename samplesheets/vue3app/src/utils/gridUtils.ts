@@ -150,14 +150,17 @@ export function getAssayIrodsHeaderGroup (
           'sodar-ss-data-no-focus'
         ],
         cellDataType: 'text',
-        cellRenderer: 'IrodsButtonsRenderer',
+        cellRenderer: 'IrodsDropdownRenderer',
         cellRendererParams: {
           assayIrodsPath: assayContext.irods_path,
           irodsStatus: sodarContext.irods_status,
           irodsBackendEnabled: sodarContext.irods_backend_enabled,
           irodsWebdavUrl: sodarContext.irods_webdav_url,
+          mangoEnable: sodarContext.mango_enable,
+          mangoUrl: sodarContext.mango_url,
           modalRef: modalRef,
           notifyCb: notifyCb,
+          teleportTarget: '.card',
         },
         editable: false,
         field: 'irodsLinks',

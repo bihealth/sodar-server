@@ -101,6 +101,8 @@ export interface SodarContext {
   irods_status: boolean | null
   irods_webdav_enabled: boolean
   irods_webdav_url: string
+  mango_enable: boolean
+  mango_url: string
   max_col_width: number
   min_col_width: number
   ontology_url_skip?: Array<string>
@@ -454,14 +456,17 @@ export interface HeaderEditRendererGetParams {
   tableUuid: string
 }
 
-export interface IrodsButtonsRendererParams {
+export interface IrodsDropdownRendererParams {
   assayIrodsPath: string
   irodsBackendEnabled: boolean
   irodsStatus: boolean
   irodsWebdavUrl: string
+  mangoEnable: boolean
+  mangoUrl: string
   modalRef: TemplateRef
   notifyCb?: NotifyCb
   value: AssayIrodsPath | null
+  teleportTarget: TemplateRef | string | null
 }
 
 export interface StudyShortcutsRendererParams {

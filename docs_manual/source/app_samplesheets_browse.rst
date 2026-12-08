@@ -40,7 +40,8 @@ Study Title
     The study title is displayed here. To the right hand side you will find
     a badge listing iRODS file statistics for the study. The
     :guilabel:`Study Details` button opens a modal with study metadata. The
-    rightmost buttons link out to iRODS storage on the study level.
+    rightmost dropdown contains items related to iRODS paths on the study
+    level.
 Study Table
     The study table lists the study sources (e.g. patients or donors), sample
     collection processes and samples derived from the sources. The table header
@@ -50,7 +51,7 @@ Study Table
 Assay Title
     For each assay, the assay title is displayed. Similar to the study title,
     an :guilabel:`Assay Details` button for opening a modal with assay metadata
-    is included, along with buttons linking out to assay-specifc iRODS data.
+    is included, along with a dropdown linking out to assay-specifc iRODS data.
 Assay Shortcuts
     The assay shortcuts card provides iRODS links to specific collections on the
     assay level.
@@ -65,7 +66,7 @@ Study and Assay Detail Modal
 
 The study and assay title bar buttons include a button to open a details modal
 for the related study or assay table. This button is located to the left of the
-study or assay specific iRODS buttons. Example of the button on an assay title
+study or assay specific iRODS dropdown. Example of the button on an assay title
 row:
 
 .. figure:: _static/app_samplesheets/table_detail_buttons.png
@@ -212,14 +213,15 @@ specific projects on which you are working. For a detailed reference of how
 iRODS links are applied to different sample sheets, see
 :ref:`metadata_advanced`.
 
-Certain buttons may appear inactive in the UI. This denotes that the collections
-these link point to have not been created or do not contain any files.
+iRODS links are organized in a dropdown. The dropdown (or certain items within
+it) may appear inactive in the UI. This denotes that the collections these links
+point to have not been created or do not contain any files.
 
 .. note::
 
     Users with a :ref:`project viewer <ui_project_members_roles>` role can only
-    see the sample sheets study design metadata in this application. iRODS links
-    will not be displayed.
+    see the sample sheets study design metadata in this application. The iRODS
+    dropdown will not be displayed.
 
 Study Links and IGV Integration
 -------------------------------
@@ -284,26 +286,34 @@ may be included for specific assay types. For more details, see
 
     Assay shortcuts example
 
-For each collection, four buttons for iRODS access are presented:
+For each collection, a dropdown for iRODS access is presented. It contains
+the following items:
 
-|btn_assay_list| List Files
+Open File List
     Opens a modal with an iRODS file list of the specific collection.
-|btn_assay_path| Copy iRODS Path into Clipboard
+Copy iRODS Path
     Copies the pure iRODS path to be used with e.g. iRODS iCommands.
-|btn_assay_url| Copy WebDAV URL into Clipboard
+Copy WebDAV URL
     Copies the entire WebDAV URL for the path for e.g. easy linking with
     other systems.
-|btn_assay_webdav| Browse Files in WebDAV
+Browse Files in WebDAV
     Opens a new browser tab with the Davrods web interface for browsing the
     collection through WebDAV.
+
+If ManGO is enabled in your SODAR instance, an additional item will be present:
+
+Open in ManGO
+    Opens a new browser tab with the ManGO web interface for browsing the
+    collection. Support for ManGO is considered experimental.
 
 Assay Table Row Links
 ---------------------
 
 Inside the assay table, row-specific iRODS links are shown on the pinned right
-hand side column, if enabled for the assay type by the assay plugin. The buttons
-shown are the same ones as in the assay shortcuts. If no assay plugin is used,
-row links will not be displayed. Also, some assay plugins may disable
+hand side column, if enabled for the assay type by the assay plugin. The
+dropdown shown is the same one as in the assay shortcuts, but it can contain
+additional items dependinng on the assay plugins used. If no assay plugin is
+used, row links will not be displayed. Also, some assay plugins may disable
 row-specific links. For more information, see :ref:`metadata_advanced`.
 
 In addition to this, file names of materials representing file types in the
@@ -313,10 +323,10 @@ the file is present.
 iRODS File List Modals
 ----------------------
 
-Clicking an iRODS file list button in an assay opens up an iRODS file list
-modal. It displays a flat list of files under the related iRODS collection,
-including files in all of its subcollections. The list can be filtered in the
-modal's title bar. The file links link out to the WebDAV.
+Within the iRODS dropdown for an assay, clicking on the "Open File List" item
+opens up an iRODS file list modal. It displays a flat list of files under the
+related iRODS collection, including files in all of its subcollections. The list
+can be filtered in the modal's title bar. The file links link out to the WebDAV.
 
 .. figure:: _static/app_samplesheets/irods_list_modal.png
     :align: center
@@ -330,8 +340,9 @@ accidental upload into the read-only sample repository. Further information on
 these requests can be found in :ref:`app_samplesheets_irods_delete`.
 
 If you prefer navigating through the subcollections instead of having a flat
-list of files, you can click the rightmost "Browse Files in WebDAV" button
-for folder style browsing.
+list of files, you can choose between two web interfaces for folder style
+browsing: click on either the "Browse Files in WebDAV" item or (if enabled)
+the "Open in ManGO" item.
 
 
 .. _app_samplesheets_browse_overview:
@@ -352,6 +363,4 @@ In addition to sheet metadata, statistics on study contents are listed.
 
 
 .. |btn_assay_list| image:: _static/app_samplesheets/btn_assay_list.png
-.. |btn_assay_path| image:: _static/app_samplesheets/btn_assay_path.png
-.. |btn_assay_url| image:: _static/app_samplesheets/btn_assay_url.png
 .. |btn_assay_webdav| image:: _static/app_samplesheets/btn_assay_webdav.png
