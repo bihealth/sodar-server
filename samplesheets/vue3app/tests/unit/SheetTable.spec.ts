@@ -90,6 +90,10 @@ describe('SheetTable.vue', () => {
   }
 
   beforeAll(() => {
+    // Create teleport target for IrodsDropdown menu
+    const el = document.createElement('div')
+    el.classList.add('card')
+    document.body.appendChild(el)
     // Expose renderers and editors for ag-grid
     config.global.components = {
       DataCellEditor,
