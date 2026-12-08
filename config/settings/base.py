@@ -95,6 +95,7 @@ LOCAL_APPS = [
     'irodsinfo.apps.IrodsinfoConfig',
     'ontologyaccess.apps.OntologyaccessConfig',
     'isatemplates.apps.IsatemplatesConfig',
+    'shareddata.apps.ShareddataConfig',
     # Samplesheets study sub-apps
     'samplesheets.studyapps.germline.apps.GermlineConfig',
     'samplesheets.studyapps.cancer.apps.CancerConfig',

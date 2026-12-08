@@ -48,6 +48,7 @@ urlpatterns = [
     path('siteinfo/', include('siteinfo.urls')),
     path('irods/', include('irodsinfo.urls')),
     path('tokens/', include('tokens.urls')),
+    path('shared/', include('shareddata.urls')),
     # Projectroles URLs
     path('project/', include('projectroles.urls')),
     # App plugin URLs

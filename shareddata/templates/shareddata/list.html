@@ -1,0 +1,30 @@
+{% extends 'projectroles/base.html' %}
+{% load rules %}
+
+{# Projectroles dependency #}
+{% load projectroles_common_tags %}
+
+{% block title %}Admin Alerts{% endblock %}
+
+{% block projectroles %}
+
+<div class="row sodar-subtitle-container bg-white sticky-top">
+  <h2>
+    <i class="iconify" data-icon="mdi:folder-account"></i>
+    Shared Data
+  </h2>
+  {% comment %}
+  {% if request.user.is_superuser %}
+    <a role="button" class="btn btn-primary ml-auto" id="sodar-sd-data-create"
+       href="{% url 'shareddata:create' %}">
+      <i class="iconify" data-icon="mdi:plus-bold"></i> Create Data Set
+    </a>
+  {% endif %}
+  {% endcomment %}
+</div>
+
+<div class="container-fluid sodar-page-container">
+  <p>TODO: Content goes here</p>
+</div>
+
+{% endblock projectroles %}
