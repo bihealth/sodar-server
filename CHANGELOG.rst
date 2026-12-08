@@ -53,7 +53,7 @@ Changed
     - Upgrade to Django v5.2.20 (#2578)
     - Upgrade general Python dependencies (#2578)
     - Upgrade Docker build for Python v3.14 (#2557)
-    - Upgrade to Node.js v26 (#2632)
+    - Upgrade to Node.js v26 (#2632, #2662)
     - Replace versioneer with setuptools-scm (#2582, #2657)
     - Deprecate ``*_vue3`` commands in ``Makefile`` (#2393)
     - Disable changelog and release notes collapsing in docs (#2630)
