@@ -13,6 +13,7 @@ v1.4.0 (WIP)
 
 Major feature release.
 
+- Add ManGO integration
 - :ref:`Add investigation, study and assay metadata editing <app_samplesheets_edit_props>`
 - :ref:`Add investigation, study and assay comment editing <app_samplesheets_edit_props>`
 - :ref:`Add custom assay display name support <metadata_advanced_assay_name>`
@@ -26,6 +27,7 @@ Major feature release.
 - :ref:`Add setzonepaths management command <admin_commands_sodar>`
 - Add Python v3.14 support
 - Update sample sheet edit mode controls
+- Update iRODS file access controls
 - :ref:`Upgrade Sample Sheets REST API version to v1.3 <api_samplesheets_version_1_3>`
 - Upgrade to Node.js v26
 - Upgrade to SODAR Core v1.5.2
@@ -49,6 +51,22 @@ REST API Updates
         + Add ``include_meta`` field
     * ``SheetImportAPIView``
         + Add ``update_cache`` field
+
+
+v1.3.4 (2026-12-08)
+===================
+
+Hotfix release.
+
+- Update REST API documentation datetime field descriptions (*)
+- Fix unwanted sheet version deletion on restore failure (*)
+- Fix uncaught exceptions in sheet config restore (*)
+- Fix user display config settings not cleared on display config rebuild (*)
+- Fix vueapp and vue3app iRODS dir modal responsiveness (*)
+- Fix sporadic samplesheets testing failures (*)
+- Upgrade critical dependencies
+
+(*) Patched from v1.4 dev.
 
 
 v1.3.3 (2026-09-25)

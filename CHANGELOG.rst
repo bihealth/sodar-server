@@ -14,6 +14,10 @@ Added
 - **General**
     - Python v3.14 support (#2557)
     - ``rtd.txt`` for ReadTheDocs dependencies (#2644)
+    - ManGO integration (#2574)
+    - ``MANGO_ENABLE`` and ``MANGO_URL`` Django settings (#2574)
+- **Irodsbackend**
+    - ManGO link in server side iRODS file access controls (#2574)
 - **Landingzones**
     - ``LandingZone.irods_path`` field (#2620)
     - Landing zone support for study and assay renaming (#2620)
@@ -44,6 +48,8 @@ Added
     - ``SheetEditFinishAjaxView`` cache updating (#1802)
     - Vue3app development docs (#2420)
     - ``SheetCacheUpdateAPIView`` REST API view (#2461)
+    - ManGO link in vue3app iRODS file access controls (#2574)
+    - ``SheetContextAjaxView`` missing return data variables (#2285, #2612, #2613)
 
 Changed
 -------
@@ -61,6 +67,7 @@ Changed
     - Enable ``TIME_ZONE`` Django setting env var configuring (#2656)
 - **Irodsbackend**
     - Return ``LandingZone.irods_path`` from ``IrodsAPI.get_path()`` if set (#2620)
+    - Replace server side iRODS buttons with dropdown (#2573)
 - **Samplesheets**
     - Upgrade samplesheets REST API version to v1.3 (#2320)
     - Upgrade vue3app dependencies (#2578)
@@ -80,6 +87,7 @@ Changed
     - Replace edit control buttons with dropdown (#2635)
     - Split editing documentation into multiple files (#2614)
     - Use current SODAR version as sheet config version (#2601)
+    - Replace vue3app iRODS buttons with dropdown (#2575)
 
 Fixed
 -----
@@ -93,6 +101,7 @@ Fixed
     - Uncaught exceptions in sheet config restore (#2602)
     - User ``display_config`` settings not cleared on display config rebuild (#2602)
     - Table header button padding (#2654)
+    - Sporadic ``ReferenceError`` failure in vue3app tets (#2537)
 
 Removed
 -------
@@ -107,6 +116,29 @@ Removed
     - ``use_vue3_app`` app setting (#2393)
     - ``utils.compare_inv_replace()`` helper (#2590)
     - ``SHEETS_CONFIG_VERSION`` Django setting (#2601)
+
+
+v1.3.4 (2026-12-08)
+===================
+
+Changed
+-------
+
+- **General**
+    - Upgrade to Django v5.2.20 (#2663)
+    - Upgrade critical Python and Vue app dependencies (#2663)
+    - Update REST API documentation datetime fields (from v1.4) (#2385)
+
+Fixed
+-----
+
+- **Samplesheets**
+    - Vueapp and vue3app ``IrodsDirModal`` responsiveness (from v1.4) (#2569)
+    - ``TestFixIrodsTickets`` sporadic output assertion errors (from v1.4) (#2597)
+    - Unwanted ``ISATab`` deletion on sheet restore failure (from v1.4) (#2599)
+    - Uncaught exceptions in sheet config restore (from v1.4) (#2602)
+    - User ``display_config`` settings not cleared on display config rebuild (from v1.4) (#2602)
+    - Sporadic ``ReferenceError`` in vue3app CI tests (#2537)
 
 
 v1.3.3 (2026-09-25)
