@@ -85,7 +85,7 @@ ManGO (Experimental)
 ====================
 
 Similarly to WebDAV, the ManGO portal offers a way to navigate iRODS files
-through a folder-style web interface. Through ManGO, you can also download
-files from iRODS as well as upload files to iRODS landing zones. If enabled
-(see :ref:`admin_settings_sodar_mango`), links in SODAR UI provide shortcuts to
-specific collections and files in ManGO.
+through a folder-style web interface. Through ManGO, you can also download files
+from iRODS as well as upload files to iRODS landing zones. The ManGO integration
+can be optionally enabled by SODAR administrators. See :ref:`ext_tool_mango` for
+instructions about accessing and using it.
