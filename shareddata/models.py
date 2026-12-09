@@ -2,9 +2,14 @@
 
 import uuid
 
+from django.conf import settings
 from django.db import models
 
 import shareddata.constants as dc
+
+
+# Access Django user model
+AUTH_USER_MODEL = getattr(settings, 'AUTH_USER_MODEL', 'auth.User')
 
 
 class SharedDataSet(models.Model):
@@ -32,12 +37,20 @@ class SharedDataSet(models.Model):
         help_text='Data set description (optional)',
     )
 
+    #: User who created the data set
+    user = models.ForeignKey(
+        AUTH_USER_MODEL,
+        related_name='shared_data_sets',
+        help_text='User who created the data set',
+        on_delete=models.CASCADE,
+    )
+
     #: Data set validation status
     valid_status = models.CharField(
         max_length=64,
         null=False,
         blank=False,
-        default=dc.DATA_STATUS_NOT_VALIDATED,
+        default=dc.DATA_STATUS_INIT,
         help_text='Data set validation status',
     )
 
@@ -50,7 +63,7 @@ class SharedDataSet(models.Model):
 
     #: DateTime of last data set validation
     date_validate = models.DateTimeField(
-        blank=True, help_text='DateTime of last data set validation'
+        blank=True, null=True, help_text='DateTime of last data set validation'
     )
 
     #: DateTime of last data set modification
@@ -73,7 +86,7 @@ class SharedDataSet(models.Model):
         ordering = ['category', 'title']
 
     def __str__(self):
-        return f'{self.category} / {self.title} ({self.sodar_uuid})'
+        return f'{self.category}: {self.title}'
 
     def __repr__(self):
         values = [
