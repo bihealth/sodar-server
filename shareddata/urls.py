@@ -18,6 +18,11 @@ urls_ui = [
         view=views.SharedDataDetailView.as_view(),
         name='detail',
     ),
+    path(
+        route='create',
+        view=views.SharedDataCreateView.as_view(),
+        name='create',
+    ),
 ]
 
 urlpatterns = urls_ui

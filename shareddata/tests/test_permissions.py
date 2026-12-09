@@ -60,3 +60,6 @@ class TestSharedDataDetailView(SharedDataSetMixin, SiteAppPermissionTestBase):
         """Test GET with anonymous access"""
         self.assert_response(self.url, [self.superuser, self.regular_user], 200)
         self.assert_response(self.url, self.anonymous, 302)
+
+
+# TODO: Add SharedDataCreateView tests

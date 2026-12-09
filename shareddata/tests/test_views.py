@@ -62,3 +62,6 @@ class TestSharedDataDetailView(ShareddataViewTestBase):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['object'], self.data_set)
+
+
+# TODO: Add SharedDataCreateView tests

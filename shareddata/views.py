@@ -1,10 +1,11 @@
 """Views for the shareddata app"""
 
-from django.views.generic import DetailView, ListView
+from django.views.generic import CreateView, DetailView, ListView
 
 # Projectroles dependency
-from projectroles.views import LoggedInPermissionMixin
+from projectroles.views import CurrentUserFormMixin, LoggedInPermissionMixin
 
+from shareddata.forms import SharedDataSetForm
 from shareddata.models import SharedDataSet
 
 
@@ -28,3 +29,16 @@ class SharedDataDetailView(LoggedInPermissionMixin, DetailView):
     slug_field = 'sodar_uuid'
     slug_url_kwarg = 'shareddataset'
     template_name = 'shareddata/detail.html'
+
+
+class SharedDataCreateView(
+    LoggedInPermissionMixin,
+    CurrentUserFormMixin,
+    CreateView,
+):
+    """Shared data set creation view"""
+
+    form_class = SharedDataSetForm
+    model = SharedDataSet
+    permission_required = 'shareddata.create'
+    template_name = 'shareddata/form.html'
