@@ -1,9 +1,10 @@
 {% load shareddata_tags %}
 
 <tr class="sodar-sd-list-row">
-  {# TODO: Add detail link #}
   <td class="sodar-sd-list-td-title">
-    {{ data_set.title }}
+    <a href="{% url 'shareddata:detail' shareddataset=data_set.sodar_uuid %}">
+      {{ data_set.title }}
+    </a>
   </td>
   <td class="sodar-sd-list-td-cat">
     {{ data_set.category }}
@@ -16,7 +17,7 @@
       N/A
     {% endif %}
   </td>
-  <td class="sodar-sd-list-td-status {% get_status_class data_set %}">
+  <td class="sodar-sd-list-td-status {% get_data_set_status_class data_set %}">
     {{ data_set.valid_status }}
     {% if data_set.valid_info %}
       <span class="sodar-sd-list-icon-info pull-right"

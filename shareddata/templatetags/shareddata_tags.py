@@ -19,7 +19,7 @@ STATUS_CLASSES = {
 
 
 @register.simple_tag
-def get_status_class(data_set: SharedDataSet) -> str:
+def get_data_set_status_class(data_set: SharedDataSet) -> str:
     """
     Return class for data set status cell.
 

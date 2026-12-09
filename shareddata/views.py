@@ -1,6 +1,6 @@
 """Views for the shareddata app"""
 
-from django.views.generic import ListView
+from django.views.generic import DetailView, ListView
 
 # Projectroles dependency
 from projectroles.views import LoggedInPermissionMixin
@@ -18,3 +18,13 @@ class SharedDataListView(LoggedInPermissionMixin, ListView):
 
     def get_queryset(self):
         return SharedDataSet.objects.all().order_by('title')
+
+
+class SharedDataDetailView(LoggedInPermissionMixin, DetailView):
+    """Shared data set detail view"""
+
+    model = SharedDataSet
+    permission_required = 'shareddata.view_detail'
+    slug_field = 'sodar_uuid'
+    slug_url_kwarg = 'shareddataset'
+    template_name = 'shareddata/detail.html'

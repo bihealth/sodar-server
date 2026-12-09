@@ -13,6 +13,11 @@ urls_ui = [
         view=views.SharedDataListView.as_view(),
         name='list',
     ),
+    path(
+        route='detail/<uuid:shareddataset>',
+        view=views.SharedDataDetailView.as_view(),
+        name='detail',
+    ),
 ]
 
 urlpatterns = urls_ui

@@ -1,0 +1,83 @@
+{% extends 'projectroles/base.html' %}
+
+{% load martortags %}
+{% load rules %}
+{% load shareddata_tags %}
+{# Projectroles dependency #}
+{% load projectroles_common_tags %}
+
+{% block title %}Shared Data Set: {{ object.title }}{% endblock %}
+
+{% block projectroles %}
+
+{% get_user_html object.user request as user_html %}
+
+<div class="row sodar-subtitle-container">
+  <h2>
+    <i class="iconify" data-icon="mdi:account-file-text"></i>
+    {{ object.title }}
+  </h2>
+  <a role="button" class="btn btn-secondary ml-auto"
+     href="{% url 'shareddata:list' %}">
+    <i class="iconify" data-icon="mdi:arrow-left-circle"></i> Back
+  </a>
+</div>
+
+<div class="container-fluid sodar-page-container">
+  <div class="card" id="sodar-sd-set-detail-card">
+    <div class="card-header">
+      <h4>
+        <i class="iconify" data-icon="mdi:file-find"></i>
+        Data Set Details
+      </h4>
+      {# TODO: Add iRODS dropdown here (pending #2669) #}
+    </div>
+    <div class="card-body px-0">
+      <dl class="row pb-0">
+        <dt class="col-md-2">Title</dt>
+        <dd class="col-md-10">{{ object.title }}</dd>
+        <dt class="col-md-2">Category</dt>
+        <dd class="col-md-10">{{ object.category }}</dd>
+        <dt class="col-md-2">User</dt>
+        <dd class="col-md-10">{{ user_html | safe }}</dd>
+        <dt class="col-md-2">Status</dt>
+        <dd class="col-md-10">
+          <span class="badge badge-pill {% get_data_set_status_class object %}">
+            {{ object.valid_status }}
+          </span>
+        </dd>
+        <dt class="col-md-2">Status Info</dt>
+        <dd class="col-md-10">
+          {% if object.valid_info %}
+            {{ object.valid_info }}
+          {% else %}
+            <span class="text-muted">N/A</span>
+          {% endif %}
+        </dd>
+        <dt class="col-md-2">Validated</dt>
+        <dd class="col-md-10">
+          {% if object.date_validate %}
+            {{ object.date_validate|date:'Y-m-d H:i' }}
+          {% else %}
+            <span class="text-muted">N/A</span>
+          {% endif %}
+        </dd>
+        <dt class="col-md-2">Modified</dt>
+        <dd class="col-md-10">
+          {{ object.date_modified|date:'Y-m-d H:i' }}
+        </dd>
+        {# TODO: Add iRODS statistics badge #}
+        {% if object.description %}
+          <dd class="col-md-12 px-0 mx-0 mb-0">
+            <hr />
+          </dd>
+          <dd class="col-md-12 my-0 sodar-markdown-content">
+            {{ object.description|safe_markdown }}
+          </dd>
+        {% endif %}
+      </dl>
+    </div>
+  </div>
+</div>
+
+{% endblock projectroles %}

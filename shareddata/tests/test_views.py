@@ -44,3 +44,21 @@ class TestSharedDataListView(ShareddataViewTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertIsNotNone(response.context['object_list'])
         self.assertEqual(response.context['object_list'][0], self.data_set)
+
+
+class TestSharedDataDetailView(ShareddataViewTestBase):
+    """Tests for SharedDataDetailView"""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse(
+            'shareddata:detail',
+            kwargs={'shareddataset': self.data_set.sodar_uuid},
+        )
+
+    def test_get(self):
+        """Test SharedDataDetailView GET"""
+        with self.login(self.superuser):
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['object'], self.data_set)

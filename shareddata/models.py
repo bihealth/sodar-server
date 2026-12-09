@@ -5,6 +5,8 @@ import uuid
 from django.conf import settings
 from django.db import models
 
+from martor.models import MartorField
+
 import shareddata.constants as dc
 
 
@@ -31,8 +33,7 @@ class SharedDataSet(models.Model):
     )
 
     #: Data set description (optional)
-    description = models.TextField(
-        unique=False,
+    description = MartorField(
         blank=True,
         help_text='Data set description (optional)',
     )

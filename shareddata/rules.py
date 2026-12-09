@@ -18,3 +18,6 @@ import rules
 
 # Allow viewing shared data set list
 rules.add_perm('shareddata.view_list', rules.is_authenticated)
+
+# Allow viewing shared data set details
+rules.add_perm('shareddata.view_detail', rules.is_authenticated)
