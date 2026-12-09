@@ -1,0 +1,66 @@
+{% load shareddata_tags %}
+
+<tr class="sodar-sd-list-row">
+  {# TODO: Add detail link #}
+  <td class="sodar-sd-list-td-title">
+    {{ data_set.title }}
+  </td>
+  <td class="sodar-sd-list-td-cat">
+    {{ data_set.category }}
+  </td>
+  {# TODO: Add status updating (async) #}
+  <td class="sodar-sd-list-td-date {% if not data_set.date_validate %}text-muted{% endif %}">
+    {% if data_set.date_validate %}
+      {{ data_set.date_validate|date:'Y-m-d H:i' }}
+    {% else %}
+      N/A
+    {% endif %}
+  </td>
+  <td class="sodar-sd-list-td-status {% get_status_class data_set %}">
+    {{ data_set.valid_status }}
+    {% if data_set.valid_info %}
+      <span class="sodar-sd-list-icon-info pull-right"
+            title="{{ data_set.valid_info }}"
+            data-toggle="tooltip">
+        <i class="iconify" data-icon="mdi:info-box"></i>
+      </span>
+    {% endif %}
+  </td>
+  {# TODO: Add iRODS dropdown (pending #2669) #}
+  <td>
+    TODO
+  </td>
+  {% if request.user.is_superuser %}
+    <td>
+      {# TODO: Add enabling/disabling (async) #}
+      <div class="btn-group sodar-list-btn-group sodar-sd-set-dropdown"
+           id="sodar-sd-set-dropdown-{{ data_set.sodar_uuid }}">
+        <button class="btn btn-secondary dropdown-toggle sodar-list-dropdown"
+                type="button" data-toggle="dropdown"
+                aria-haspopup="true" aria-expanded="false">
+          <i class="iconify" data-icon="mdi:cog"></i>
+        </button>
+        <div class="dropdown-menu dropdown-menu-right">
+          {# TODO: Add link #}
+          <a class="dropdown-item sodar-sd-set-item-validate"
+             href="#">
+            <i class="iconify" data-icon="mdi:check-thick"></i>
+            Validate Files
+          </a>
+          {# TODO: Add link #}
+          <a class="dropdown-item sodar-sd-set-item-update"
+             href="#">
+            <i class="iconify" data-icon="mdi:lead-pencil"></i>
+            Update Data Set
+          </a>
+          {# TODO: Add link #}
+          <a class="dropdown-item text-danger sodar-sd-set-item-delete"
+             href="#">
+            <i class="iconify" data-icon="mdi:close-thick"></i>
+            Delete Data Set
+          </a>
+        </div>
+      </div>
+    </td>
+  {% endif %}
+</tr>

@@ -1,10 +1,24 @@
 {% extends 'projectroles/base.html' %}
+{% load static %}
 {% load rules %}
-
 {# Projectroles dependency #}
 {% load projectroles_common_tags %}
 
-{% block title %}Admin Alerts{% endblock %}
+{% comment %}
+{% check_backend 'omics_irods' as irods_backend_enabled %}
+{% endcomment %}
+
+{% block title %}Shared Data{% endblock %}
+
+{% block css %}
+  {{ block.super }}
+  {% comment %}
+  <!-- Irodsbackend -->
+  {% get_backend_include 'omics_irods' 'css' as irodsbackend_css %}
+  {{ irodsbackend_css|safe }}
+  {% endcomment %}
+  <link rel="stylesheet" type="text/css" href="{% static 'shareddata/css/shareddata.css' %}" />
+{% endblock css %}
 
 {% block projectroles %}
 
@@ -24,7 +38,41 @@
 </div>
 
 <div class="container-fluid sodar-page-container">
-  <p>TODO: Content goes here</p>
+  <div class="card"
+       id="sodar-sd-set-list">
+    <div class="card-body p-0">
+      <table class="table table-striped sodar-card-table"
+             id="sodar-sd-table">
+        <thead>
+          <tr>
+            <th class="sodar-sd-list-header-title">Data Set</th>
+            <th class="sodar-sd-list-header-cat">Category</th>
+            <th class="sodar-sd-list-header-date">Validated</th>
+            <th class="sodar-sd-list-header-status">Status</th>
+            <th class="sodar-sd-list-header-irods">Files</th>
+            {% if request.user.is_superuser %}
+              <th class="sodar-sd-list-header-edit"></th>
+            {% endif %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for data_set in object_list %}
+            {% include 'shareddata/_data_item.html' %}
+          {% endfor %}
+          {% if object_list.count == 0 %}
+            <td class="bg-faded font-italic text-center"
+                id="sodar-sd-list-td-empty"
+                colspan="6">
+              No data sets created.
+            </td>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% if is_paginated %}
+    {% include 'projectroles/_pagination.html' with pg_small=False %}
+  {% endif %}
 </div>
 
 {% endblock projectroles %}
