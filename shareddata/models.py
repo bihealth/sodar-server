@@ -4,13 +4,7 @@ import uuid
 
 from django.db import models
 
-
-# Local constants
-DATA_CAT_CRAM_REF = 'CRAM Reference'
-DATA_CAT_MISC = 'Miscellaneous'
-DATA_STATUS_NOT_VALIDATED = 'NOT VALIDATED'
-DATA_STATUS_FAILED = 'FAILED'
-DATA_STATUS_OK = 'OK'
+import shareddata.constants as dc
 
 
 class SharedDataSet(models.Model):
@@ -18,7 +12,9 @@ class SharedDataSet(models.Model):
 
     #: Data set title
     title = models.CharField(
-        max_length=128, unique=True, help_text='Data set title'
+        max_length=128,
+        unique=False,
+        help_text='Data set title, must be unique together with category',
     )
 
     #: Data set category
@@ -26,7 +22,7 @@ class SharedDataSet(models.Model):
         blank=False,
         max_length=128,
         unique=False,
-        help_text='Data set category',
+        help_text='Data set category, must be unique together with title',
     )
 
     #: Data set description (optional)
@@ -41,7 +37,7 @@ class SharedDataSet(models.Model):
         max_length=64,
         null=False,
         blank=False,
-        default=DATA_STATUS_NOT_VALIDATED,
+        default=dc.DATA_STATUS_NOT_VALIDATED,
         help_text='Data set validation status',
     )
 
@@ -66,3 +62,28 @@ class SharedDataSet(models.Model):
     sodar_uuid = models.UUIDField(
         default=uuid.uuid4, unique=True, help_text='Data set SODAR UUID'
     )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['category', 'title'],
+                name='unique_category_title',
+            ),
+        ]
+        ordering = ['category', 'title']
+
+    def __str__(self):
+        return f'{self.category} / {self.title} ({self.sodar_uuid})'
+
+    def __repr__(self):
+        values = [
+            self.title,
+            self.category,
+            self.description,
+            self.valid_status,
+            self.valid_info,
+            self.date_validate,
+            self.date_modified,
+            self.sodar_uuid,
+        ]
+        return 'SharedDataSet({})'.format(', '.join(repr(v) for v in values))
