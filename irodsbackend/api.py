@@ -51,6 +51,7 @@ ACCEPTED_PATH_TYPES = [
     'Project',
     'Investigation',
     'Study',
+    'SharedDataSet',
 ]
 NAME_LIKE_OVERHEAD = 23  # Magic number for query overhead for name filtering
 NAME_LIKE_MAX_LEN = 2200  # Magic number for maximum length of name filters
@@ -412,6 +413,15 @@ class IrodsAPI:
         if obj_class == 'LandingZone' and obj.irods_path:
             return obj.irods_path  # Return full LandingZone path if set
 
+        root_path = cls.get_root_path()
+        if obj_class == 'SharedDataSet':
+            return iRODSPath(
+                root_path,
+                settings.IRODS_SHARED_DATA_COLL,
+                str(obj.sodar_uuid)[:2],
+                str(obj.sodar_uuid),
+            )
+
         if obj_class == 'Project':
             project = obj
         else:
@@ -421,7 +431,7 @@ class IrodsAPI:
 
         # Base path (project)
         path = iRODSPath(
-            cls.get_root_path(),
+            root_path,
             PROJECTS_COLL,
             str(project.sodar_uuid)[:2],
             str(project.sodar_uuid),

@@ -198,6 +198,7 @@ IRODS_PASS = 'rods'
 IRODS_HASH_SCHEME = 'MD5'
 IRODS_SAMPLE_COLL = 'sample_data'
 IRODS_LANDING_ZONE_COLL = 'landing_zones'
+IRODS_SHARED_DATA_COLL = 'shared_data'
 IRODS_SODAR_AUTH = True
 IRODS_WEBDAV_ENABLED = True
 IRODS_ENV_DEFAULT = {'irods_default_hash_scheme': IRODS_HASH_SCHEME}

@@ -739,8 +739,10 @@ IRODS_USER = env.str('IRODS_USER', 'rods')
 IRODS_PASS = env.str('IRODS_PASS', 'rods')
 # iRODS server checksum hash scheme (MD5 or SHA256)
 IRODS_HASH_SCHEME = env.str('IRODS_HASH_SCHEME', 'MD5')
+# iRODS zone collections (do not change after initial deployment)
 IRODS_SAMPLE_COLL = env.str('IRODS_SAMPLE_COLL', 'sample_data')
 IRODS_LANDING_ZONE_COLL = env.str('IRODS_LANDING_ZONE_COLL', 'landing_zones')
+IRODS_SHARED_DATA_COLL = env.str('IRODS_SHARED_DATA_COLL', 'shared_data')
 # Enable entry point for custom local auth for iRODS users if no LDAP is in use
 IRODS_SODAR_AUTH = env.bool('IRODS_SODAR_AUTH', False)
 # Default iRODS environment for backend and client connections

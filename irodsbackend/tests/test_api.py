@@ -18,11 +18,16 @@ from projectroles.tests.test_models import (
     RoleAssignmentMixin,
 )
 
+# Landingzones dependency
+from landingzones.tests.test_models import LandingZoneMixin
+
 # Samplesheets dependency
 from samplesheets.tests.test_io import SampleSheetIOMixin, SHEET_DIR
 
-# Landingzones dependency
-from landingzones.tests.test_models import LandingZoneMixin
+# Shareddata dependency
+from shareddata.constants import DATA_CAT_MISC
+from shareddata.tests.test_models import SharedDataSetMixin
+
 
 from irodsbackend.api import (
     IrodsAPI,
@@ -69,6 +74,7 @@ IRODS_TICKET_STR = 'ooChaa1t'
 class TestIrodsAPI(
     SampleSheetIOMixin,
     LandingZoneMixin,
+    SharedDataSetMixin,
     ProjectMixin,
     RoleMixin,
     RoleAssignmentMixin,
@@ -195,7 +201,7 @@ class TestIrodsAPI(
         )
 
     def test_get_path_project(self):
-        """Test get_irods_path() with Project object"""
+        """Test get_path() with Project object"""
         expected = '/{zone}/projects/{uuid_prefix}/{uuid}'.format(
             zone=IRODS_ZONE,
             uuid_prefix=str(self.project.sodar_uuid)[:2],
@@ -206,7 +212,7 @@ class TestIrodsAPI(
 
     @override_settings(IRODS_ROOT_PATH=IRODS_ROOT_PATH)
     def test_get_path_project_root(self):
-        """Test get_irods_path() with Project object and root path"""
+        """Test get_path() with Project object and root path"""
         expected = '/{zone}/{root_path}/projects/{uuid_prefix}/{uuid}'.format(
             zone=IRODS_ZONE,
             root_path=IRODS_ROOT_PATH,
@@ -217,7 +223,7 @@ class TestIrodsAPI(
         self.assertEqual(expected, path)
 
     def test_get_path_study(self):
-        """Test get_irods_path() with Study object"""
+        """Test get_path() with Study object"""
         expected = (
             '/{zone}/projects/{uuid_prefix}/{uuid}/{sample_coll}'
             '/{study}'.format(
@@ -232,7 +238,7 @@ class TestIrodsAPI(
         self.assertEqual(expected, path)
 
     def test_get_path_assay(self):
-        """Test get_irods_path() with Assay object"""
+        """Test get_path() with Assay object"""
         expected = (
             '/{zone}/projects/{uuid_prefix}/{uuid}/{sample_coll}'
             '/{study}/{assay}'.format(
@@ -248,7 +254,7 @@ class TestIrodsAPI(
         self.assertEqual(expected, path)
 
     def test_get_path_zone(self):
-        """Test get_irods_path() with LandingZone object"""
+        """Test get_path() with LandingZone object"""
         self.assertEqual(self.landing_zone.irods_path, '')
         expected = (
             '/{zone}/projects/{uuid_prefix}/{uuid}/{zone_dir}'
@@ -268,10 +274,21 @@ class TestIrodsAPI(
         self.assertEqual(expected, path)
 
     def test_get_path_zone_existing(self):
-        """Test get_irods_path() with LandingZone object and existing path"""
+        """Test get_path() with LandingZone object and existing path"""
         path = '/sodarZone/preset/zone/path'
         self.landing_zone.irods_path = path
         self.assertEqual(self.irods_backend.get_path(self.landing_zone), path)
+
+    def test_get_path_shared_data_set(self):
+        """Test get_path() with SharedDataSet object"""
+        data_set = self.make_data_set('Title', DATA_CAT_MISC, self.user)
+        expected = '/{zone}/{shared_coll}/{uuid_prefix}/{uuid}'.format(
+            zone=IRODS_ZONE,
+            shared_coll=settings.IRODS_SHARED_DATA_COLL,
+            uuid_prefix=str(data_set.sodar_uuid)[:2],
+            uuid=str(data_set.sodar_uuid),
+        )
+        self.assertEqual(self.irods_backend.get_path(data_set), expected)
 
     def test_get_sample_path(self):
         """Test get_sample_path() with Project object"""
