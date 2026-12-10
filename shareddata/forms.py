@@ -17,6 +17,10 @@ from shareddata.models import SharedDataSet
 plugin_api = PluginAPI()
 
 
+# Local constants
+APP_NAME = 'shareddata'
+
+
 class SharedDataSetForm(forms.ModelForm):
     """Form for shared data set creation and updating"""
 
@@ -38,7 +42,6 @@ class SharedDataSetForm(forms.ModelForm):
         """Override for form initialization"""
         super().__init__(*args, **kwargs)
         self.current_user = current_user
-        print('DEBUG: current_user={}'.format(self.current_user))
 
         # Set up form
         self.fields['category'].widget = forms.Select()
@@ -56,10 +59,13 @@ class SharedDataSetForm(forms.ModelForm):
 
     def save(self, *args, **kwargs):
         """Override of form saving function"""
+        # TODO: Handle unavailable irods/taskflow backends gracefully
+        irods_backend = plugin_api.get_backend_api('omics_irods')
+        taskflow = plugin_api.get_backend_api('taskflow')
+        timeline = plugin_api.get_backend_api('timeline_backend')
         create = not self.instance.pk
         obj = super().save(*args, **kwargs)  # Do full save to get UUID
-        taskflow = plugin_api.get_backend_api('taskflow')
-        # TODO: Handle unavailable taskflow gracefully
+
         if create:
             flow_data = {
                 'data_set_uuid': str(obj.sodar_uuid),
@@ -79,6 +85,25 @@ class SharedDataSetForm(forms.ModelForm):
             except taskflow.FlowSubmitException as ex:
                 obj.delete()
                 raise ex
-        # TODO: Add timeline event creation
+            if timeline:
+                tl_desc = 'create data set {data_set}'
+                tl_extra = {
+                    'category': obj.category,
+                    'user_upload': str(obj.user_upload.sodar_uuid)
+                    if obj.user_upload
+                    else None,
+                    'irods_path': irods_backend.get_path(obj),
+                }
+                tl_event = timeline.add_event(
+                    project=None,
+                    app_name=APP_NAME,
+                    user=self.current_user,
+                    event_name='data_set_create',
+                    description=tl_desc,
+                    status_type=timeline.TL_STATUS_OK,
+                    extra_data=tl_extra,
+                )
+                tl_event.add_object(obj=obj, label='data_set', name=obj.title)
+
         obj.save()
         return obj

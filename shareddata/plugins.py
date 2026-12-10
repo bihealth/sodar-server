@@ -1,9 +1,14 @@
 """Plugins for the shareddata app"""
 
+from typing import Optional, Union
+from uuid import UUID
+
+from django.urls import reverse
+
 # Projectroles dependency
-from projectroles.plugins import SiteAppPluginPoint
+from projectroles.plugins import SiteAppPluginPoint, PluginObjectLink
 
-
+from shareddata.models import SharedDataSet
 from shareddata.urls import urlpatterns
 
 
@@ -35,3 +40,26 @@ class SiteAppPlugin(SiteAppPluginPoint):
 
     #: Names of plugin specific Django settings to display in siteinfo
     # info_settings = []
+
+    def get_object_link(
+        self, model_str: str, uuid: Union[str, UUID]
+    ) -> Optional[PluginObjectLink]:
+        """
+        Return URL referring to an object used by the app, along with a name to
+        be shown to the user for linking.
+
+        :param model_str: Object class (string)
+        :param uuid: sodar_uuid of the referred object
+        :return: PluginObjectLink or None if not found
+        """
+        if model_str != 'SharedDataSet':
+            raise ValueError('Invalid object type')
+        obj = SharedDataSet.objects.filter(sodar_uuid=uuid).first()
+        if not obj:
+            return None
+        return PluginObjectLink(
+            url=reverse(
+                'shareddata:detail', kwargs={'shareddataset': obj.sodar_uuid}
+            ),
+            name=obj.title,
+        )

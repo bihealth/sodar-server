@@ -1,8 +1,12 @@
 """Tests for UI views in the shareddata app"""
 
+from django.forms import HiddenInput
 from django.urls import reverse
 
 from test_plus.test import TestCase
+
+# Projectroles dependency
+from projectroles.forms import SODARUserAutocompleteWidget, EMPTY_CHOICE_LABEL
 
 import shareddata.constants as dc
 from shareddata.tests.test_models import (
@@ -64,4 +68,31 @@ class TestSharedDataDetailView(ShareddataViewTestBase):
         self.assertEqual(response.context['object'], self.data_set)
 
 
-# TODO: Add SharedDataCreateView tests
+class TestSharedDataCreateView(ShareddataViewTestBase):
+    """Tests for SharedDataCreateView"""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse('shareddata:create')
+
+    def test_get(self):
+        """Test SharedDataCreateView GET"""
+        with self.login(self.superuser):
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+
+        form = response.context['form']
+        self.assertIsNotNone(form.fields['title'])
+        self.assertIsNotNone(form.fields['category'])
+        self.assertIsNotNone(form.fields['user_upload'])
+        self.assertIsNotNone(form.fields['description'])
+
+        choices = [(None, EMPTY_CHOICE_LABEL)]
+        choices += [(c, c) for c in dc.DATA_CATEGORIES]
+        self.assertEqual(form.fields['category'].widget.choices, choices)
+        self.assertIsInstance(form.fields['user'].widget, HiddenInput)
+        self.assertIsInstance(
+            form.fields['user_upload'].widget, SODARUserAutocompleteWidget
+        )
+
+    # For POST tests, see test_views_taskflow
