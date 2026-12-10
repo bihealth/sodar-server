@@ -104,6 +104,7 @@ Table of Contents
     ext_tool_igv_opening
     ext_tool_cyberduck
     ext_tool_winscp
+    ext_tool_mango
 
 .. toctree::
     :maxdepth: 2

@@ -129,9 +129,8 @@ Browse Files in WebDAV
 If ManGO is enabled in your SODAR instance, an additional item will be present:
 
 Open in ManGO
-    Opens a new browser tab with the ManGO web interface for browsing the
-    landing zone collection, and possibly upload files to it. Support for ManGO
-    is considered experimental.
+    Opens a new browser tab with the :ref:`ManGO <ext_tool_mango>` web interface
+    for browsing the landing zone collection, and possibly upload files to it.
 
 
 .. _app_landingzones_browse_file_list:
