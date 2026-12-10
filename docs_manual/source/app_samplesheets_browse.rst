@@ -304,7 +304,7 @@ If ManGO is enabled in your SODAR instance, an additional item will be present:
 
 Open in ManGO
     Opens a new browser tab with the :ref:`ManGO <ext_tool_mango>` web interface
-    for browsing the collection. Support for ManGO is considered experimental.
+    for browsing the collection.
 
 Assay Table Row Links
 ---------------------

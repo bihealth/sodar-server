@@ -1,23 +1,24 @@
 .. _ext_tool_mango:
 
-ManGO Web Frontend for iRODS
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ManGO iRODS Web Frontend
+^^^^^^^^^^^^^^^^^^^^^^^^
 
 `ManGO <https://rdm-docs.icts.kuleuven.be/mango/index.html>`__ is a system for
-accessing iRODS, originally developed at KU Leuven. In the following, we will
+accessing iRODS developed at KU Leuven. In the following, we will
 use the term "ManGO" to refer specifically to one of its components, the `ManGO
 Portal <https://rdm-docs.icts.kuleuven.be/mango/clients/mango_portal.html>`__,
 which is a web interface for browsing, downloading, and uploading files to
 iRODS. SODAR supports an optional integration with the ManGO Portal: if enabled,
 users will be able to browse and download data objects from iRODS, as well as
-uploading files and folders to landing zones.
+upload files and folders to landing zones.
 
 SODAR administrators can enable the ManGO integration by following the instructions
 in the :ref:`SODAR Settings <admin_settings_sodar_mango>` page.
 
 .. note::
-    Although ManGO is actively developed and well known in the iRODS community,
-    its integration in SODAR is still experimental.
+    Certain ManGO features and settings, e.g. maximum upload file size,
+    may differ depending on the instance and are controlled by server
+    administrators.
 
 
 Accessing ManGO
@@ -25,12 +26,14 @@ Accessing ManGO
 
 Users can access ManGO in three places:
 
-1. From the Project Overview, in the Sample Sheets Overview table;
+1. From the :ref:`Project Overview <ui_project_overview>`, in the Sample Sheets
+   Overview table;
 
-2. From the Sample Sheets app, in multiple places corresponding to Study, Assay,
-   or Sample access level;
+2. From the :ref:`Sample Sheets <app_samplesheets_browse>` app, in study and
+   assay headers, assay shortcuts and assay table rows;
 
-3. From the Landing Zones app, in the "Files" column of the zones table.
+3. From the :ref:`Landing Zones <app_landingzones_browse>` app, in the "Files"
+   column of the zones table.
 
 In all cases, there will be a dropdown menu with entries for accessing iRODS
 files or paths. One of these entries, if available in the context of that
@@ -40,7 +43,7 @@ in a new browser tab.
 .. figure:: _static/ext_tool_mango/mango_login.png
     :align: center
 
-    ManGO login page.
+    ManGO login page
 
 Initially, you will be asked to log in. Enter the same username and password
 that you use for SODAR, then press :kbd:`Enter` or click :guilabel:`Log In`.
@@ -48,7 +51,7 @@ that you use for SODAR, then press :kbd:`Enter` or click :guilabel:`Log In`.
 .. figure:: _static/ext_tool_mango/mango_assay_view.png
     :align: center
 
-    ManGO view of a typical SODAR assay collection.
+    ManGO view of a typical SODAR assay collection
 
 After logging in, you will be redirected to the iRODS collection or landing zone
 that you have opened.
@@ -76,8 +79,8 @@ To create a persistent URL, browse to the data object or collection that you
 want to reference, and click on the |btn_purl_mango| chain button.
 
 
-Uploading Files and Folders to Landing Zones
-============================================
+Uploading to Landing Zones
+==========================
 
 If you open a landing zone in ManGO, additional buttons to upload files will
 be available. Navigate to the desired collection, then use one of the buttons
@@ -86,7 +89,7 @@ described below.
 .. figure:: _static/ext_tool_mango/mango_landing_zone_view.png
     :align: center
 
-    ManGO view for a landing zone collection.
+    ManGO view for a landing zone collection
 
 :guilabel:`Add collection`
     After pressing this button, you will be prompted to enter the name of the
@@ -101,9 +104,9 @@ described below.
 .. note::
     When uploading files, keep in mind that existing data objects with the same
     name will be overwritten. Moreover, there is a maximum size for uploads
-    (currently 2GB): files exceeding this size will be rejected. Do not close
-    your browser ManGO tab during uploads, or the content may be lost or
-    corrupted.
+    (determined by server administrators): files exceeding this size will be
+    rejected. Do not close your browser ManGO tab during uploads, or the content
+    may be lost or corrupted.
 
 
 Advanced Usage
