@@ -103,6 +103,8 @@ class SharedDataSet(models.Model):
             self.title,
             self.category,
             self.description,
+            self.user,
+            self.user_upload,
             self.valid_status,
             self.valid_info,
             self.date_validate,

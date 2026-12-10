@@ -126,6 +126,8 @@ class TestSharedDataSet(SharedDataSetMixin, TestCase):
             f"'{obj.title}'",
             f"'{obj.category}'",
             f"'{obj.description}'",
+            repr(obj.user),
+            repr(obj.user_upload),
             f"'{obj.valid_status}'",
             f"'{obj.valid_info}'",
             obj.date_validate,
