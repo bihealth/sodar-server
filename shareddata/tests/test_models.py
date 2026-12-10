@@ -32,6 +32,7 @@ class SharedDataSetMixin:
         title: str,
         category: str,
         user: User,
+        user_upload: Optional[User] = None,
         description: str = '',
         valid_status: str = dc.DATA_STATUS_INIT,
         valid_info: str = '',
@@ -42,6 +43,7 @@ class SharedDataSetMixin:
             title=title,
             category=category,
             user=user,
+            user_upload=user_upload,
             description=description,
             valid_status=valid_status,
             valid_info=valid_info,
@@ -54,10 +56,12 @@ class TestSharedDataSet(SharedDataSetMixin, TestCase):
 
     def setUp(self):
         self.user = self.make_user('user')
+        self.user_upload = self.make_user('user_upload')
         self.init_data = {
             'title': DATA_TITLE,
             'category': dc.DATA_CAT_MISC,
             'user': self.user,
+            'user_upload': self.user_upload,
             'description': DATA_DESC,
         }
 
@@ -69,6 +73,7 @@ class TestSharedDataSet(SharedDataSetMixin, TestCase):
             'title': DATA_TITLE,
             'category': dc.DATA_CAT_MISC,
             'user': self.user.pk,
+            'user_upload': self.user_upload.pk,
             'description': DATA_DESC,
             'valid_status': dc.DATA_STATUS_INIT,
             'valid_info': '',
@@ -89,6 +94,12 @@ class TestSharedDataSet(SharedDataSetMixin, TestCase):
         self.assertEqual(obj.valid_status, dc.DATA_STATUS_OK)
         self.assertEqual(obj.valid_info, DATA_VALID_INFO)
         self.assertEqual(obj.date_validate, valid_date)
+
+    def test_init_no_user_upload(self):
+        """Test init with no user_upload"""
+        self.init_data['user_upload'] = None
+        obj = self.make_data_set(**self.init_data)
+        self.assertEqual(obj.user_upload, None)
 
     def test_unique_constraint_differ(self):
         """Test unique category/title constraint with differing values"""

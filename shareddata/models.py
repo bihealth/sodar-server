@@ -46,6 +46,15 @@ class SharedDataSet(models.Model):
         on_delete=models.CASCADE,
     )
 
+    #: User with upload access to the data set
+    user_upload = models.ForeignKey(
+        AUTH_USER_MODEL,
+        null=True,
+        related_name='shared_data_sets_upload',
+        help_text='User with upload access to the data set (optional)',
+        on_delete=models.CASCADE,
+    )
+
     #: Data set validation status
     valid_status = models.CharField(
         max_length=64,
