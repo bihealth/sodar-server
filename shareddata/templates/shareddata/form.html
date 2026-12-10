@@ -18,6 +18,11 @@
 </div>
 
 <div class="container-fluid sodar-page-container">
+  <div class="alert alert-warning" role="alert">
+    Note that all users on this site will have read access to any files uploaded
+    into this data set.
+  </div>
+
   <form method="post">
     {% csrf_token %}
     {{ form | crispy }}
@@ -27,7 +32,7 @@
            href="{% url 'shareddata:list' %}">
           <i class="iconify" data-icon="mdi:arrow-left-circle"></i> Cancel
         </a>
-        <button type="submit" class="btn btn-primary">
+        <button type="submit" class="btn btn-primary sodar-btn-submit-once">
           <i class="iconify" data-icon="mdi:check-bold"></i>
           {% if object.pk %}Update{% else %}Create{% endif %}
         </button>

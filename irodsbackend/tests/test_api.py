@@ -340,6 +340,11 @@ class TestIrodsAPI(
         expected = f'/{IRODS_ZONE}/projects'
         self.assertEqual(self.irods_backend.get_projects_path(), expected)
 
+    def test_get_shared_data_path(self):
+        """Test get_shared_data_path()"""
+        expected = f'/{IRODS_ZONE}/{settings.IRODS_SHARED_DATA_COLL}'
+        self.assertEqual(self.irods_backend.get_shared_data_path(), expected)
+
     @override_settings(IRODS_ROOT_PATH=IRODS_ROOT_PATH)
     def test_get_projects_path_with_root_path(self):
         """Test get_projects_path() with root path setting"""

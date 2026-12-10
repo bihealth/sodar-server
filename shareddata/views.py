@@ -1,5 +1,7 @@
 """Views for the shareddata app"""
 
+from django.contrib import messages
+from django.urls import reverse
 from django.views.generic import CreateView, DetailView, ListView
 
 # Projectroles dependency
@@ -42,3 +44,7 @@ class SharedDataCreateView(
     model = SharedDataSet
     permission_required = 'shareddata.create'
     template_name = 'shareddata/form.html'
+
+    def get_success_url(self):
+        messages.success(self.request, 'Data set created.')
+        return reverse('shareddata:list')

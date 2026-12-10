@@ -8,10 +8,13 @@ from projectroles.forms import (
     SODARUserChoiceField,
     EMPTY_CHOICE_LABEL,
 )
-# from projectroles.plugins import PluginAPI
+from projectroles.plugins import PluginAPI
 
 import shareddata.constants as dc
 from shareddata.models import SharedDataSet
+
+
+plugin_api = PluginAPI()
 
 
 class SharedDataSetForm(forms.ModelForm):
@@ -29,30 +32,53 @@ class SharedDataSetForm(forms.ModelForm):
 
     class Meta:
         model = SharedDataSet
-        fields = ['title', 'category', 'user_upload', 'description']
+        fields = ['title', 'category', 'user', 'user_upload', 'description']
 
     def __init__(self, current_user=None, *args, **kwargs):
         """Override for form initialization"""
         super().__init__(*args, **kwargs)
         self.current_user = current_user
+        print('DEBUG: current_user={}'.format(self.current_user))
 
         # Set up form
         self.fields['category'].widget = forms.Select()
         self.fields['category'].widget.choices = [
             (None, EMPTY_CHOICE_LABEL)
         ] + [(c, c) for c in dc.DATA_CATEGORIES]
+        self.fields['user'].widget = forms.HiddenInput()
         self.fields['description'].widget = SODARMartorWidget()
 
-        # Update overrides
-        if self.instance.pk:
+        # Create/update override
+        if not self.instance.pk:
+            self.initial['user'] = self.current_user
+        else:  # Update
             self.fields['user_upload'].widget = forms.HiddenInput()
 
     def save(self, *args, **kwargs):
         """Override of form saving function"""
-        obj = super().save(commit=False)
-        # Creation
-        if not self.instance.pk:
-            obj.user = self.current_user
-            # TODO: Call creation taskflow synchronously here
+        create = not self.instance.pk
+        obj = super().save(*args, **kwargs)  # Do full save to get UUID
+        taskflow = plugin_api.get_backend_api('taskflow')
+        # TODO: Handle unavailable taskflow gracefully
+        if create:
+            flow_data = {
+                'data_set_uuid': str(obj.sodar_uuid),
+                'title': obj.title,
+                'category': obj.category,
+            }
+            if obj.user_upload:
+                flow_data['user_upload'] = obj.user_upload.username
+            try:  # Call creation taskflow synchronously
+                taskflow.submit(
+                    project=None,
+                    user=self.current_user,
+                    flow_name='data_set_create',
+                    flow_data=flow_data,
+                    async_mode=False,
+                )
+            except taskflow.FlowSubmitException as ex:
+                obj.delete()
+                raise ex
+        # TODO: Add timeline event creation
         obj.save()
         return obj
