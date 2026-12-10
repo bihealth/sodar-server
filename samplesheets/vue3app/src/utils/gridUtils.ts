@@ -166,14 +166,14 @@ export function getAssayIrodsHeaderGroup (
         field: 'irodsLinks',
         headerClass: ['sodar-ss-data-header', 'sodar-ss-data-links-header'],
         headerName: 'Links',
-        minWidth: 136,
+        minWidth: 95,
         pinned: 'right',
         resizable: true,
         sortable: false,
         suppressAutoSize: true,
         suppressNavigable: true,
         suppressSizeToFit: true,
-        width: 136
+        width: 95
       } as ColDef
     ]
   }

@@ -44,7 +44,7 @@ function getEnabledState (): boolean {
       :teleport-to="teleportTarget"
       :disabled="!getEnabledState()">
     <template #button-content>
-      <i class="iconify" data-icon="mdi:database"></i> iRODS
+      <i class="iconify" data-icon="mdi:database"></i>
     </template>
     <BDropdownItem
         v-for="extraLink in extraLinks"
