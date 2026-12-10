@@ -33,7 +33,8 @@ from django.utils.http import urlencode
 from django.utils.text import slugify
 
 # Projectroles dependency
-from projectroles.models import Project, SODAR_CONSTANTS
+from projectroles.app_settings import AppSettingAPI
+from projectroles.models import Project, SODARUser, SODAR_CONSTANTS
 
 
 logger = logging.getLogger(__name__)
@@ -584,6 +585,62 @@ class IrodsAPI:
         if absolute and request:
             return request.build_absolute_uri(rev_url)
         return rev_url
+
+    @classmethod
+    def get_webdav_url(
+        cls, project: Optional[Project] = None, user: Optional[SODARUser] = None
+    ) -> Optional[str]:
+        """
+        Return the WebDAV URL for accessing iRODS data, either under a specific
+        project or in a site-wide context. If the project has public guest
+        access with anonymous users enabled, return read-only ticket access URL.
+        If WebDAV is not enabled, return None.
+
+        :param project: Project object (if None, site-wide context is assumed)
+        :param user: User object for user requesting the URL
+        :return: String or None
+        :raise: ValueError if path is invalid
+        """
+        if not settings.IRODS_WEBDAV_ENABLED:
+            return None
+        if not project:
+            return settings.IRODS_WEBDAV_URL.rstrip('/')
+        if user and user.is_authenticated:
+            return settings.IRODS_WEBDAV_URL.rstrip('/')
+        # TODO: Update for viewer role
+        if (
+            (not user or user.is_anonymous)
+            and settings.PROJECTROLES_ALLOW_ANONYMOUS
+            and project
+            and project.public_access
+        ):
+            app_settings = AppSettingAPI()
+            ticket = app_settings.get(
+                'samplesheets', 'public_access_ticket', project=project
+            )
+            if not ticket:
+                return None
+            return settings.IRODS_WEBDAV_URL_ANON_TMPL.format(
+                user=settings.IRODS_WEBDAV_USER_ANON, ticket=ticket, path=''
+            )
+
+    @classmethod
+    def get_mango_url(cls, user: Optional[SODARUser] = None) -> Optional[str]:
+        """
+        Return the ManGO URL for accessing sample data under a specific project.
+        Public guest access with anonymous users is currently not supported, but
+        planned for the future.
+
+        :param project: Project object (currently ignored)
+        :param user: User object for user requesting the URL
+        :return: String or None
+        """
+        if not settings.MANGO_ENABLE:
+            return None
+        if user and user.is_authenticated:
+            return settings.MANGO_URL.rstrip('/')
+        # TODO: Enable public guest access with iRODS tickets
+        return None
 
     @classmethod
     def get_checksum_file_suffix(cls) -> str:

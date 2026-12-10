@@ -16,8 +16,7 @@ from django.http import HttpResponse
 from django.urls import reverse
 
 # Projectroles dependency
-from projectroles.app_settings import AppSettingAPI
-from projectroles.models import Project, SODARUser
+from projectroles.models import Project
 from projectroles.plugins import PluginAPI
 
 import samplesheets.constants as sc
@@ -325,56 +324,6 @@ def clean_sheet_dir_name(name: str) -> str:
     :return: String
     """
     return re.sub(r'[\s]+', '_', re.sub(r'[^\w\s-]', '', name).strip())
-
-
-def get_webdav_url(project: Project, user: SODARUser) -> Optional[str]:
-    """
-    Return the WebDAV URL for accessing sample data under a specific project.
-    If the project has public guest access with anonymous users enabled, return
-    read-only ticket access URL. If WebDAV is not enabled, return None.
-
-    :param project: Project object
-    :param user: User object for user requesting the URL
-    :return: String or None
-    :raise: ValueError if path is invalid
-    """
-    if not settings.IRODS_WEBDAV_ENABLED:
-        return None
-    if user and user.is_authenticated:
-        return settings.IRODS_WEBDAV_URL.rstrip('/')
-    # TODO: Update for viewer role
-    elif (
-        (not user or user.is_anonymous)
-        and settings.PROJECTROLES_ALLOW_ANONYMOUS
-        and project.public_access
-    ):
-        app_settings = AppSettingAPI()
-        ticket = app_settings.get(
-            'samplesheets', 'public_access_ticket', project=project
-        )
-        if not ticket:
-            return None
-        return settings.IRODS_WEBDAV_URL_ANON_TMPL.format(
-            user=settings.IRODS_WEBDAV_USER_ANON, ticket=ticket, path=''
-        )
-
-
-def get_mango_url(project: Project, user: SODARUser) -> Optional[str]:
-    """
-    Return the ManGO URL for accessing sample data under a specific project.
-    Public guest access with anonymous users is currently not supported, but
-    planned for the future.
-
-    :param project: Project object (currently ignored)
-    :param user: User object for user requesting the URL
-    :return: String or None
-    """
-    if not settings.MANGO_ENABLE:
-        return None
-    if user and user.is_authenticated:
-        return settings.MANGO_URL.rstrip('/')
-    # TODO: Enable public guest access with iRODS tickets
-    return None
 
 
 def get_ext_link_labels() -> dict:

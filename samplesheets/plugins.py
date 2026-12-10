@@ -47,6 +47,9 @@ from projectroles.plugins import (
 )
 from projectroles.utils import build_secret
 
+# Irodsbackend dependency
+from irodsbackend.api import IrodsAPI
+
 from samplesheets.constants import ISA_META_ASSAY_PLUGIN
 from samplesheets.models import (
     Investigation,
@@ -64,7 +67,6 @@ from samplesheets.urls import urlpatterns
 from samplesheets.utils import (
     get_isa_field_name,
     get_sheets_url,
-    get_webdav_url,
 )
 from samplesheets.views import (
     IrodsCollsCreateViewMixin,
@@ -80,6 +82,7 @@ app_settings = AppSettingAPI()
 logger = logging.getLogger(__name__)
 plugin_api = PluginAPI()
 table_builder = SampleSheetTableBuilder()
+irods_backend = IrodsAPI()
 User = get_user_model()
 
 
@@ -538,7 +541,7 @@ class ProjectAppPlugin(
             except KeyError:
                 continue  # Skip file if the project/etc is not found
 
-            item_webdav_url = get_webdav_url(project, user)
+            item_webdav_url = irods_backend.get_webdav_url(project, user)
             if item_webdav_url:
                 item_webdav_url += o['path']
             project_link = (

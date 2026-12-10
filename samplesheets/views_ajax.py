@@ -27,6 +27,7 @@ from projectroles.views_ajax import SODARBaseProjectAjaxView
 
 # Irodsbackend dependency
 from irodsbackend.views import BaseIrodsAjaxView
+from irodsbackend.api import IrodsAPI
 
 from samplesheets.io import SampleSheetIO
 from samplesheets.models import (
@@ -48,8 +49,6 @@ from samplesheets.utils import (
     get_comments,
     get_unique_name,
     get_node_obj,
-    get_mango_url,
-    get_webdav_url,
     get_ext_link_labels,
     get_bool,
 )
@@ -65,6 +64,7 @@ from samplesheets.views import (
 conf_api = SheetConfigAPI()
 plugin_api = PluginAPI()
 table_builder = SampleSheetTableBuilder()
+irods_backend = IrodsAPI()
 
 
 # SODAR constants
@@ -766,9 +766,11 @@ class SheetContextAjaxView(SODARBaseProjectAjaxView):
             'parser_version': None,
             'parser_warnings': False,
             'irods_webdav_enabled': settings.IRODS_WEBDAV_ENABLED,
-            'irods_webdav_url': get_webdav_url(project, request.user),
+            'irods_webdav_url': irods_backend.get_webdav_url(
+                project, request.user
+            ),
             'mango_enable': settings.MANGO_ENABLE,
-            'mango_url': get_mango_url(project, request.user),
+            'mango_url': irods_backend.get_mango_url(request.user),
             'external_link_labels': None,
             'min_col_width': settings.SHEETS_MIN_COLUMN_WIDTH,
             'max_col_width': settings.SHEETS_MAX_COLUMN_WIDTH,
