@@ -84,13 +84,15 @@ class Flow(BaseLinearFlow):
             )
         )
         if user_upload:
-            irods_tasks.CreateUserTask(
-                name=f'Create upload user "{user_upload}" in iRODS',
-                irods=self.irods,
-                inject={
-                    'user_name': user_upload,
-                    'user_type': IRODS_USER_TYPE_RODS,
-                },
+            self.add_task(
+                irods_tasks.CreateUserTask(
+                    name=f'Create upload user "{user_upload}" in iRODS',
+                    irods=self.irods,
+                    inject={
+                        'user_name': user_upload,
+                        'user_type': IRODS_USER_TYPE_RODS,
+                    },
+                )
             )
             self.add_task(
                 irods_tasks.SetAccessTask(
@@ -103,5 +105,6 @@ class Flow(BaseLinearFlow):
                         'user_name': user_upload,
                         'irods_backend': self.irods_backend,
                     },
+                    force_fail=force_fail,
                 )
             )

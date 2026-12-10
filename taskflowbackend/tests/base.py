@@ -290,7 +290,7 @@ class TaskflowTestMixin(
         :raise: ImproperlyConfigured if TASKFLOW_TEST_MODE is not set True
         :raise: Exception if iRODS cleanup fails
         """
-        if not settings.TASKFLOW_TEST_MODE:
+        if not getattr(settings, 'TASKFLOW_TEST_MODE', False):
             raise ImproperlyConfigured(
                 'TASKFLOW_TEST_MODE not True, cleanup command not allowed'
             )
@@ -303,20 +303,23 @@ class TaskflowTestMixin(
         with irods_backend.get_session() as irods:
             # Remove SODAR project and root collections
             rm_kwargs = {'recurse': True, 'force': True}
-            try:
-                if settings.IRODS_ROOT_PATH:
-                    sodar_root = '/{}/{}'.format(
-                        settings.IRODS_ZONE,
-                        settings.IRODS_ROOT_PATH.split('/')[0],
-                    )
+            if settings.IRODS_ROOT_PATH:
+                sodar_root = '/{}/{}'.format(
+                    settings.IRODS_ZONE,
+                    settings.IRODS_ROOT_PATH.split('/')[0],
+                )
+                if irods.collections.exists(sodar_root):
                     irods.collections.remove(sodar_root, **rm_kwargs)
                     logger.debug(f'Removed root collection: {sodar_root}')
-                else:
-                    projects_root = irods_backend.get_projects_path()
+            else:
+                projects_root = irods_backend.get_projects_path()
+                if irods.collections.exists(projects_root):
                     irods.collections.remove(projects_root, **rm_kwargs)
                     logger.debug(f'Removed projects root: {projects_root}')
-            except Exception:
-                pass  # This is OK, the root just wasn't there
+                shared_root = irods_backend.get_shared_data_path()
+                if irods.collections.exists(shared_root):
+                    irods.collections.remove(shared_root, **rm_kwargs)
+                    logger.debug(f'Removed shared data root: {shared_root}')
 
             # Remove created user groups and users
             for g in irods.query(Group).all():
