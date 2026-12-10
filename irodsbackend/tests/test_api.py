@@ -3,12 +3,14 @@
 from irods.path import iRODSPath
 
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.test import override_settings
 from django.utils.text import slugify
 
 from test_plus.test import TestCase
 
 # Projectroles dependency
+from projectroles.app_settings import AppSettingAPI
 from projectroles.models import SODAR_CONSTANTS
 from projectroles.tests.test_models import (
     ProjectMixin,
@@ -30,6 +32,9 @@ from irodsbackend.api import (
     ERROR_PATH_PARENT,
     ERROR_PATH_UNSET,
 )
+
+
+app_settings = AppSettingAPI()
 
 
 # SODAR constants
@@ -58,6 +63,7 @@ CHECKSUM_SHA256_HEX = (
     '49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7'
 )
 CHECKSUM_SHA256_BASE64 = 'SavWW79/fkDHBVCT7S4/118vYC8sX8+VXCE+MTXrA/c='
+IRODS_TICKET_STR = 'ooChaa1t'
 
 
 class TestIrodsAPI(
@@ -74,6 +80,7 @@ class TestIrodsAPI(
         # Init user
         self.user = self.make_user('user')
         self.user.save()
+        self.user_anon = AnonymousUser()
         # Init roles
         self.init_roles()
         # Init project with owner
@@ -386,6 +393,91 @@ class TestIrodsAPI(
             self.irods_backend.get_group_name(self.project, owner=True),
             OWNER_GROUP_TEMPLATE.format(uuid=self.project.sodar_uuid),
         )
+
+    def test_get_webdav_url_project_user(self):
+        """Test get_webdav_url() with a project user"""
+        expected = settings.IRODS_WEBDAV_URL
+        self.assertEqual(
+            self.irods_backend.get_webdav_url(self.project, self.user),
+            expected,
+        )
+
+    @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_webdav_url_anon(self):
+        """Test get_webdav_url() with anonymous user for a public project"""
+        # Mock public project update
+        self.project.set_public_access(self.role_guest)
+        app_settings.set(
+            'samplesheets',
+            'public_access_ticket',
+            IRODS_TICKET_STR,
+            project=self.project,
+        )
+        expected = settings.IRODS_WEBDAV_URL_ANON_TMPL.format(
+            user=settings.IRODS_WEBDAV_USER_ANON,
+            ticket=IRODS_TICKET_STR,
+            path='',
+        )
+        self.assertEqual(
+            self.irods_backend.get_webdav_url(self.project, self.user_anon),
+            expected,
+        )
+
+    def test_get_webdav_url_anon_not_allowed(self):
+        """Test get_webdav_url() with anonymous user without anon access"""
+        # Mock public project update
+        self.project.set_public_access(self.role_guest)
+        app_settings.set(
+            'samplesheets',
+            'public_access_ticket',
+            IRODS_TICKET_STR,
+            project=self.project,
+        )
+        self.assertIsNone(
+            self.irods_backend.get_webdav_url(self.project, self.user_anon)
+        )
+
+    @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_webdav_url_anon_private_project(self):
+        """Test get_webdav_url() with anonymous user and non-public project"""
+        self.assertIsNone(
+            self.irods_backend.get_webdav_url(self.project, self.user_anon)
+        )
+
+    @override_settings(IRODS_WEBDAV_ENABLED=False)
+    def test_get_webdav_url_disabled(self):
+        """Test get_webdav_url() with disabled WebDAV"""
+        self.assertIsNone(
+            self.irods_backend.get_webdav_url(self.project, self.user)
+        )
+
+    @override_settings(MANGO_ENABLE=True)
+    def test_get_mango_url_project_user(self):
+        """Test get_mango_url() with a project user"""
+        expected = settings.MANGO_URL
+        self.assertEqual(self.irods_backend.get_mango_url(self.user), expected)
+
+    @override_settings(MANGO_ENABLE=True, PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_mango_url_anon(self):
+        """Test get_mango_url() with anonymous user for a public project"""
+        # Mock public project update
+        self.project.set_public_access(self.role_guest)
+        app_settings.set(
+            'samplesheets',
+            'public_access_ticket',
+            IRODS_TICKET_STR,
+            project=self.project,
+        )
+        self.assertIsNone(self.irods_backend.get_mango_url(self.user_anon))
+
+    @override_settings(MANGO_ENABLE=True, PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_mango_url_anon_private_project(self):
+        """Test get_mango_url() with anonymous user and non-public project"""
+        self.assertIsNone(self.irods_backend.get_mango_url(self.user_anon))
+
+    def test_get_mango_url_disabled(self):
+        """Test get_mango_url() with disabled ManGO"""
+        self.assertIsNone(self.irods_backend.get_mango_url(self.user))
 
     def test_get_checksum_file_suffix(self):
         """Test get_checksum_file_suffix() with default MD5 setting"""

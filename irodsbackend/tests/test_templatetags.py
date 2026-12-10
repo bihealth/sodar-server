@@ -87,11 +87,11 @@ class TestTemplatetags(
     def test_get_mango_url(self):
         """Test get_mango_url() with a project user"""
         self.assertEqual(
-            tags.get_mango_url(self.project, self.user),
+            tags.get_mango_url(self.user),
             settings.MANGO_URL,
         )
 
     @override_settings(MANGO_ENABLE=True)
     def test_get_mango_url_anon(self):
         """Test get_mango_url() with a anonymous access"""
-        self.assertEqual(tags.get_mango_url(self.project, None), '')
+        self.assertEqual(tags.get_mango_url(None), '')

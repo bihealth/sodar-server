@@ -22,6 +22,9 @@ from projectroles.plugins import (
     PluginSearchResult,
 )
 
+# Irodsbackend dependency
+from irodsbackend.api import IrodsAPI
+
 # Taskflowbackend dependency
 from taskflowbackend.constants import IRODS_ACCESS_READ_OBJ
 from taskflowbackend.tests.base import TaskflowViewTestBase, IRODS_GROUP_PUBLIC
@@ -38,11 +41,11 @@ from samplesheets.tests.test_views_taskflow import (
     SampleSheetPublicAccessMixin,
     SampleSheetTaskflowMixin,
 )
-from samplesheets.utils import get_webdav_url
 from samplesheets.views import MISC_FILES_COLL, RESULTS_COLL, TRACK_HUBS_COLL
 
 app_settings = AppSettingAPI()
 plugin_api = PluginAPI()
+irods_backend = IrodsAPI()
 
 
 # SODAR constants
@@ -953,7 +956,9 @@ class TestSearch(SamplesheetsPluginTaskflowTestBase):
         )
         self.assertEqual(row[0].value, name)
         self.assertTrue(
-            row[0].value_url.startswith(get_webdav_url(project, user))
+            row[0].value_url.startswith(
+                irods_backend.get_webdav_url(project, user)
+            )
         )
         self.assertIn(project_url, row[1].value)
         if assay:

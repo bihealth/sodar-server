@@ -21,6 +21,9 @@ from django.urls import reverse
 from projectroles.models import SODAR_CONSTANTS
 from projectroles.plugins import PluginAPI
 
+# Irodsbackend dependency
+from irodsbackend.api import IrodsAPI
+
 # Sodarcache dependency
 from sodarcache.models import JSONCacheItem
 
@@ -69,7 +72,7 @@ from samplesheets.tests.test_views import (
     CONFIG_DATA_DEFAULT,
     SHEET_PATH_SMALL2_ALT,
 )
-from samplesheets.utils import get_node_obj, get_ext_link_labels, get_mango_url
+from samplesheets.utils import get_node_obj, get_ext_link_labels
 from samplesheets.views import SheetImportMixin
 from samplesheets.views_ajax import (
     ACTIVE_REQ_ALERT,
@@ -92,6 +95,7 @@ from samplesheets.views_ajax import (
 conf_api = SheetConfigAPI()
 plugin_api = PluginAPI()
 site = import_module(settings.SITE_PACKAGE)
+irods_backend = IrodsAPI()
 table_builder = SampleSheetTableBuilder()
 
 
@@ -315,7 +319,7 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'irods_webdav_enabled': settings.IRODS_WEBDAV_ENABLED,
             'irods_webdav_url': settings.IRODS_WEBDAV_URL,
             'mango_enable': settings.MANGO_ENABLE,
-            'mango_url': get_mango_url(self.project, self.user),
+            'mango_url': irods_backend.get_mango_url(self.user),
             'external_link_labels': get_ext_link_labels(),
             'ontology_url_template': settings.SHEETS_ONTOLOGY_URL_TEMPLATE,
             'ontology_url_skip': settings.SHEETS_ONTOLOGY_URL_SKIP,
@@ -511,7 +515,7 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'irods_webdav_enabled': settings.IRODS_WEBDAV_ENABLED,
             'irods_webdav_url': settings.IRODS_WEBDAV_URL,
             'mango_enable': settings.MANGO_ENABLE,
-            'mango_url': get_mango_url(self.project, self.user),
+            'mango_url': irods_backend.get_mango_url(self.user),
             'external_link_labels': None,
             'min_col_width': settings.SHEETS_MIN_COLUMN_WIDTH,
             'max_col_width': settings.SHEETS_MAX_COLUMN_WIDTH,
@@ -739,7 +743,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
         rd = json.loads(response.data)
         self.assertTrue(rd['mango_enable'])
         self.assertEqual(
-            rd['mango_url'], get_mango_url(self.project, self.user)
+            rd['mango_url'],
+            irods_backend.get_mango_url(self.user),
         )
 
 
