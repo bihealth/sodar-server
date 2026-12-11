@@ -34,7 +34,7 @@ class SharedDataSetMixin:
         user: User,
         user_upload: Optional[User] = None,
         description: str = '',
-        valid_status: str = dc.DATA_STATUS_INIT,
+        valid_status: str = dc.DATA_STATUS_CREATED,
         valid_info: str = '',
         date_validate: Optional[datetime] = None,
     ) -> SharedDataSet:
@@ -75,7 +75,7 @@ class TestSharedDataSet(SharedDataSetMixin, TestCase):
             'user': self.user.pk,
             'user_upload': self.user_upload.pk,
             'description': DATA_DESC,
-            'valid_status': dc.DATA_STATUS_INIT,
+            'valid_status': dc.DATA_STATUS_CREATED,
             'valid_info': '',
             'date_validate': None,
             'sodar_uuid': obj.sodar_uuid,
@@ -86,12 +86,12 @@ class TestSharedDataSet(SharedDataSetMixin, TestCase):
         """Test init with validation state"""
         valid_date = timezone.now()
         obj = self.make_data_set(
-            valid_status=dc.DATA_STATUS_OK,
+            valid_status=dc.DATA_STATUS_VALIDATED,
             valid_info=DATA_VALID_INFO,
             date_validate=valid_date,
             **self.init_data,
         )
-        self.assertEqual(obj.valid_status, dc.DATA_STATUS_OK)
+        self.assertEqual(obj.valid_status, dc.DATA_STATUS_VALIDATED)
         self.assertEqual(obj.valid_info, DATA_VALID_INFO)
         self.assertEqual(obj.date_validate, valid_date)
 

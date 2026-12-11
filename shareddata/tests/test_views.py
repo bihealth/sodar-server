@@ -34,15 +34,15 @@ class ShareddataViewTestBase(SharedDataSetMixin, TestCase):
         )
 
 
-class TestSharedDataListView(ShareddataViewTestBase):
-    """Tests for SharedDataListView"""
+class TestSharedDataSetListView(ShareddataViewTestBase):
+    """Tests for SharedDataSetListView"""
 
     def setUp(self):
         super().setUp()
         self.url = reverse('shareddata:list')
 
     def test_get(self):
-        """Test SharedDataListView GET"""
+        """Test SharedDataSetListView GET"""
         with self.login(self.superuser):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
@@ -50,8 +50,8 @@ class TestSharedDataListView(ShareddataViewTestBase):
         self.assertEqual(response.context['object_list'][0], self.data_set)
 
 
-class TestSharedDataDetailView(ShareddataViewTestBase):
-    """Tests for SharedDataDetailView"""
+class TestSharedDataSetDetailView(ShareddataViewTestBase):
+    """Tests for SharedDataSetDetailView"""
 
     def setUp(self):
         super().setUp()
@@ -61,22 +61,22 @@ class TestSharedDataDetailView(ShareddataViewTestBase):
         )
 
     def test_get(self):
-        """Test SharedDataDetailView GET"""
+        """Test SharedDataSetDetailView GET"""
         with self.login(self.superuser):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['object'], self.data_set)
 
 
-class TestSharedDataCreateView(ShareddataViewTestBase):
-    """Tests for SharedDataCreateView"""
+class TestSharedDataSetCreateView(ShareddataViewTestBase):
+    """Tests for SharedDataSetCreateView"""
 
     def setUp(self):
         super().setUp()
         self.url = reverse('shareddata:create')
 
     def test_get(self):
-        """Test SharedDataCreateView GET"""
+        """Test SharedDataSetCreateView GET"""
         with self.login(self.superuser):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)

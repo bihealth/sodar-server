@@ -10,17 +10,17 @@ app_name = 'shareddata'
 urls_ui = [
     path(
         route='list',
-        view=views.SharedDataListView.as_view(),
+        view=views.SharedDataSetListView.as_view(),
         name='list',
     ),
     path(
         route='detail/<uuid:shareddataset>',
-        view=views.SharedDataDetailView.as_view(),
+        view=views.SharedDataSetDetailView.as_view(),
         name='detail',
     ),
     path(
         route='create',
-        view=views.SharedDataCreateView.as_view(),
+        view=views.SharedDataSetCreateView.as_view(),
         name='create',
     ),
 ]

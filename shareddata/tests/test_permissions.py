@@ -14,15 +14,15 @@ from shareddata.tests.test_models import (
 )
 
 
-class TestSharedDataListView(SiteAppPermissionTestBase):
-    """Tests for SharedDataListView permissions"""
+class TestSharedDataSetListView(SiteAppPermissionTestBase):
+    """Tests for SharedDataSetListView permissions"""
 
     def setUp(self):
         super().setUp()
         self.url = reverse('shareddata:list')
 
     def test_get(self):
-        """Test SharedDataListView GET"""
+        """Test SharedDataSetListView GET"""
         self.assert_response(self.url, [self.superuser, self.regular_user], 200)
         self.assert_response(self.url, self.anonymous, 302)
 
@@ -33,8 +33,10 @@ class TestSharedDataListView(SiteAppPermissionTestBase):
         self.assert_response(self.url, self.anonymous, 302)
 
 
-class TestSharedDataDetailView(SharedDataSetMixin, SiteAppPermissionTestBase):
-    """Tests for SharedDataDetailView permissions"""
+class TestSharedDataSetDetailView(
+    SharedDataSetMixin, SiteAppPermissionTestBase
+):
+    """Tests for SharedDataSetDetailView permissions"""
 
     def setUp(self):
         super().setUp()
@@ -51,7 +53,7 @@ class TestSharedDataDetailView(SharedDataSetMixin, SiteAppPermissionTestBase):
         )
 
     def test_get(self):
-        """Test SharedDataDetailView GET"""
+        """Test SharedDataSetDetailView GET"""
         self.assert_response(self.url, [self.superuser, self.regular_user], 200)
         self.assert_response(self.url, self.anonymous, 302)
 
@@ -62,4 +64,4 @@ class TestSharedDataDetailView(SharedDataSetMixin, SiteAppPermissionTestBase):
         self.assert_response(self.url, self.anonymous, 302)
 
 
-# TODO: Add SharedDataCreateView tests
+# TODO: Add SharedDataSetCreateView tests

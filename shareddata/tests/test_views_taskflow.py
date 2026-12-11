@@ -22,8 +22,8 @@ from shareddata.tests.test_models import (
 )
 
 
-class TestSharedDataCreateView(SharedDataSetMixin, TaskflowViewTestBase):
-    """Tests for SharedDataCreateView with Taskflow and iRODS"""
+class TestSharedDataSetCreateView(SharedDataSetMixin, TaskflowViewTestBase):
+    """Tests for SharedDataSetCreateView with Taskflow and iRODS"""
 
     def setUp(self):
         super().setUp()
@@ -47,7 +47,7 @@ class TestSharedDataCreateView(SharedDataSetMixin, TaskflowViewTestBase):
         )
 
     def test_post(self):
-        """Test SharedDataCreateView POST"""
+        """Test SharedDataSetCreateView POST"""
         self.assertEqual(SharedDataSet.objects.count(), 0)
         self.assertEqual(self.irods.collections.exists(self.shared_path), False)
 

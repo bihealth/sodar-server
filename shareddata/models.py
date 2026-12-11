@@ -60,7 +60,7 @@ class SharedDataSet(models.Model):
         max_length=64,
         null=False,
         blank=False,
-        default=dc.DATA_STATUS_INIT,
+        default=dc.DATA_STATUS_CREATED,
         help_text='Data set validation status',
     )
 

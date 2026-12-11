@@ -12,8 +12,8 @@ register = template.Library()
 # Local constants
 STATUS_CLASSES = {
     dc.DATA_STATUS_FAILED: 'bg-danger text-white',
-    dc.DATA_STATUS_INIT: 'bg-secondary text-white',
-    dc.DATA_STATUS_OK: 'bg-success text-white',
+    dc.DATA_STATUS_CREATED: 'bg-secondary text-white',
+    dc.DATA_STATUS_VALIDATED: 'bg-success text-white',
     dc.DATA_STATUS_VALIDATING: 'bg-warning',
 }
 

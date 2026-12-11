@@ -40,15 +40,15 @@ class ShareddataUITestBase(SharedDataSetMixin, SiteUITestBase):
         )
 
 
-class TestSharedDataListView(ShareddataUITestBase):
-    """Tests for SharedDataListView"""
+class TestSharedDataSetListView(ShareddataUITestBase):
+    """Tests for SharedDataSetListView"""
 
     def setUp(self):
         super().setUp()
         self.url = reverse('shareddata:list')
 
     def test_render_superuser(self):
-        """Test SharedDataListView rendering as superuser"""
+        """Test SharedDataSetListView rendering as superuser"""
         self.login_and_redirect(self.superuser, self.url)
         # TODO: Assert create button once implemented
         rows = self.selenium.find_elements(By.CLASS_NAME, ROW_CLASS)
@@ -80,7 +80,7 @@ class TestSharedDataListView(ShareddataUITestBase):
         self.assertEqual(date_col.text, 'N/A')
         self.assertIn('text-muted', date_col.get_attribute('class'))
         status_col = self.selenium.find_element(By.CLASS_NAME, STATUS_TD_CLASS)
-        self.assertEqual(status_col.text, dc.DATA_STATUS_INIT)
+        self.assertEqual(status_col.text, dc.DATA_STATUS_CREATED)
         self.assertIn(
             'bg-secondary text-white', status_col.get_attribute('class')
         )
@@ -98,11 +98,11 @@ class TestSharedDataListView(ShareddataUITestBase):
 
     def test_status_ok(self):
         """Test status rendering for ok status"""
-        self.data_set.valid_status = dc.DATA_STATUS_OK
+        self.data_set.valid_status = dc.DATA_STATUS_VALIDATED
         self.data_set.save()
         self.login_and_redirect(self.superuser, self.url)
         col = self.selenium.find_element(By.CLASS_NAME, STATUS_TD_CLASS)
-        self.assertEqual(col.text, dc.DATA_STATUS_OK)
+        self.assertEqual(col.text, dc.DATA_STATUS_VALIDATED)
         self.assertIn('bg-success text-white', col.get_attribute('class'))
 
     def test_status_validating(self):
@@ -116,7 +116,7 @@ class TestSharedDataListView(ShareddataUITestBase):
 
     def test_info(self):
         """Test status info rendering"""
-        self.data_set.valid_status = dc.DATA_STATUS_OK
+        self.data_set.valid_status = dc.DATA_STATUS_VALIDATED
         self.data_set.valid_info = INFO_TEXT
         self.data_set.save()
         self.login_and_redirect(self.superuser, self.url)
@@ -125,7 +125,7 @@ class TestSharedDataListView(ShareddataUITestBase):
 
     def test_date_validate(self):
         """Test validation date rendering"""
-        self.data_set.valid_status = dc.DATA_STATUS_OK
+        self.data_set.valid_status = dc.DATA_STATUS_VALIDATED
         self.data_set.date_validate = timezone.now()
         self.data_set.save()
         self.login_and_redirect(self.superuser, self.url)

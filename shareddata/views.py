@@ -11,7 +11,7 @@ from shareddata.forms import SharedDataSetForm
 from shareddata.models import SharedDataSet
 
 
-class SharedDataListView(LoggedInPermissionMixin, ListView):
+class SharedDataSetListView(LoggedInPermissionMixin, ListView):
     """Shared data set list view"""
 
     model = SharedDataSet
@@ -23,7 +23,7 @@ class SharedDataListView(LoggedInPermissionMixin, ListView):
         return SharedDataSet.objects.all().order_by('title')
 
 
-class SharedDataDetailView(LoggedInPermissionMixin, DetailView):
+class SharedDataSetDetailView(LoggedInPermissionMixin, DetailView):
     """Shared data set detail view"""
 
     model = SharedDataSet
@@ -33,7 +33,7 @@ class SharedDataDetailView(LoggedInPermissionMixin, DetailView):
     template_name = 'shareddata/detail.html'
 
 
-class SharedDataCreateView(
+class SharedDataSetCreateView(
     LoggedInPermissionMixin,
     CurrentUserFormMixin,
     CreateView,
