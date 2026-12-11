@@ -88,6 +88,7 @@ class SharedDataSetForm(forms.ModelForm):
             if timeline:
                 tl_desc = 'create data set {data_set}'
                 tl_extra = {
+                    'title': obj.title,
                     'category': obj.category,
                     'user_upload': str(obj.user_upload.sodar_uuid)
                     if obj.user_upload
