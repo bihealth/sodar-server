@@ -48,15 +48,13 @@
             <i class="iconify" data-icon="mdi:check-thick"></i>
             Validate Files
           </a>
-          {# TODO: Add link #}
           <a class="dropdown-item sodar-sd-set-item-update"
              href="{% url 'shareddata:update' shareddataset=data_set.sodar_uuid %}">
             <i class="iconify" data-icon="mdi:lead-pencil"></i>
             Update Data Set
           </a>
-          {# TODO: Add link #}
           <a class="dropdown-item text-danger sodar-sd-set-item-delete"
-             href="#">
+             href="{% url 'shareddata:delete' shareddataset=data_set.sodar_uuid %}">
             <i class="iconify" data-icon="mdi:close-thick"></i>
             Delete Data Set
           </a>

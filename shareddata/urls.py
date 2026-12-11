@@ -28,6 +28,11 @@ urls_ui = [
         view=views.SharedDataSetUpdateView.as_view(),
         name='update',
     ),
+    path(
+        route='delete/<uuid:shareddataset>',
+        view=views.SharedDataSetDeleteView.as_view(),
+        name='delete',
+    ),
 ]
 
 urlpatterns = urls_ui

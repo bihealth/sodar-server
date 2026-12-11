@@ -110,3 +110,6 @@ class TestSharedDataSetUpdateView(
     def test_get_anon(self):
         """Test GET with anonymous access"""
         self.assert_response(self.url, self.anonymous, 302)
+
+
+# TODO: Add SharedDataSetDeleteView tests

@@ -216,3 +216,6 @@ class TestSharedDataSetUpdateView(SharedDataSetMixin, TaskflowViewTestBase):
         self.assertEqual(tl_event.get_status().status_type, 'OK')
         exp = {'title': DATA_TITLE_UPDATE, 'category': dc.DATA_CAT_CRAM_REF}
         self.assertEqual(tl_event.extra_data, exp)
+
+
+# TODO: Add SharedDataSetDeleteView tests
