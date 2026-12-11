@@ -1,13 +1,10 @@
 """Tests for utility functions in the samplesheets app"""
 
-from django.conf import settings
-from django.contrib.auth.models import AnonymousUser
 from django.test import override_settings
 
 from test_plus.test import TestCase
 
 # Projectroles dependency
-from projectroles.app_settings import AppSettingAPI
 from projectroles.models import SODAR_CONSTANTS
 from projectroles.plugins import PluginAPI
 from projectroles.tests.test_models import (
@@ -24,8 +21,6 @@ from samplesheets.utils import (
     get_sample_colls,
     get_index_by_header,
     get_last_material_name,
-    get_webdav_url,
-    get_mango_url,
     get_ext_link_labels,
     get_latest_file_path,
 )
@@ -36,7 +31,6 @@ from samplesheets.tests.test_io import (
 )
 
 
-app_settings = AppSettingAPI()
 plugin_api = PluginAPI()
 
 
@@ -52,7 +46,6 @@ CONFIG_PROTOCOL_UUIDS = [
     '22222222-2222-2222-bbbb-111111111111',
     '22222222-2222-2222-bbbb-000000000000',
 ]
-IRODS_TICKET_STR = 'ooChaa1t'
 EXT_LINK_PATH_INVALID = '/tmp/NON_EXISTING_EXT_LINK_FILE.json'
 BAM_PATH = '/sodarZone/coll_z/file_2023-02-28.bam'
 BAM_PATH2 = '/sodarZone/coll_x/file_2023-03-01.bam'
@@ -187,97 +180,6 @@ class TestGetLastMaterialName(SamplesheetsUtilsTestBase):
             get_last_material_name(study_table['table_data'][0], study_table),
             ['0815-N1', '0815-T1'],
         )
-
-
-class TestGetWebdavUrl(SamplesheetsUtilsTestBase):
-    """Tests for get_webdav_url()"""
-
-    def setUp(self):
-        super().setUp()
-        self.user_anon = AnonymousUser()
-
-    def test_project_user(self):
-        """Test get_webdav_url() with a project user"""
-        expected = settings.IRODS_WEBDAV_URL
-        self.assertEqual(
-            get_webdav_url(self.project, self.user_owner), expected
-        )
-
-    @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
-    def test_anon_user(self):
-        """Test get_webdav_url() with anonymous user for a public project"""
-        # Mock public project update
-        self.project.set_public_access(self.role_guest)
-        app_settings.set(
-            'samplesheets',
-            'public_access_ticket',
-            IRODS_TICKET_STR,
-            project=self.project,
-        )
-        expected = settings.IRODS_WEBDAV_URL_ANON_TMPL.format(
-            user=settings.IRODS_WEBDAV_USER_ANON,
-            ticket=IRODS_TICKET_STR,
-            path='',
-        )
-        self.assertEqual(get_webdav_url(self.project, self.user_anon), expected)
-
-    def test_anon_user_not_allowed(self):
-        """Test get_webdav_url() with anonymous user without anon access"""
-        # Mock public project update
-        self.project.set_public_access(self.role_guest)
-        app_settings.set(
-            'samplesheets',
-            'public_access_ticket',
-            IRODS_TICKET_STR,
-            project=self.project,
-        )
-        self.assertIsNone(get_webdav_url(self.project, self.user_anon))
-
-    @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
-    def test_anon_user_private_project(self):
-        """Test get_webdav_url() with anonymous user and non-public project"""
-        self.assertIsNone(get_webdav_url(self.project, self.user_anon))
-
-    @override_settings(IRODS_WEBDAV_ENABLED=False)
-    def test_webdav_disabled(self):
-        """Test get_webdav_url() with disabled WebDAV"""
-        self.assertIsNone(get_webdav_url(self.project, self.user_owner))
-
-
-class TestGetMangoUrl(SamplesheetsUtilsTestBase):
-    """Tests for get_mango_url()"""
-
-    def setUp(self):
-        super().setUp()
-        self.user_anon = AnonymousUser()
-
-    @override_settings(MANGO_ENABLE=True)
-    def test_project_user(self):
-        """Test get_mango_url() with a project user"""
-        expected = settings.MANGO_URL
-        self.assertEqual(get_mango_url(self.project, self.user_owner), expected)
-
-    @override_settings(MANGO_ENABLE=True, PROJECTROLES_ALLOW_ANONYMOUS=True)
-    def test_anon_user(self):
-        """Test get_mango_url() with anonymous user for a public project"""
-        # Mock public project update
-        self.project.set_public_access(self.role_guest)
-        app_settings.set(
-            'samplesheets',
-            'public_access_ticket',
-            IRODS_TICKET_STR,
-            project=self.project,
-        )
-        self.assertIsNone(get_mango_url(self.project, self.user_anon))
-
-    @override_settings(MANGO_ENABLE=True, PROJECTROLES_ALLOW_ANONYMOUS=True)
-    def test_anon_user_private_project(self):
-        """Test get_mango_url() with anonymous user and non-public project"""
-        self.assertIsNone(get_mango_url(self.project, self.user_anon))
-
-    def test_mango_disabled(self):
-        """Test get_mango_url() with disabled ManGO"""
-        self.assertIsNone(get_mango_url(self.project, self.user_owner))
 
 
 class TestGetExtLinkLabels(SamplesheetsUtilsTestBase):

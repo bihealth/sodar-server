@@ -3,14 +3,14 @@
 {% load irodsbackend_tags %}
 
 {# Parameters #}
-{# project: Project object #}
+{# project: Project object or None #}
 {# irods_colls: Whether iRODS collections exist (boolean) #}
 {# irods_path: full iRODS path to link to #}
 {# disable_all: Show but disable buttons if True (boolean) #}
 
 {% get_django_setting 'IRODS_WEBDAV_ENABLED' as irods_webdav_enabled %}
 {% get_webdav_url project request.user as irods_webdav_url %}
-{% get_mango_url project request.user as irods_mango_url %}
+{% get_mango_url request.user as irods_mango_url %}
 
 <div class="btn-group sodar-list-btn-group sodar-irods-dropdown" role="group" title="iRODS Links">
   <button class="btn btn-secondary dropdown-toggle py-0 px-2"

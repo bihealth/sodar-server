@@ -1,5 +1,7 @@
 """Template tags for the irodsbackend app"""
 
+from typing import Optional
+
 from django import template
 from django.db.models import Model
 
@@ -7,10 +9,6 @@ from irodsbackend.api import IrodsAPI
 
 # Projectroles dependency
 from projectroles.models import Project, SODARUser
-
-# Samplesheets dependency
-from samplesheets.utils import get_webdav_url as _get_webdav_url
-from samplesheets.utils import get_mango_url as _get_mango_url
 
 
 irods_backend = IrodsAPI()
@@ -41,16 +39,18 @@ def get_stats_html(irods_path: str, project: Project) -> str:
 
 
 @register.simple_tag
-def get_webdav_url(project: Project, user: SODARUser) -> str:
-    url = _get_webdav_url(project, user)
+def get_webdav_url(
+    project: Optional[Project] = None, user: Optional[SODARUser] = None
+) -> str:
+    url = irods_backend.get_webdav_url(project, user)
     if not url:
         return ''
     return url
 
 
 @register.simple_tag
-def get_mango_url(project: Project, user: SODARUser) -> str:
-    url = _get_mango_url(project, user)
+def get_mango_url(user: Optional[SODARUser] = None) -> str:
+    url = irods_backend.get_mango_url(user)
     if not url:
         return ''
     return url
