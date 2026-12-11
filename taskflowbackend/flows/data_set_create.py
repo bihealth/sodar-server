@@ -16,6 +16,7 @@ class Flow(BaseLinearFlow):
 
     def validate(self) -> bool:
         self.require_lock = False  # Project lock not required for this flow
+        # TODO: Replace data_set_uuid with data set iRODS path?
         self.required_fields = ['data_set_uuid', 'title', 'category']
         self.supported_modes = ['sync']
         return super().validate()
@@ -49,7 +50,7 @@ class Flow(BaseLinearFlow):
                 inject={
                     'path': data_set_path,
                     'name': 'title',
-                    'value': data_set.title,
+                    'value': self.flow_data['title'],
                 },
             )
         )
@@ -60,7 +61,7 @@ class Flow(BaseLinearFlow):
                 inject={
                     'path': data_set_path,
                     'name': 'category',
-                    'value': data_set.category,
+                    'value': self.flow_data['category'],
                 },
             )
         )

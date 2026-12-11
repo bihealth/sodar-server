@@ -56,6 +56,13 @@ class SharedDataSetForm(forms.ModelForm):
             self.initial['user'] = self.current_user
         else:  # Update
             self.fields['user_upload'].widget = forms.HiddenInput()
+            if self.instance.user_upload:
+                self.initial['user_upload'] = (
+                    self.instance.user_upload.sodar_uuid
+                )
+            else:
+                self.initial['user_upload'] = None
+            self.initial['user_upload'] = self.instance.user_upload
 
     def save(self, *args, **kwargs):
         """Override of form saving function"""
@@ -67,16 +74,18 @@ class SharedDataSetForm(forms.ModelForm):
         create = not self.instance.pk
         action = 'create' if create else 'update'
         obj = super().save(*args, **kwargs)  # Do full save to get UUID
+        flow_data = {
+            'data_set_uuid': str(obj.sodar_uuid),
+            'title': obj.title,
+            'category': obj.category,
+        }
+        submit_ok = True
+        ex = None
 
         if create:
-            flow_data = {
-                'data_set_uuid': str(obj.sodar_uuid),
-                'title': obj.title,
-                'category': obj.category,
-            }
             if obj.user_upload:
                 flow_data['user_upload'] = obj.user_upload.username
-            try:  # Call creation taskflow synchronously
+            try:
                 taskflow.submit(
                     project=None,
                     user=self.current_user,
@@ -87,7 +96,18 @@ class SharedDataSetForm(forms.ModelForm):
             except taskflow.FlowSubmitException as ex:
                 obj.delete()
                 raise ex
-        # TODO: Add call to update flow once in place
+        else:  # Update
+            try:
+                taskflow.submit(
+                    project=None,
+                    user=self.current_user,
+                    flow_name='data_set_update',
+                    flow_data=flow_data,
+                    async_mode=False,
+                )
+            except taskflow.FlowSubmitException as ex:
+                ex = ex
+                submit_ok = False
 
         if timeline:
             tl_desc = action + ' data set {data_set}'
@@ -103,10 +123,15 @@ class SharedDataSetForm(forms.ModelForm):
                 user=self.current_user,
                 event_name='data_set_' + action,
                 description=tl_desc,
-                status_type=timeline.TL_STATUS_OK,
+                status_type=timeline.TL_STATUS_OK
+                if submit_ok
+                else timeline.TL_STATUS_FAILED,
+                status_desc=None if submit_ok else str(ex),
                 extra_data=tl_extra,
             )
             tl_event.add_object(obj=obj, label='data_set', name=obj.title)
 
+        if ex:  # Failure in submit
+            raise ex
         obj.save()
         return obj

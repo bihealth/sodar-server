@@ -59,6 +59,7 @@ from taskflowbackend.constants import (
 from taskflowbackend.flows.base_flow import BaseLinearFlow
 from taskflowbackend.flows.data_delete import Flow as DataDeleteFlow
 from taskflowbackend.flows.data_set_create import Flow as DataSetCreateFlow
+from taskflowbackend.flows.data_set_update import Flow as DataSetUpdateFlow
 from taskflowbackend.flows.landing_zone_create import (
     Flow as LandingZoneCreateFlow,
 )
@@ -115,6 +116,7 @@ INVALID_REDIS_URL = 'redis://127.0.0.1:6666/0'
 MD5_SUFFIX = '.md5'
 DUMMY_MD5 = '66666666666666666666666666666666'
 RESET_EVENT = 'zone_reset'
+DATA_TITLE_UPDATE = 'Updated data set'
 
 
 class TaskflowbackendFlowTestBase(TaskflowViewTestBase):
@@ -292,7 +294,6 @@ class TestDataSetCreate(SharedDataSetMixin, TaskflowbackendFlowTestBase):
         flow = self.taskflow.get_flow(
             flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
         )
-        self.assertEqual(type(flow), DataSetCreateFlow)
         self.build_and_run(flow, force_fail=True)
 
         self.assertEqual(self.irods.collections.exists(self.shared_path), False)
@@ -317,12 +318,91 @@ class TestDataSetCreate(SharedDataSetMixin, TaskflowbackendFlowTestBase):
         flow = self.taskflow.get_flow(
             flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
         )
-        self.assertEqual(type(flow), DataSetCreateFlow)
         self.build_and_run(flow, force_fail=True)
 
         self.assertEqual(self.irods.collections.exists(self.shared_path), True)
         self.assertEqual(self.irods.collections.exists(parent_path), True)
         self.assertEqual(self.irods.collections.exists(self.set_path), False)
+
+
+class TestDataSetUpdate(SharedDataSetMixin, TaskflowbackendFlowTestBase):
+    """Tests for the data_set_update flow"""
+
+    def setUp(self):
+        super().setUp()
+        self.user_upload = self.make_user('user_upload')
+        self.set_flow_kw()
+
+        # Create data set in iRODS
+        self.data_set = self.make_data_set(
+            title=DATA_TITLE,
+            category=dc.DATA_CAT_MISC,
+            user=self.user,
+            user_upload=self.user_upload,
+        )
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': self.data_set.title,
+            'category': self.data_set.category,
+            'user_upload': self.user_upload.username,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
+        )
+        self.build_and_run(flow)
+        self.set_path = self.irods_backend.get_path(self.data_set)
+
+    def test_update(self):
+        """Test data_set_update flow to update data set metadata"""
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(set_coll.metadata.get_one('title').value, DATA_TITLE)
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value, dc.DATA_CAT_MISC
+        )
+
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': DATA_TITLE_UPDATE,
+            'category': dc.DATA_CAT_CRAM_REF,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_update', flow_data=flow_data, **self.flow_kw
+        )
+        self.assertEqual(type(flow), DataSetUpdateFlow)
+        self.build_and_run(flow)
+
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(
+            set_coll.metadata.get_one('title').value, DATA_TITLE_UPDATE
+        )
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value, dc.DATA_CAT_CRAM_REF
+        )
+
+    def test_revert(self):
+        """Test flow revert"""
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(set_coll.metadata.get_one('title').value, DATA_TITLE)
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value, dc.DATA_CAT_MISC
+        )
+
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': DATA_TITLE_UPDATE,
+            'category': dc.DATA_CAT_CRAM_REF,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_update', flow_data=flow_data, **self.flow_kw
+        )
+        self.assertEqual(type(flow), DataSetUpdateFlow)
+        self.build_and_run(flow, force_fail=True)
+
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(set_coll.metadata.get_one('title').value, DATA_TITLE)
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value, dc.DATA_CAT_MISC
+        )
 
 
 class TestLandingZoneCreate(
