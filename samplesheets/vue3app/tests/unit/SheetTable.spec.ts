@@ -346,7 +346,7 @@ describe('SheetTable.vue', () => {
 
     const headers = grid.findAll('.ag-header-cell')
     expect(headers.length).toBe(13)
-    expect(headers[12]?.text()).toBe('Links')
+    expect(headers[12]?.text()).toBe('Files')
   })
 
   test('render assay grid rows', async () => {

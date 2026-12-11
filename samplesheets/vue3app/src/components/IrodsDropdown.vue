@@ -41,10 +41,11 @@ function getEnabledState (): boolean {
 <template>
   <BDropdown
       class="text-nowrap sodar-ss-irods-links d-inline"
+      title="iRODS Links"
       :teleport-to="teleportTarget"
       :disabled="!getEnabledState()">
     <template #button-content>
-      <i class="iconify" data-icon="mdi:database"></i> iRODS
+      <i class="iconify" data-icon="mdi:database"></i>
     </template>
     <BDropdownItem
         v-for="extraLink in extraLinks"
