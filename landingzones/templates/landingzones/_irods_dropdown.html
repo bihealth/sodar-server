@@ -11,7 +11,7 @@
           data-list-url="{% url 'landingzones:ajax_irods_list' landingzone=zone.sodar_uuid %}"
           data-checksum-url="{% url 'landingzones:ajax_irods_checksum' landingzone=zone.sodar_uuid %}"
           data-webdav-url="{{ irods_webdav_url }}"
-          role="submit"
+          role="button"
           {# NOTE: Modal not triggered here as data is async, see JQuery #}
           title="Open a modal with the file list"
           {% if not irods_colls or disable_all %} disabled{% endif %}>
