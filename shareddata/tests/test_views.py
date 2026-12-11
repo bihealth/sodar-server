@@ -96,3 +96,25 @@ class TestSharedDataSetCreateView(ShareddataViewTestBase):
         )
 
     # For POST tests, see test_views_taskflow
+
+
+class TestSharedDataSetUpdateView(ShareddataViewTestBase):
+    """Tests for SharedDataSetUpdateView"""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse(
+            'shareddata:update',
+            kwargs={'shareddataset': self.data_set.sodar_uuid},
+        )
+
+    def test_get(self):
+        """Test SharedDataSetUpdateView GET"""
+        with self.login(self.superuser):
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        form = response.context['form']
+        # Upload user widget is hidden on update
+        self.assertIsInstance(form.fields['user_upload'].widget, HiddenInput)
+
+    # For POST tests, see test_views_taskflow

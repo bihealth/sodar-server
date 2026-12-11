@@ -18,10 +18,12 @@
 </div>
 
 <div class="container-fluid sodar-page-container">
-  <div class="alert alert-warning" role="alert">
-    Note that all users on this site will have read access to any files uploaded
-    into this data set.
-  </div>
+  {% if not object.pk %}
+    <div class="alert alert-warning" role="alert">
+      Note that all users on this site will have read access to any files
+      uploaded into this data set.
+    </div>
+  {% endif %}
 
   <form method="post">
     {% csrf_token %}

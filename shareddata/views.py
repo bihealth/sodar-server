@@ -2,7 +2,7 @@
 
 from django.contrib import messages
 from django.urls import reverse
-from django.views.generic import CreateView, DetailView, ListView
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 # Projectroles dependency
 from projectroles.views import CurrentUserFormMixin, LoggedInPermissionMixin
@@ -47,4 +47,23 @@ class SharedDataSetCreateView(
 
     def get_success_url(self):
         messages.success(self.request, 'Data set created.')
+        return reverse('shareddata:list')
+
+
+class SharedDataSetUpdateView(
+    LoggedInPermissionMixin,
+    CurrentUserFormMixin,
+    UpdateView,
+):
+    """Shared data set update view"""
+
+    form_class = SharedDataSetForm
+    model = SharedDataSet
+    permission_required = 'shareddata.update'
+    slug_field = 'sodar_uuid'
+    slug_url_kwarg = 'shareddataset'
+    template_name = 'shareddata/form.html'
+
+    def get_success_url(self):
+        messages.success(self.request, 'Data set updated.')
         return reverse('shareddata:list')

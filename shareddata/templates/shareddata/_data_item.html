@@ -50,7 +50,7 @@
           </a>
           {# TODO: Add link #}
           <a class="dropdown-item sodar-sd-set-item-update"
-             href="#">
+             href="{% url 'shareddata:update' shareddataset=data_set.sodar_uuid %}">
             <i class="iconify" data-icon="mdi:lead-pencil"></i>
             Update Data Set
           </a>

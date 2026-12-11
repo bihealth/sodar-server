@@ -23,6 +23,11 @@ urls_ui = [
         view=views.SharedDataSetCreateView.as_view(),
         name='create',
     ),
+    path(
+        route='create/<uuid:shareddataset>',
+        view=views.SharedDataSetUpdateView.as_view(),
+        name='update',
+    ),
 ]
 
 urlpatterns = urls_ui

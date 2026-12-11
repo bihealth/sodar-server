@@ -80,3 +80,33 @@ class TestSharedDataSetCreateView(SiteAppPermissionTestBase):
     def test_get_anon(self):
         """Test GET with anonymous access"""
         self.assert_response(self.url, self.anonymous, 302)
+
+
+class TestSharedDataSetUpdateView(
+    SharedDataSetMixin, SiteAppPermissionTestBase
+):
+    """Tests for SharedDataSetUpdateView permissions"""
+
+    def setUp(self):
+        super().setUp()
+        # Create data set
+        self.data_set = self.make_data_set(
+            title=DATA_TITLE,
+            category=dc.DATA_CAT_MISC,
+            user=self.superuser,
+            description=DATA_DESC,
+        )
+        self.url = reverse(
+            'shareddata:update',
+            kwargs={'shareddataset': self.data_set.sodar_uuid},
+        )
+
+    def test_get(self):
+        """Test SharedDataSetUpdateView GET"""
+        self.assert_response(self.url, [self.superuser], 200)
+        self.assert_response(self.url, [self.regular_user, self.anonymous], 302)
+
+    @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_anon(self):
+        """Test GET with anonymous access"""
+        self.assert_response(self.url, self.anonymous, 302)
