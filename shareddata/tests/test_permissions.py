@@ -64,4 +64,19 @@ class TestSharedDataSetDetailView(
         self.assert_response(self.url, self.anonymous, 302)
 
 
-# TODO: Add SharedDataSetCreateView tests
+class TestSharedDataSetCreateView(SiteAppPermissionTestBase):
+    """Tests for SharedDataSetCreateView permissions"""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse('shareddata:create')
+
+    def test_get(self):
+        """Test SharedDataSetCreateView GET"""
+        self.assert_response(self.url, [self.superuser], 200)
+        self.assert_response(self.url, [self.regular_user, self.anonymous], 302)
+
+    @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_anon(self):
+        """Test GET with anonymous access"""
+        self.assert_response(self.url, self.anonymous, 302)
