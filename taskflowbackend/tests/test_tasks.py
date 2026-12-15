@@ -1296,7 +1296,7 @@ class TestBatchCheckFileExistTask(
             'inject': {
                 'file_paths': [self.obj_path],
                 'chk_paths': [],
-                'zone_path': self.zone_path,
+                'root_path': self.zone_path,
                 'chk_suffix': self.irods_backend.get_checksum_file_suffix(),
             },
         }
@@ -1397,10 +1397,10 @@ class TestBatchCheckFileExistTask(
         self.assertEqual(expected, str(cm.exception))
 
 
-class TestBatchValidateZoneChecksumsTask(
+class TestBatchValidateChecksumsTask(
     SampleSheetIOMixin, LandingZoneMixin, IRODSTaskTestBase
 ):
-    """Tests for BatchValidateZoneChecksumsTask"""
+    """Tests for BatchValidateChecksumsTask"""
 
     def setUp(self):
         super().setUp()
@@ -1423,18 +1423,18 @@ class TestBatchValidateZoneChecksumsTask(
         self.data_obj = self.make_irods_object(self.zone_coll, self.obj_name)
         self.obj_path = self.data_obj.path
         self.task_kw = {
-            'cls': BatchValidateZoneChecksumsTask,
+            'cls': BatchValidateChecksumsTask,
             'name': 'Validate checksums',
             'inject': {
                 'landing_zone': self.zone,
                 'file_paths': [self.obj_path],
-                'zone_path': self.zone_path,
+                'root_path': self.zone_path,
                 'irods_backend': self.irods_backend,
             },
         }
 
     def test_execute(self):
-        """Test BatchValidateZoneChecksumsTask execute()"""
+        """Test BatchValidateChecksumsTask execute()"""
         self.make_checksum_object(self.data_obj)
         self.assertIsNotNone(self.data_obj.replicas[0].checksum)
         self.assertEqual(

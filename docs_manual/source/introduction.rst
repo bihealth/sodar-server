@@ -28,6 +28,7 @@ data:
 - Linking files to metadata
 - Management and validation of file uploads
 - Management of study design templates
+- Sharing of non-project specific data sets
 - Tools for aiding project data management
 - Integrating data with third party tools
 

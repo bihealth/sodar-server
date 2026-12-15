@@ -51,6 +51,7 @@ ACCEPTED_PATH_TYPES = [
     'Project',
     'Investigation',
     'Study',
+    'SharedDataSet',
 ]
 NAME_LIKE_OVERHEAD = 23  # Magic number for query overhead for name filtering
 NAME_LIKE_MAX_LEN = 2200  # Magic number for maximum length of name filters
@@ -393,6 +394,23 @@ class IrodsAPI:
         return ret
 
     @classmethod
+    def get_root_path(cls) -> str:
+        """
+        Return the SODAR root path in iRODS.
+
+        :return: String
+        """
+        irods_zone = settings.IRODS_ZONE
+        root_path = ''
+        if settings.IRODS_ROOT_PATH:
+            root_path = cls.sanitize_path(settings.IRODS_ROOT_PATH)
+            if root_path.startswith('/' + irods_zone):
+                raise ValueError(
+                    'iRODS zone must not be included in IRODS_ROOT_PATH'
+                )
+        return iRODSPath(irods_zone, root_path)
+
+    @classmethod
     def get_path(cls, obj: Model) -> str:
         """
         Return the iRODS path for for a SODAR database object.
@@ -412,6 +430,15 @@ class IrodsAPI:
         if obj_class == 'LandingZone' and obj.irods_path:
             return obj.irods_path  # Return full LandingZone path if set
 
+        root_path = cls.get_root_path()
+        if obj_class == 'SharedDataSet':
+            return iRODSPath(
+                root_path,
+                settings.IRODS_SHARED_DATA_COLL,
+                str(obj.sodar_uuid)[:2],
+                str(obj.sodar_uuid),
+            )
+
         if obj_class == 'Project':
             project = obj
         else:
@@ -421,7 +448,7 @@ class IrodsAPI:
 
         # Base path (project)
         path = iRODSPath(
-            cls.get_root_path(),
+            root_path,
             PROJECTS_COLL,
             str(project.sodar_uuid)[:2],
             str(project.sodar_uuid),
@@ -478,22 +505,18 @@ class IrodsAPI:
         )
 
     @classmethod
-    def get_root_path(cls) -> str:
-        """Return the SODAR root path in iRODS"""
-        irods_zone = settings.IRODS_ZONE
-        root_path = ''
-        if settings.IRODS_ROOT_PATH:
-            root_path = cls.sanitize_path(settings.IRODS_ROOT_PATH)
-            if root_path.startswith('/' + irods_zone):
-                raise ValueError(
-                    'iRODS zone must not be included in IRODS_ROOT_PATH'
-                )
-        return iRODSPath(irods_zone, root_path)
-
-    @classmethod
     def get_projects_path(cls) -> str:
         """Return the SODAR projects collection path"""
         return iRODSPath(cls.get_root_path(), PROJECTS_COLL)
+
+    @classmethod
+    def get_shared_data_path(cls) -> str:
+        """
+        Return the shared data root path in iRODS.
+
+        :return: String
+        """
+        return iRODSPath(cls.get_root_path(), settings.IRODS_SHARED_DATA_COLL)
 
     @classmethod
     def get_trash_path(cls) -> str:

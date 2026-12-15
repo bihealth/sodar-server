@@ -18,6 +18,7 @@ Added
     - ``MANGO_ENABLE`` and ``MANGO_URL`` Django settings (#2574)
 - **Irodsbackend**
     - ManGO link in server side iRODS file access controls (#2574)
+    - Support for shared data set paths (#2484)
 - **Landingzones**
     - ``LandingZone.irods_path`` field (#2620)
     - Landing zone support for study and assay renaming (#2620)
@@ -50,6 +51,10 @@ Added
     - ``SheetCacheUpdateAPIView`` REST API view (#2461)
     - ManGO link in vue3app iRODS file access controls (#2574)
     - ``SheetContextAjaxView`` missing return data variables (#2285, #2612, #2613)
+- **Shareddata**
+    - Add app (#2484)
+- **Taskflowbackend**
+    - ``data_set_create``, ``data_set_update`` and ``data_set_validate`` flows (#2484)
 
 Changed
 -------
@@ -88,6 +93,9 @@ Changed
     - Split editing documentation into multiple files (#2614)
     - Use current SODAR version as sheet config version (#2601)
     - Replace vue3app iRODS buttons with dropdown (#2575)
+- **Taskflowbackend**
+    - Make ``Project`` object optional (#2484, #2861)
+    - Refactor landing zone specific taskflows for shared data sets (#2860)
 
 Fixed
 -----

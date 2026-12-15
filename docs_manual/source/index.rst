@@ -87,6 +87,15 @@ Table of Contents
     app_landingzones_transfer
 
 .. toctree::
+    :maxdepth: 3
+    :caption: Shared Data
+    :name: shared_data
+
+    app_shareddata
+    app_shareddata_browse
+    app_shareddata_manage
+
+.. toctree::
     :maxdepth: 1
     :caption: Data Transfer Guides
     :name: data_transfer
@@ -102,9 +111,9 @@ Table of Contents
 
     ext_tool_igv_setup
     ext_tool_igv_opening
+    ext_tool_mango
     ext_tool_cyberduck
     ext_tool_winscp
-    ext_tool_mango
 
 .. toctree::
     :maxdepth: 2

@@ -178,7 +178,7 @@ class TaskflowAPI:
     def get_flow(
         cls,
         irods_backend: Any,
-        project: Project,
+        project: Optional[Project],
         user: Optional[SODARUser],
         flow_name: str,
         flow_data: dict,
@@ -189,7 +189,7 @@ class TaskflowAPI:
         Get and create a taskflow.
 
         :param irods_backend: IrodsbackendAPI instance
-        :param project: Project object
+        :param project: Project object or None
         :param user: User submitting the flow (SODARUser or None)
         :param flow_name: Name of flow (string)
         :param flow_data: Flow parameters (dict)
@@ -310,7 +310,7 @@ class TaskflowAPI:
 
     def submit(
         self,
-        project: Project,
+        project: Optional[Project],
         user: Optional[SODARUser],
         flow_name: str,
         flow_data: dict,
@@ -321,7 +321,7 @@ class TaskflowAPI:
         """
         Submit taskflow for SODAR project data modification.
 
-        :param project: Project object
+        :param project: Project object or None
         :param user: User submitting the flow (SODARUser or None)
         :param flow_name: Name of flow to be executed (string)
         :param flow_data: Input data for flow execution (dict, must be JSON
@@ -345,7 +345,7 @@ class TaskflowAPI:
         if async_mode:
             tl_uuid = tl_event.sodar_uuid if tl_event else None
             submit_flow_task.delay(
-                project.sodar_uuid,
+                project.sodar_uuid if project else None,
                 user.sodar_uuid if user else None,
                 flow_name,
                 flow_data,

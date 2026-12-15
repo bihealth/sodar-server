@@ -21,10 +21,6 @@ from projectroles.models import SODAR_CONSTANTS, ROLE_RANKING
 from appalerts.models import AppAlert
 from appalerts.tests.test_views import AppalertsTestMixin
 
-# Timeline dependency
-from timeline.models import TimelineEvent
-from timeline.tests.test_models import TimelineEventMixin
-
 # Landingzones dependency
 from landingzones.constants import (
     ZONE_STATUS_MOVED,
@@ -46,6 +42,18 @@ from samplesheets.tests.test_io import SampleSheetIOMixin, SHEET_DIR
 from samplesheets.tests.test_views_taskflow import SampleSheetTaskflowMixin
 from samplesheets.views import RESULTS_COLL, MISC_FILES_COLL
 
+# Shareddata dependency
+import shareddata.constants as dc
+from shareddata.tests.test_models import (
+    DataSetCategoryMixin,
+    SharedDataSetMixin,
+    DATA_TITLE,
+)
+
+# Timeline dependency
+from timeline.models import TimelineEvent
+from timeline.tests.test_models import TimelineEventMixin
+
 from taskflowbackend.constants import (
     IRODS_ACCESS_DELETE_OBJ,
     IRODS_ACCESS_READ_OBJ,
@@ -54,6 +62,9 @@ from taskflowbackend.constants import (
 )
 from taskflowbackend.flows.base_flow import BaseLinearFlow
 from taskflowbackend.flows.data_delete import Flow as DataDeleteFlow
+from taskflowbackend.flows.data_set_create import Flow as DataSetCreateFlow
+from taskflowbackend.flows.data_set_update import Flow as DataSetUpdateFlow
+from taskflowbackend.flows.data_set_validate import Flow as DataSetValidateFlow
 from taskflowbackend.flows.landing_zone_create import (
     Flow as LandingZoneCreateFlow,
 )
@@ -110,12 +121,17 @@ INVALID_REDIS_URL = 'redis://127.0.0.1:6666/0'
 MD5_SUFFIX = '.md5'
 DUMMY_MD5 = '66666666666666666666666666666666'
 RESET_EVENT = 'zone_reset'
+DATA_TITLE_UPDATE = 'Updated data set'
 
 
 class TaskflowbackendFlowTestBase(TaskflowViewTestBase):
     """Base class for flow tests"""
 
+    #: Project (may be None for non-project-specific flows)
+    project = None
+
     # TODO: Enable providing overriding/additional kwargs
+    # TODO: Refactor to allow setting flow_name
     def set_flow_kw(self):
         """
         Set default flow kwargs in self.flow_kw.
@@ -197,6 +213,336 @@ class TestDataDelete(TaskflowbackendFlowTestBase):
         self.assertEqual(self.irods.data_objects.exists(new_obj_path), False)
         # NOTE: Not deleted in this case
         self.assertEqual(self.irods.data_objects.exists(self.obj_path), True)
+
+
+class TestDataSetCreate(
+    DataSetCategoryMixin, SharedDataSetMixin, TaskflowbackendFlowTestBase
+):
+    """Tests for the data_set_create flow"""
+
+    def setUp(self):
+        super().setUp()
+        self.init_data_set_categories()
+        self.manage_user = self.make_user('manage_user')
+        # Create data set
+        self.data_set = self.make_data_set(
+            title=DATA_TITLE,
+            category=dc.DATA_CAT_MISC,
+            user=self.user,
+            manage_user=self.manage_user,
+        )
+        self.shared_path = self.irods_backend.get_shared_data_path()
+        self.set_path = self.irods_backend.get_path(self.data_set)
+        self.set_flow_kw()
+
+    def test_create(self):
+        """Test data_set_create flow for creating data set"""
+        self.assertEqual(self.irods.collections.exists(self.shared_path), False)
+        self.assertEqual(self.irods.collections.exists(self.set_path), False)
+
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': self.data_set.title,
+            'category': self.data_set.category.name,
+            'manage_user': self.manage_user.username,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
+        )
+        self.assertEqual(type(flow), DataSetCreateFlow)
+        self.build_and_run(flow)
+
+        self.assertEqual(self.irods.collections.exists(self.set_path), True)
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(set_coll.inheritance, True)
+        self.assertEqual(
+            set_coll.metadata.get_one('title').value, self.data_set.title
+        )
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value,
+            self.data_set.category.name,
+        )
+        self.assert_irods_access(
+            self.manage_user.username, set_coll, IRODS_ACCESS_DELETE_OBJ
+        )
+        self.assert_irods_access(
+            IRODS_GROUP_PUBLIC, set_coll, IRODS_ACCESS_READ_OBJ
+        )
+
+    def test_create_no_manage_user(self):
+        """Test flow without manage_user"""
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': self.data_set.title,
+            'category': self.data_set.category.name,
+        }  # No manage_user
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
+        )
+        self.build_and_run(flow)
+
+        set_coll = self.irods.collections.get(self.set_path)
+        # Upload user should have no access
+        self.assert_irods_access(self.manage_user.username, set_coll, None)
+        self.assert_irods_access(
+            IRODS_GROUP_PUBLIC, set_coll, IRODS_ACCESS_READ_OBJ
+        )
+
+    def test_revert(self):
+        """Test flow revert"""
+        self.assertEqual(self.irods.collections.exists(self.shared_path), False)
+        with self.assertRaises(UserDoesNotExist):
+            self.irods.users.get(self.manage_user.username)
+
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': self.data_set.title,
+            'category': self.data_set.category.name,
+            'manage_user': self.manage_user.username,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
+        )
+        self.build_and_run(flow, force_fail=True)
+
+        self.assertEqual(self.irods.collections.exists(self.shared_path), False)
+        with self.assertRaises(UserDoesNotExist):
+            self.irods.users.get(self.manage_user.username)
+
+    def test_revert_parent_colls_exist(self):
+        """Test flow revert with existing parent collections"""
+        self.irods.collections.create(self.shared_path)
+        parent_path = iRODSPath(
+            self.shared_path, str(self.data_set.sodar_uuid)[:2]
+        )
+        self.irods.collections.create(parent_path)
+        self.assertEqual(self.irods.collections.exists(self.set_path), False)
+
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': self.data_set.title,
+            'category': self.data_set.category.name,
+            'manage_user': self.manage_user.username,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
+        )
+        self.build_and_run(flow, force_fail=True)
+
+        self.assertEqual(self.irods.collections.exists(self.shared_path), True)
+        self.assertEqual(self.irods.collections.exists(parent_path), True)
+        self.assertEqual(self.irods.collections.exists(self.set_path), False)
+
+
+class TestDataSetUpdate(
+    DataSetCategoryMixin, SharedDataSetMixin, TaskflowbackendFlowTestBase
+):
+    """Tests for the data_set_update flow"""
+
+    def setUp(self):
+        super().setUp()
+        self.init_data_set_categories()
+        self.manage_user = self.make_user('manage_user')
+        self.set_flow_kw()
+
+        # Create data set in iRODS
+        self.data_set = self.make_data_set(
+            title=DATA_TITLE,
+            category=dc.DATA_CAT_MISC,
+            user=self.user,
+            manage_user=self.manage_user,
+        )
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': self.data_set.title,
+            'category': self.data_set.category,
+            'manage_user': self.manage_user.username,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
+        )
+        self.build_and_run(flow)
+        self.set_path = self.irods_backend.get_path(self.data_set)
+
+    def test_update(self):
+        """Test data_set_update flow to update data set metadata"""
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(set_coll.metadata.get_one('title').value, DATA_TITLE)
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value, dc.DATA_CAT_MISC
+        )
+
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': DATA_TITLE_UPDATE,
+            'category': dc.DATA_CAT_CRAM_REF,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_update', flow_data=flow_data, **self.flow_kw
+        )
+        self.assertEqual(type(flow), DataSetUpdateFlow)
+        self.build_and_run(flow)
+
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(
+            set_coll.metadata.get_one('title').value, DATA_TITLE_UPDATE
+        )
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value, dc.DATA_CAT_CRAM_REF
+        )
+
+    def test_revert(self):
+        """Test flow revert"""
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(set_coll.metadata.get_one('title').value, DATA_TITLE)
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value, dc.DATA_CAT_MISC
+        )
+
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': DATA_TITLE_UPDATE,
+            'category': dc.DATA_CAT_CRAM_REF,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_update', flow_data=flow_data, **self.flow_kw
+        )
+        self.assertEqual(type(flow), DataSetUpdateFlow)
+        self.build_and_run(flow, force_fail=True)
+
+        set_coll = self.irods.collections.get(self.set_path)
+        self.assertEqual(set_coll.metadata.get_one('title').value, DATA_TITLE)
+        self.assertEqual(
+            set_coll.metadata.get_one('category').value, dc.DATA_CAT_MISC
+        )
+
+
+class TestDataSetValidate(
+    DataSetCategoryMixin, SharedDataSetMixin, TaskflowbackendFlowTestBase
+):
+    """Tests for the data_set_validate flow"""
+
+    def setUp(self):
+        super().setUp()
+        self.init_data_set_categories()
+        self.manage_user = self.make_user('manage_user')
+        self.set_flow_kw()
+
+        # Create data set in iRODS
+        self.data_set = self.make_data_set(
+            title=DATA_TITLE,
+            category=dc.DATA_CAT_MISC,
+            user=self.user,
+            manage_user=self.manage_user,
+        )
+        flow_data = {
+            'data_set_uuid': str(self.data_set.sodar_uuid),
+            'title': self.data_set.title,
+            'category': self.data_set.category,
+            'manage_user': self.manage_user.username,
+        }
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_create', flow_data=flow_data, **self.flow_kw
+        )
+        self.build_and_run(flow)
+
+        self.set_path = self.irods_backend.get_path(self.data_set)
+        self.set_coll = self.irods.collections.get(self.set_path)
+        self.flow_data = {'data_set_uuid': str(self.data_set.sodar_uuid)}
+
+    def test_validate(self):
+        """Test data_set_validate flow to validate data set files"""
+        self.assertEqual(self.data_set.valid_status, dc.DATA_STATUS_CREATED)
+        self.assertIsNone(self.data_set.date_validate)
+        obj = self.make_irods_object(self.set_coll, OBJ_NAME)
+        obj_path = obj.path
+        self.make_checksum_object(obj)
+        self.assertEqual(self.irods.data_objects.exists(obj_path), True)
+        self.assertEqual(
+            self.irods.data_objects.exists(obj_path + MD5_SUFFIX), True
+        )
+
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_validate',
+            flow_data=self.flow_data,
+            **self.flow_kw,
+        )
+        self.assertEqual(type(flow), DataSetValidateFlow)
+        self.build_and_run(flow)
+
+        self.data_set.refresh_from_db()
+        self.assertEqual(self.data_set.valid_status, dc.DATA_STATUS_VALIDATED)
+        self.assertIsNotNone(self.data_set.date_validate)
+        self.assert_irods_access(
+            self.manage_user.username, self.set_coll, IRODS_ACCESS_DELETE_OBJ
+        )
+
+    def test_validate_no_checksum_irods(self):
+        """Test flow with no checksum in iRODS"""
+        self.assertEqual(self.data_set.valid_status, dc.DATA_STATUS_CREATED)
+        obj = self.make_irods_object(self.set_coll, OBJ_NAME, checksum=False)
+        self.make_checksum_object(obj)
+        self.assertIsNone(obj.replicas[0].checksum)
+
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_validate',
+            flow_data=self.flow_data,
+            **self.flow_kw,
+        )
+        self.build_and_run(flow)
+
+        self.data_set.refresh_from_db()
+        self.assertEqual(self.data_set.valid_status, dc.DATA_STATUS_VALIDATED)
+        self.assert_irods_access(
+            self.manage_user.username, self.set_coll, IRODS_ACCESS_DELETE_OBJ
+        )
+        obj = self.irods.data_objects.get(obj.path)
+        self.assertIsNotNone(obj.replicas[0].checksum)
+
+    def test_validate_no_checksum_file(self):
+        """Test flow without checksum file in iRODS"""
+        self.assertEqual(self.data_set.valid_status, dc.DATA_STATUS_CREATED)
+        self.make_irods_object(self.set_coll, OBJ_NAME)
+        # No checksum file
+
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_validate',
+            flow_data=self.flow_data,
+            **self.flow_kw,
+        )
+        flow.build()
+        with self.assertRaises(Exception):
+            flow.run()
+
+        self.data_set.refresh_from_db()
+        self.assertEqual(self.data_set.valid_status, dc.DATA_STATUS_FAILED)
+        self.assertIn(
+            '1 expected file missing:\ntest_file.txt.md5',
+            self.data_set.valid_info,
+        )
+        self.assertIsNone(self.data_set.date_validate)
+        self.assert_irods_access(
+            self.manage_user.username, self.set_coll, IRODS_ACCESS_DELETE_OBJ
+        )
+
+    def test_revert(self):
+        """Test flow revert"""
+        self.assertEqual(self.data_set.valid_status, dc.DATA_STATUS_CREATED)
+        obj = self.make_irods_object(self.set_coll, OBJ_NAME)
+        self.make_checksum_object(obj)
+
+        flow = self.taskflow.get_flow(
+            flow_name='data_set_validate',
+            flow_data=self.flow_data,
+            **self.flow_kw,
+        )
+        self.build_and_run(flow, force_fail=True)
+
+        self.data_set.refresh_from_db()
+        self.assertEqual(self.data_set.valid_status, dc.DATA_STATUS_FAILED)
+        self.assert_irods_access(
+            self.manage_user.username, self.set_coll, IRODS_ACCESS_DELETE_OBJ
+        )
 
 
 class TestLandingZoneCreate(
@@ -982,7 +1328,7 @@ class TestLandingZoneMove(
         self.assertEqual(obj.replicas[0].checksum, self.get_checksum(obj))
 
     def test_move_no_checksum_file(self):
-        """Test landing_zone_move without an checksum file (should fail)"""
+        """Test landing_zone_move without checksum file (should fail)"""
         coll_path = iRODSPath(self.zone_path, COLL_NAME)
         zone_coll = self.irods.collections.create(coll_path)
         obj = self.make_irods_object(zone_coll, OBJ_NAME)

@@ -20,7 +20,7 @@ class SODARBaseTask(BaseTask):
     def __init__(
         self,
         name: str,
-        project: Project,
+        project: Optional[Project] = None,
         force_fail: bool = False,
         inject: Optional[dict] = None,
         *args,

@@ -1,0 +1,75 @@
+{% load rules %}
+{% if irods_backend_enabled %}
+  {% load irodsbackend_tags %}
+{% endif %}
+{% load shareddata_tags %}
+
+{% has_perm 'shareddata.update_data_set' request.user data_set as can_update_set %}
+
+<tr class="sodar-sd-list-row"
+    data-set-uuid="{{ data_set.sodar_uuid }}">
+  <td class="sodar-sd-list-td-title">
+    <a href="{% url 'shareddata:detail' shareddataset=data_set.sodar_uuid %}">
+      {{ data_set.title }}
+    </a>
+  </td>
+  <td class="sodar-sd-list-td-cat">
+    {{ data_set.category.name }}
+  </td>
+  <td class="sodar-sd-list-td-date {% if not data_set.date_validate %}text-muted{% endif %}">
+    {% if data_set.date_validate %}
+      {{ data_set.date_validate|date:'Y-m-d H:i' }}
+    {% else %}
+      N/A
+    {% endif %}
+  </td>
+  <td class="sodar-sd-list-td-status {% get_data_set_status_class data_set %}">
+    {{ data_set.valid_status }}
+    {% comment %}
+    {# TODO: Implement as a modal instead #}
+    {% if data_set.valid_info %}
+      <span class="sodar-sd-list-icon-info pull-right"
+            title="{{ data_set.valid_info }}"
+            data-toggle="tooltip">
+        <i class="iconify" data-icon="mdi:info-box"></i>
+      </span>
+    {% endif %}
+    {% endcomment %}
+  </td>
+  <td>
+    {% if irods_backend_enabled %}
+      {% get_irods_path data_set as d_path %}
+      {% include 'irodsbackend/_irods_dropdown.html' with irods_colls=True irods_path=d_path %}
+    {% endif %}
+  </td>
+  <td>
+    {% if can_update_set %}
+      <div class="btn-group sodar-list-btn-group sodar-sd-set-dropdown"
+           id="sodar-sd-set-dropdown-{{ data_set.sodar_uuid }}">
+        <button class="btn btn-secondary dropdown-toggle sodar-list-dropdown"
+                {% if data_set.valid_status == 'VALIDATING' %}disabled{% endif %}
+                type="button" data-toggle="dropdown"
+                aria-haspopup="true" aria-expanded="false">
+          <i class="iconify" data-icon="mdi:cog"></i>
+        </button>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a class="dropdown-item sodar-sd-set-item-validate"
+             href="{% url 'shareddata:validate' shareddataset=data_set.sodar_uuid %}">
+            <i class="iconify" data-icon="mdi:check-thick"></i>
+            Validate Files
+          </a>
+          <a class="dropdown-item sodar-sd-set-item-update"
+             href="{% url 'shareddata:update' shareddataset=data_set.sodar_uuid %}">
+            <i class="iconify" data-icon="mdi:lead-pencil"></i>
+            Update Data Set
+          </a>
+          <a class="dropdown-item text-danger sodar-sd-set-item-delete"
+             href="{% url 'shareddata:delete' shareddataset=data_set.sodar_uuid %}">
+            <i class="iconify" data-icon="mdi:close-thick"></i>
+            Delete Data Set
+          </a>
+        </div>
+      </div>
+    {% endif %}
+  </td>
+</tr>

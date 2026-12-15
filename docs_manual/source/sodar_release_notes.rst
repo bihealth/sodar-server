@@ -11,16 +11,18 @@ list of changes in current and previous releases, see the
 v1.4.0 (WIP)
 ============
 
-Major feature release.
+Major feature release for Shared Data app, ManGO integration, ISA-Tab metadata
+editing, SODAR v1.5 upgrade, etc.
 
-- Add ManGO integration
+- :ref:`Add shareddata app <app_shareddata>`
+- :ref:`Add ManGO integration <ext_tool_mango>`
 - :ref:`Add investigation, study and assay metadata editing <app_samplesheets_edit_props>`
 - :ref:`Add investigation, study and assay comment editing <app_samplesheets_edit_props>`
 - :ref:`Add custom assay display name support <metadata_advanced_assay_name>`
 - :ref:`Add SODAR metadata to ISA-Tab exports and version saving <metadata_advanced_sodar_export>`
 - Add ISA-Tab versions SODAR version storage and displaying
 - :ref:`Add support for study and assay renaming on sample sheet replace <app_samplesheets_create_replace>`
-- Add support for study and assay renaming for landing zones
+- Add support for stu dy and assay renaming for landing zones
 - :ref:`Add edit finish cache updating <app_samplesheets_edit_finish>`
 - :ref:`Add cache update controls for samplesheets REST API views <api_samplesheets>`
 - :ref:`Add sheet cache update REST API view <api_samplesheets>`

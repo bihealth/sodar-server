@@ -1094,9 +1094,7 @@ class TestZoneMoveView(
         with self.login(self.user):
             self.client.post(self.url_validate)
         self.assert_zone_status(self.zone, lc.ZONE_STATUS_FAILED)
-        self.assertTrue(
-            'BatchValidateZoneChecksumsTask' in self.zone.status_info
-        )
+        self.assertTrue('BatchValidateChecksumsTask' in self.zone.status_info)
         self.assertEqual(len(self.zone_coll.data_objects), 2)
         self.assertEqual(len(self.assay_coll.data_objects), 0)
         self.assertEqual(len(mail.outbox), mail_count)
@@ -1119,9 +1117,7 @@ class TestZoneMoveView(
         with self.login(self.user):
             self.client.post(self.url_validate)
         self.assert_zone_status(self.zone, lc.ZONE_STATUS_FAILED)
-        self.assertTrue(
-            'BatchValidateZoneChecksumsTask' in self.zone.status_info
-        )
+        self.assertTrue('BatchValidateChecksumsTask' in self.zone.status_info)
         self.assertTrue(f'File: {NO_FILE_CHECKSUM_LABEL};')
         self.assertEqual(len(self.zone_coll.data_objects), 2)
         self.assertEqual(len(self.assay_coll.data_objects), 0)
