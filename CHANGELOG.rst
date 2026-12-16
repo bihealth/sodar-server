@@ -112,6 +112,7 @@ Fixed
     - User ``display_config`` settings not cleared on display config rebuild (#2602)
     - Table header button padding (#2654)
     - Sporadic ``ReferenceError`` failure in vue3app tets (#2537)
+    - ``TableDetailListRow`` boolean value rendering (#2688)
 
 Removed
 -------

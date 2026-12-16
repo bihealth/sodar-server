@@ -66,5 +66,5 @@ export interface TableDetailListRowProps {
   notifyCb?: NotifyCb
   rowClass: string
   title: string
-  value: string | SheetOntologyRef
+  value: boolean | string | SheetOntologyRef
 }

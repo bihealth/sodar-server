@@ -39,10 +39,15 @@ function onCopy (legend: string, value: string) {
     </dt>
     <dd v-if="!(['', null].includes(value))"
         class="col-md-9 sodar-ss-table-detail-value">
+      <!-- Boolean value -->
+      <span v-if="value && typeof value === 'boolean'">
+        {{ value.toString() }}
+      </span>
       <!-- Ontology term ref -->
-      <span v-if="value && typeof value !== 'string'">
+      <span v-else-if="value && typeof value !== 'string'">
         <a :href="value.accession" target="_blank">{{ value.name }}</a>
       </span>
+      <!-- Regular string -->
       <span v-else>
         {{ value }}
       </span>

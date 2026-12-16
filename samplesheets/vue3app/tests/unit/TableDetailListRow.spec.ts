@@ -66,6 +66,15 @@ describe('TableDetailListRow.vue', () => {
       '.sodar-ss-table-detail-value-empty').exists()).toBe(true)
   })
 
+  test('render component with boolean value', async () => {
+    props.value = false
+    const wrapper = mountComponent()
+    expect(wrapper.find(
+      '.sodar-ss-table-detail-value-empty').exists()).toBe(false)
+    expect(wrapper.find(
+      '.sodar-ss-table-detail-value').text()).toBe('false')
+  })
+
   test('render component with ontology term', async () => {
     props.value = {
       accession: 'http://purl.obolibrary.org/obo/OBI_0000626',
