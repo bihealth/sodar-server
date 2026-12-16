@@ -104,7 +104,7 @@ describe('IrodsDropdown.vue', () => {
     expect(wrapper.find('button').attributes().disabled).toBeDefined()
   })
 
-  test('open file dir modal on button click', async () => {
+  test('open file dir modal on item click', async () => {
     const mockModal = { show: vi.fn() }
     expect(mockModal.show).not.toHaveBeenCalled()
     props.irodsDirModalRef = mockModal
@@ -122,8 +122,11 @@ describe('IrodsDropdown.vue', () => {
     for (let i = 0; i < items.length; i++) {
       expect(items[i]?.attributes().disabled).not.toBeDefined()
     }
-    // Ensure extra link button is present
-    expect(wrapper.find('.sodar-irods-ticket-access-1-item').exists()).toBe(true)
+    // Assert extra link content
+    const item = wrapper.find('.sodar-irods-ticket-access-1-item')
+    expect(item.exists()).toBe(true)
+    expect(item.text()).toBe(ticketLink.title)
+    expect(item.find('i').attributes('data-icon')).toBe(ticketLink.icon)
   })
 
   test('display disabled extra link', async () => {

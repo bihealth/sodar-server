@@ -54,7 +54,8 @@ function getEnabledState (): boolean {
         :title="extraLink.title"
         :href="extraLink.url"
         :disabled="!extraLink.enabled">
-        {{ extraLink.title }}
+      <i class="iconify" :data-icon="extraLink.icon"></i>
+      {{ extraLink.title }}
     </BDropdownItem>
     <BDropdownItem
         v-if="showFileList && irodsBackendEnabled && irodsWebdavUrl"
