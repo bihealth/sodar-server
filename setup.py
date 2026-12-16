@@ -19,7 +19,7 @@ setup(
     description='SODAR (System for Omics Data Access and Retrieval)',
     long_description=README,
     url='https://www.cubi.bihealth.org/',
-    author='Berlin Institute of Health, Core Unit Bioinformatics',
+    author='Berlin Institute of Health at Charité, AG Beule',
     author_email='cubi@bih-charite.de',
     classifiers=[
         'Environment :: Web Environment',

@@ -60,6 +60,13 @@ upon upgrading your deployment. Example:
 
     $ ./manage.py setzonepaths
 
+License Changed
+---------------
+
+The software license for SODAR has been changed in this version. It is strongly
+recommended to review the current license in``LICENSE`` file and see how it
+affects your use or deployment of the software.
+
 
 .. _admin_upgrade_v1.3:
 
