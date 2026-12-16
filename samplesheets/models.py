@@ -4,9 +4,11 @@ import logging
 import os
 import uuid
 
-from altamisa.constants import table_headers as th
 from datetime import datetime
+from importlib import import_module
 from typing import Any, Optional, Union
+
+from altamisa.constants import table_headers as th
 
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
@@ -21,6 +23,7 @@ from django.utils.timezone import localtime
 from projectroles.models import Project
 from projectroles.plugins import PluginAPI
 
+import samplesheets.constants as sc
 from samplesheets.utils import (
     get_alt_names,
     get_comment,
@@ -67,7 +70,6 @@ SPECIAL_FIELD_ATTRS = [
 
 GENERIC_MATERIAL_CHOICES = [(k, v) for k, v in GENERIC_MATERIAL_TYPES.items()]
 NOT_AVAILABLE_STR = '(N/A)'
-CONFIG_LABEL_CREATE = 'Created With Configuration'
 
 ISATAB_TAGS = {
     'IMPORT': 'Imported from an ISA-Tab archive',
@@ -80,9 +82,7 @@ IRODS_REQUEST_STATUS_ACTIVE = 'ACTIVE'
 IRODS_REQUEST_STATUS_FAILED = 'FAILED'
 IRODS_REQUEST_STATUS_REJECTED = 'REJECTED'
 
-# ISA-Tab SODAR metadata comment keys for study and assay plugin overrides
-ISA_META_STUDY_PLUGIN = 'SODAR Study Plugin'
-ISA_META_ASSAY_PLUGIN = 'SODAR Assay Plugin'
+ASSAY_DISPLAY_NAME_UNIQUE_MSG = 'Assay display name must be unique within study'
 
 
 # Abstract base class ----------------------------------------------------------
@@ -275,9 +275,17 @@ class Investigation(BaseSampleSheet):
     def get_configuration(self) -> Optional[str]:
         """Return used configuration as string if found"""
         # TODO: Do this with a nice regex instead, too tired now
-        if CONFIG_LABEL_CREATE not in self.comments:
+        if sc.ISA_COMM_STUDY_CONFIG_CREATE not in self.comments:
             return None
-        return get_config_name(get_comment(self, CONFIG_LABEL_CREATE))
+        return get_config_name(
+            get_comment(self, sc.ISA_COMM_STUDY_CONFIG_CREATE)
+        )
+
+    def get_display_name(self) -> str:
+        """Return display name. If title is not set, returns identifier."""
+        if self.title:
+            return self.title
+        return self.identifier
 
     def get_material_count(self, item_type: str) -> int:
         """Return matieral count of a certain type within the investigation"""
@@ -419,7 +427,7 @@ class Study(BaseSampleSheet):
         from samplesheets.plugins import SampleSheetStudyPluginPoint
 
         inv_config = self.investigation.get_configuration()
-        study_override = self.comments.get(ISA_META_STUDY_PLUGIN)
+        study_override = self.comments.get(sc.ISA_META_STUDY_PLUGIN)
         if study_override:
             try:
                 return SampleSheetStudyPluginPoint.get_plugin(
@@ -570,6 +578,19 @@ class Assay(BaseSampleSheet):
         )
         return 'Assay({})'.format(', '.join(repr(v) for v in values))
 
+    # Saving and validation
+
+    def save(self, *args, **kwargs):
+        """Custom validation and saving method"""
+        if self.comments.get(sc.ISA_META_ASSAY_DISPLAY_NAME, '').strip():
+            for a in self.study.assays.exclude(sodar_uuid=self.sodar_uuid):
+                if (
+                    a.comments.get(sc.ISA_META_ASSAY_DISPLAY_NAME)
+                    == self.comments[sc.ISA_META_ASSAY_DISPLAY_NAME]
+                ):
+                    raise ValidationError(ASSAY_DISPLAY_NAME_UNIQUE_MSG)
+        super().save(*args, **kwargs)
+
     # Custom row-level functions
 
     def get_name(self) -> str:
@@ -578,6 +599,8 @@ class Assay(BaseSampleSheet):
 
     def get_display_name(self) -> str:
         """Return display name for assay"""
+        if self.comments.get(sc.ISA_META_ASSAY_DISPLAY_NAME, '').strip():
+            return self.comments[sc.ISA_META_ASSAY_DISPLAY_NAME]
         return ' '.join(s for s in self.get_name().split('_')).title()
 
     def get_plugin(self) -> Any:
@@ -586,15 +609,15 @@ class Assay(BaseSampleSheet):
         from samplesheets.plugins import SampleSheetAssayPluginPoint
 
         # Check override in assay comments
-        if self.comments.get(ISA_META_ASSAY_PLUGIN):
+        if self.comments.get(sc.ISA_META_ASSAY_PLUGIN):
             try:
                 return SampleSheetAssayPluginPoint.get_plugin(
-                    self.comments[ISA_META_ASSAY_PLUGIN]
+                    self.comments[sc.ISA_META_ASSAY_PLUGIN]
                 )
             except Exception as ex:
                 logger.error(
                     f'Exception raised retrieving assay plugin with name '
-                    f'"{self.comments[ISA_META_ASSAY_PLUGIN]}": {ex}'
+                    f'"{self.comments[sc.ISA_META_ASSAY_PLUGIN]}": {ex}'
                 )
 
         # If not found, select by measurement/technology type
@@ -1124,12 +1147,19 @@ class ISATab(models.Model):
         auto_now_add=True, help_text='DateTime of ISAtab creation or restoring'
     )
 
-    #: Version of altamISA used when processing this ISA-Tab
+    #: AltamISA version at the time of ISA-Tab saving
     parser_version = models.CharField(
         max_length=DEFAULT_LENGTH,
         blank=True,
-        null=True,
-        help_text='Version of altamISA used when processing this ISAtab',
+        default='',
+        help_text='AltamISA version at the time of ISA-Tab saving',
+    )
+
+    #: SODAR version at the time of ISA-Tab saving
+    sodar_version = models.CharField(
+        max_length=DEFAULT_LENGTH,
+        blank=True,
+        help_text='SODAR version at the time of ISA-Tab saving',
     )
 
     #: Optional extra data
@@ -1156,6 +1186,19 @@ class ISATab(models.Model):
     def __repr__(self):
         values = (self.project.title, self.archive_name, self.date_created)
         return 'ISATab({})'.format(', '.join(repr(v) for v in values))
+
+    def save(self, *args, **kwargs):
+        """Override save() to populate fields"""
+        if not self.pk:  # Save SODAR version on create
+            try:
+                site = import_module(settings.SITE_PACKAGE)
+                self.sodar_version = site.__version__[:DEFAULT_LENGTH]
+            except Exception as ex:
+                logger.error(
+                    f'Exception in saving ISATab with sodar_version: {ex}'
+                )
+                self.sodar_version = ''
+        super().save()
 
     # Custom row-level functions
 

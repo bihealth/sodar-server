@@ -3,19 +3,31 @@
 import fastobo
 import json
 import os
+import uuid
 
 from altamisa.constants import table_headers as th
+from copy import deepcopy
+from importlib import import_module
 from typing import Any, Optional
 
 from irods.path import iRODSPath
 
 from django.conf import settings
 from django.http import HttpResponse
+from django.test import override_settings
 from django.urls import reverse
 
 # Projectroles dependency
 from projectroles.models import SODAR_CONSTANTS
 from projectroles.plugins import PluginAPI
+
+# Irodsbackend dependency
+from irodsbackend.api import IrodsAPI
+
+# Ontologyaccess dependency
+from ontologyaccess.io import OBOFormatOntologyIO
+from ontologyaccess.models import DEFAULT_TERM_URL
+from ontologyaccess.tests.test_io import OBO_PATH, OBO_NAME
 
 # Sodarcache dependency
 from sodarcache.models import JSONCacheItem
@@ -23,11 +35,7 @@ from sodarcache.models import JSONCacheItem
 # Timeline dependency
 from timeline.models import TimelineEvent
 
-# Ontologyaccess dependency
-from ontologyaccess.io import OBOFormatOntologyIO
-from ontologyaccess.models import DEFAULT_TERM_URL
-from ontologyaccess.tests.test_io import OBO_PATH, OBO_NAME
-
+import samplesheets.constants as sc
 from samplesheets.models import (
     Study,
     Assay,
@@ -48,6 +56,7 @@ from samplesheets.tests.test_io import SHEET_DIR
 from samplesheets.tests.test_models import (
     IrodsAccessTicketMixin,
     IrodsDataRequestMixin,
+    SampleSheetModelMixin,
 )
 from samplesheets.tests.test_sheet_config import (
     SheetConfigMixin,
@@ -67,16 +76,26 @@ from samplesheets.utils import get_node_obj, get_ext_link_labels
 from samplesheets.views import SheetImportMixin
 from samplesheets.views_ajax import (
     ACTIVE_REQ_ALERT,
+    ASSAY_TYPE_NO_NAME_MSG,
+    ASSAY_TYPE_REF_UNSET_MSG,
+    ASSAY_TYPE_REF_UNKNOWN_MSG,
     RENDER_HEIGHT_HEADERS,
     RENDER_HEIGHT_ROW,
     RENDER_HEIGHT_SCROLLBAR,
     STUDY_PLUGIN_NOT_FOUND_MSG,
     ROW_LINK_DISPLAY_COMMENT,
+    DATE_INVALID_MSG,
+    FILE_DUPE_MSG,
+    FILE_INVALID_MSG,
+    STUDY_EDIT_ID_DUPE_MSG,
+    ID_EMPTY_MSG,
 )
 
 
 conf_api = SheetConfigAPI()
 plugin_api = PluginAPI()
+site = import_module(settings.SITE_PACKAGE)
+irods_backend = IrodsAPI()
 table_builder = SampleSheetTableBuilder()
 
 
@@ -95,6 +114,26 @@ ASSAY_INSERT_POOL_MATERIAL_PATH = iRODSPath(
 ASSAY_INSERT_POOL_PROCESS_PATH = iRODSPath(
     EDIT_DIR, 'i_small_assay_insert_pool_process.json'
 )
+ASSAY_MEASURE_TYPE = {
+    'accession': 'http://purl.obolibrary.org/obo/OBI_0002118',
+    'name': 'exome sequencing assay',
+    'ontology_name': 'OBI',
+}
+ASSAY_TECH_TYPE = {
+    'accession': 'http://purl.obolibrary.org/obo/OBI_0000626',
+    'name': 'nucleotide sequencing',
+    'ontology_name': 'OBI',
+}
+ASSAY_MEASURE_TYPE2 = {
+    'accession': 'http://purl.obolibrary.org/obo/OBI_0000615',
+    'name': 'protein expression profiling',
+    'ontology_name': 'OBI',
+}
+ASSAY_TECH_TYPE2 = {
+    'accession': 'http://purl.obolibrary.org/obo/OBI_0000470',
+    'name': 'mass spectrometry',
+    'ontology_name': 'OBI',
+}
 STUDY_DELETE_PATH = EDIT_DIR + 'i_small_study_delete.json'
 ASSAY_DELETE_PATH = EDIT_DIR + 'i_small_assay_delete.json'
 EDIT_SOURCE_NAME = '0818'
@@ -118,22 +157,25 @@ PLUGIN_TITLE_PEP_MS = (
     'Sample Sheets Protein Expression Profiling / Mass Spectrometry Assay '
     'Plugin'
 )
+COMMENT_KEY = 'Test Comment'
+COMMENT_KEY2 = 'Test Comment 2'
 POST_KW = {'content_type': 'application/json'}
 
+# Update config data version for current SODAR version
+CONFIG_DATA_DEFAULT['version'] = site.__version__
 
-class OtherProjectSetupMixin:
-    """Helpers for second project setup"""
 
-    def setup_other_project(self):
-        """Set up another project with similar sample sheets"""
+class AltProjectMixin:
+    """Helpers for alternative project setup for multi-project testing"""
+
+    def setup_alt_project(self):
+        """Set up alternative project with similar sample sheets"""
         self.project2 = self.make_project(
             'TestProject2', PROJECT_TYPE_PROJECT, self.category
         )
         self.make_assignment(self.project2, self.user_owner, self.role_owner)
-        self.investigation2 = self.import_isa_from_file(
-            SHEET_PATH, self.project2
-        )
-        self.study2 = self.investigation2.studies.first()
+        self.inv2 = self.import_isa_from_file(SHEET_PATH, self.project2)
+        self.study2 = self.inv2.studies.first()
         self.assay2 = self.study2.assays.first()
 
 
@@ -237,9 +279,9 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
 
     def _import_investigation(self, path: str = SHEET_PATH):
         """Set up investigation by importing from path"""
-        self.investigation = self.import_isa_from_file(path, self.project)
+        self.inv = self.import_isa_from_file(path, self.project)
         # NOTE: This assumes one study and assay
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.study_uuid = str(self.study.sodar_uuid)
         self.assay_uuid = str(self.assay.sodar_uuid)
@@ -263,18 +305,23 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
 
         rd = json.loads(response.data)
         rd.pop('csrf_token')  # HACK
-        expected = {
-            'configuration': self.investigation.get_configuration(),
-            'inv_file_name': self.investigation.file_name.split('/')[-1],
+        # Strip nested data tested in further test cases
+        rd.pop('investigation', None)
+        rd.pop('studies', None)
+        rd.pop('perms', None)
+        rd.pop('sheet_stats', None)
+        exp = {
+            'configuration': self.inv.get_configuration(),
+            'inv_file_name': self.inv.file_name.split('/')[-1],
             'irods_status': False,
             'irods_path': None,
             'irods_backend_enabled': True if self.irods_backend else False,
-            'parser_version': self.investigation.parser_version,
-            'parser_warnings': (
-                True if self.investigation.parser_warnings else False
-            ),
+            'parser_version': self.inv.parser_version,
+            'parser_warnings': (True if self.inv.parser_warnings else False),
             'irods_webdav_enabled': settings.IRODS_WEBDAV_ENABLED,
             'irods_webdav_url': settings.IRODS_WEBDAV_URL,
+            'mango_enable': settings.MANGO_ENABLE,
+            'mango_url': irods_backend.get_mango_url(self.user),
             'external_link_labels': get_ext_link_labels(),
             'ontology_url_template': settings.SHEETS_ONTOLOGY_URL_TEMPLATE,
             'ontology_url_skip': settings.SHEETS_ONTOLOGY_URL_SKIP,
@@ -290,85 +337,113 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'alerts': [],
             'project_uuid': str(self.project.sodar_uuid),
             'user_uuid': str(self.user.sodar_uuid),
-            'investigation': {
-                'identifier': self.investigation.identifier,
-                'title': self.investigation.title,
-                'description': None,
-                'comments': None,
-            },
-            'studies': {
-                self.study_uuid: {
-                    'display_name': self.study.get_name(),
-                    'file_name': 's_small.txt',
-                    'identifier': 's_small',
-                    'title': 'Small Germline Study',
-                    'description': '',
-                    'comments': {
-                        'Study Funding Agency': '',
-                        'Study Grant Number': '',
-                    },
-                    'irods_path': self.irods_backend.get_path(self.study),
-                    'table_url': response.wsgi_request.build_absolute_uri(
-                        reverse(
-                            'samplesheets:ajax_study_tables',
-                            kwargs={'study': self.study_uuid},
-                        )
-                    ),
-                    'plugin_name': None,
-                    'plugin_title': None,
-                    'assays': {
-                        self.assay_uuid: {
-                            'name': self.assay.get_name(),
-                            'display_name': self.assay.get_display_name(),
-                            'file_name': 'a_small.txt',
-                            'measurement_type': 'exome sequencing assay',
-                            'technology_type': 'nucleotide sequencing',
-                            'technology_platform': '',
-                            'comments': None,
-                            'irods_path': self.irods_backend.get_path(
-                                self.assay
-                            ),
-                            'plugin_name': None,
-                            'plugin_title': None,
-                            'display_row_links': False,  # No links w/o plugin
-                        }
-                    },
-                }
-            },
-            'perms': {
-                'edit_sheet': True,
-                'manage_sheet': True,
-                'create_colls': True,
-                'export_sheet': True,
-                'delete_sheet': True,
-                'view_versions': True,
-                'update_cache': True,
-                'view_tickets': True,
-                'view_files': True,
-                'is_superuser': True,
-            },
-            'sheet_stats': {
-                'study_count': Study.objects.filter(
-                    investigation=self.investigation
-                ).count(),
-                'assay_count': Assay.objects.filter(
-                    study__investigation=self.investigation
-                ).count(),
-                'protocol_count': Protocol.objects.filter(
-                    study__investigation=self.investigation
-                ).count(),
-                'process_count': Process.objects.filter(
-                    protocol__study__investigation=self.investigation
-                ).count(),
-                'source_count': self.investigation.get_material_count('SOURCE'),
-                'material_count': self.investigation.get_material_count(
-                    'MATERIAL'
-                ),
-                'sample_count': self.investigation.get_material_count('SAMPLE'),
-                'data_count': self.investigation.get_material_count('DATA'),
-            },
         }
-        self.assertEqual(rd, expected)
+        self.assertEqual(rd, exp)
+
+    def test_get_investigation(self):
+        """Test GET for investigation return data"""
+        self._import_investigation()
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        exp = {
+            'identifier': self.inv.identifier,
+            'title': self.inv.title,
+            'description': None,
+            'public_release_date': '',
+            'submission_date': '',
+            'comments': None,
+            'ontology_source_refs': self.inv.ontology_source_refs,
+            'sodar_uuid': str(self.inv.sodar_uuid),
+        }
+        self.assertEqual(json.loads(response.data)['investigation'], exp)
+
+    def test_get_studies(self):
+        """Test GET for study return data"""
+        self._import_investigation()
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        exp = {
+            self.study_uuid: {
+                'display_name': self.study.get_name(),
+                'file_name': 's_small.txt',
+                'identifier': 's_small',
+                'title': 'Small Germline Study',
+                'description': '',
+                'public_release_date': '',
+                'submission_date': '',
+                'comments': {
+                    'Study Funding Agency': '',
+                    'Study Grant Number': '',
+                },
+                'irods_path': self.irods_backend.get_path(self.study),
+                'table_url': response.wsgi_request.build_absolute_uri(
+                    reverse(
+                        'samplesheets:ajax_study_tables',
+                        kwargs={'study': self.study_uuid},
+                    )
+                ),
+                'plugin_name': None,
+                'plugin_title': None,
+                'assays': {
+                    self.assay_uuid: {
+                        'name': self.assay.get_name(),
+                        'display_name': self.assay.get_display_name(),
+                        'file_name': 'a_small.txt',
+                        'measurement_type': ASSAY_MEASURE_TYPE,
+                        'technology_type': ASSAY_TECH_TYPE,
+                        'technology_platform': '',
+                        'comments': None,
+                        'irods_path': self.irods_backend.get_path(self.assay),
+                        'plugin_name': None,
+                        'plugin_title': None,
+                        'display_row_links': False,  # No links w/o plugin
+                    }
+                },
+            }
+        }
+        self.assertEqual(json.loads(response.data)['studies'], exp)
+
+    def test_get_perms(self):
+        """Test GET for permission return data"""
+        self._import_investigation()
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        exp = {
+            'edit_sheet': True,
+            'manage_sheet': True,
+            'create_colls': True,
+            'export_sheet': True,
+            'delete_sheet': True,
+            'view_versions': True,
+            'update_cache': True,
+            'view_tickets': True,
+            'view_files': True,
+            'is_superuser': True,
+        }
+        self.assertEqual(json.loads(response.data)['perms'], exp)
+
+    def test_get_sheet_stats(self):
+        """Test GET for sheet statistics return data"""
+        self._import_investigation()
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        exp = {
+            'study_count': Study.objects.filter(investigation=self.inv).count(),
+            'assay_count': Assay.objects.filter(
+                study__investigation=self.inv
+            ).count(),
+            'protocol_count': Protocol.objects.filter(
+                study__investigation=self.inv
+            ).count(),
+            'process_count': Process.objects.filter(
+                protocol__study__investigation=self.inv
+            ).count(),
+            'source_count': self.inv.get_material_count('SOURCE'),
+            'material_count': self.inv.get_material_count('MATERIAL'),
+            'sample_count': self.inv.get_material_count('SAMPLE'),
+            'data_count': self.inv.get_material_count('DATA'),
+        }
+        self.assertEqual(json.loads(response.data)['sheet_stats'], exp)
 
     def test_get_study_plugin(self):
         """Test GET with study plugin"""
@@ -383,6 +458,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'identifier': 'Template_Test',
             'title': 'Investigation Title',
             'description': '',
+            'public_release_date': '',
+            'submission_date': '',
             'comments': {
                 'Study Funding Agency': '',
                 'Study Grant Number': '',
@@ -411,8 +488,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'name': self.assay.get_name(),
             'display_name': self.assay.get_display_name(),
             'file_name': 'a_small2.txt',
-            'measurement_type': 'protein expression profiling',
-            'technology_type': 'mass spectrometry',
+            'measurement_type': ASSAY_MEASURE_TYPE2,
+            'technology_type': ASSAY_TECH_TYPE2,
             'technology_platform': 'LC-MS/MS',
             'comments': None,
             'irods_path': self.assay_path,
@@ -463,6 +540,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'parser_warnings': False,
             'irods_webdav_enabled': settings.IRODS_WEBDAV_ENABLED,
             'irods_webdav_url': settings.IRODS_WEBDAV_URL,
+            'mango_enable': settings.MANGO_ENABLE,
+            'mango_url': irods_backend.get_mango_url(self.user),
             'external_link_labels': None,
             'min_col_width': settings.SHEETS_MIN_COLUMN_WIDTH,
             'max_col_width': settings.SHEETS_MAX_COLUMN_WIDTH,
@@ -499,8 +578,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
     def test_get_irods_request_alert_owner(self):
         """Test GET with active iRODS request alert as owner"""
         self._import_investigation()
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.make_irods_request(
             project=self.project,
             action=IRODS_REQUEST_ACTION_DELETE,
@@ -530,8 +609,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
     def test_get_irods_request_alert_contributor(self):
         """Test GET with active iRODS request alert as contributor"""
         self._import_investigation()
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.make_irods_request(
             project=self.project,
             action=IRODS_REQUEST_ACTION_DELETE,
@@ -579,8 +658,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
         """Test GET as guest"""
         # Import sheet with assay plugin and enabled row links
         self._import_investigation(SHEET_PATH_GERMLINE)
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         with self.login(self.user_guest):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
@@ -608,8 +687,8 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
     def test_get_viewer(self):
         """Test GET as viewer"""
         self._import_investigation(SHEET_PATH_GERMLINE)
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         with self.login(self.user_viewer):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
@@ -680,6 +759,20 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
         }
         self.assertEqual(rd['perms'], expected)
 
+    @override_settings(MANGO_ENABLE=True)
+    def test_get_mango(self):
+        """Test GET with ManGO enabled"""
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+
+        rd = json.loads(response.data)
+        self.assertTrue(rd['mango_enable'])
+        self.assertEqual(
+            rd['mango_url'],
+            irods_backend.get_mango_url(self.user),
+        )
+
 
 class TestStudyTablesAjaxView(IrodsAccessTicketMixin, SamplesheetsViewTestBase):
     """Tests for StudyTablesAjaxView"""
@@ -688,8 +781,8 @@ class TestStudyTablesAjaxView(IrodsAccessTicketMixin, SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Allow sample sheet editing in project
         app_settings.set(APP_NAME, 'allow_editing', True, project=self.project)
@@ -816,8 +909,8 @@ class TestStudyLinksAjaxView(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
     def test_get_plugin_not_found(self):
@@ -841,7 +934,7 @@ class TestSheetWarningsAjaxView(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
 
     def test_get(self):
         """Test SheetWarningsAjaxView GET"""
@@ -853,14 +946,806 @@ class TestSheetWarningsAjaxView(SamplesheetsViewTestBase):
                 )
             )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.data['warnings'], self.investigation.parser_warnings
+        self.assertEqual(response.data['warnings'], self.inv.parser_warnings)
+
+
+class TestInvestigationUpdateAjaxView(
+    SampleSheetModelMixin, SamplesheetsViewTestBase
+):
+    """Tests for InvestigationUpdateAjaxView"""
+
+    def _get_tl_event(self):
+        """Return investigation update timeline event"""
+        return TimelineEvent.objects.filter(
+            project=self.project,
+            app=APP_NAME,
+            event_name='sheet_investigation_update',
+        ).first()
+
+    def setUp(self):
+        super().setUp()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.post_data = {
+            'inv_meta': {
+                'identifier': 'i_small_updated',
+                'title': 'Updated Investigation',
+                'description': 'Updated description',
+                'file_name': 'i_small_updated.txt',
+                'submission_date': '2026-10-15',
+                'public_release_date': '2026-11-27',
+            },
+            'comments': {COMMENT_KEY: 'test value'},
+        }
+        self.url = reverse(
+            'samplesheets:ajax_inv_update',
+            kwargs={'investigation': self.inv.sodar_uuid},
         )
 
+    def test_post(self):
+        """Test InvestigationUpdateAjaxView POST"""
+        self.assertEqual(self.inv.identifier, 'i_small')
+        self.assertEqual(self.inv.title, 'Small Investigation')
+        self.assertEqual(self.inv.description, '')
+        self.assertEqual(self.inv.file_name, 'i_small/i_small.txt')
+        self.assertEqual(self.inv.submission_date, None)
+        self.assertEqual(self.inv.public_release_date, None)
+        self.assertEqual(self.inv.comments, {})
+        self.assertEqual(len(self.inv.headers), 5)
+        self.assertFalse(
+            any([h.startswith('Comment[') for h in self.inv.headers])
+        )
+        self.assertIsNone(self._get_tl_event())
 
-class TestSheetCellEditAjaxView(
-    OtherProjectSetupMixin, SamplesheetsViewTestBase
-):
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+        self.inv.refresh_from_db()
+        p_meta = self.post_data['inv_meta']
+        self.assertEqual(self.inv.identifier, p_meta['identifier'])
+        self.assertEqual(self.inv.title, p_meta['title'])
+        self.assertEqual(self.inv.description, p_meta['description'])
+        self.assertEqual(self.inv.file_name, 'i_small/' + p_meta['file_name'])
+        self.assertEqual(
+            self.inv.submission_date.strftime('%Y-%m-%d'),
+            p_meta['submission_date'],
+        )
+        self.assertEqual(
+            self.inv.public_release_date.strftime('%Y-%m-%d'),
+            p_meta['public_release_date'],
+        )
+        self.assertEqual(self.inv.comments, self.post_data['comments'])
+        self.assertEqual(len(self.inv.headers), 6)
+        self.assertIn(f'Comment[{COMMENT_KEY}]', self.inv.headers)
+
+        tl_event = self._get_tl_event()
+        self.assertEqual(tl_event.extra_data, self.post_data)
+        self.assertEqual(tl_event.get_status().status_type, 'OK')
+
+    def test_post_identifier_empty(self):
+        """Test POST with empty identifier"""
+        self.post_data['inv_meta']['identifier'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ID_EMPTY_MSG)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.identifier, 'i_small')
+        self.assertEqual(
+            self._get_tl_event().get_status().status_type, 'FAILED'
+        )
+
+    def test_post_file_name_no_path(self):
+        """Test POST with original file_name not containing subpath"""
+        self.inv.file_name = 'i_small.txt'
+        self.inv.save()
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.file_name, 'i_small_updated.txt')
+
+    def test_post_file_name_empty(self):
+        """Test POST with empty file_name"""
+        self.post_data['inv_meta']['file_name'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_prefix_invalid(self):
+        """Test POST with invalid file_name prefix"""
+        self.post_data['inv_meta']['file_name'] = 's_small.txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_suffix_invalid(self):
+        """Test POST with invalid file_name suffix"""
+        self.post_data['inv_meta']['file_name'] = 'i_small.pdf'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_suffix_whitespace(self):
+        """Test POST with invalid file_name suffix"""
+        self.post_data['inv_meta']['file_name'] = 'i_small space.txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_chars_invalid(self):
+        """Test POST with invalid file_name characters"""
+        self.post_data['inv_meta']['file_name'] = 'i_small(not/allowed!).txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_submission_date_empty(self):
+        """Test POST with empty submission_date"""
+        self.inv.submission_date = '2026-01-15'
+        self.inv.save()
+        self.post_data['inv_meta']['submission_date'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.submission_date, None)
+
+    def test_post_submission_date_invalid(self):
+        """Test POST with invalid submission_date"""
+        self.post_data['inv_meta']['submission_date'] = 'NOT-A-VALID-DATE'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data['detail'],
+            DATE_INVALID_MSG.format(field='submission_date'),
+        )
+
+    def test_post_public_release_date_empty(self):
+        """Test POST with empty public_release_date"""
+        self.inv.public_release_date = '2026-01-15'
+        self.inv.save()
+        self.post_data['inv_meta']['public_release_date'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.public_release_date, None)
+
+    def test_post_public_release_date_invalid(self):
+        """Test POST with invalid public_release_date"""
+        self.post_data['inv_meta']['public_release_date'] = 'NOT-A-VALID-DATE'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data['detail'],
+            DATE_INVALID_MSG.format(field='public_release_date'),
+        )
+
+    def test_post_comments_multi(self):
+        """Test POST with multiple comments"""
+        self.assertEqual(len(self.inv.headers), 5)
+        self.post_data['comments'][COMMENT_KEY2] = 'test value'
+
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.comments, self.post_data['comments'])
+        self.assertEqual(len(self.inv.headers), 7)
+        self.assertIn(f'Comment[{COMMENT_KEY}]', self.inv.headers)
+        self.assertIn(f'Comment[{COMMENT_KEY2}]', self.inv.headers)
+
+    def test_post_comments_remove(self):
+        """Test POST with removed comment"""
+        self.inv.comments = {COMMENT_KEY: 'test value'}
+        self.inv.headers.append(f'Comment[{COMMENT_KEY}]')
+        self.inv.save()
+        self.assertEqual(len(self.inv.headers), 6)
+        self.post_data['comments'] = {COMMENT_KEY2: 'test value'}
+
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.comments, {COMMENT_KEY2: 'test value'})
+        self.assertEqual(len(self.inv.headers), 6)
+        self.assertNotIn(f'Comment[{COMMENT_KEY}]', self.inv.headers)
+        self.assertIn(f'Comment[{COMMENT_KEY2}]', self.inv.headers)
+
+    def test_post_uuid_invalid(self):
+        """Test POST with invalid investigation UUID"""
+        url = reverse(
+            'samplesheets:ajax_inv_update',
+            kwargs={'investigation': uuid.uuid4()},
+        )
+        with self.login(self.user):
+            response = self.client.post(
+                url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 404)
+
+
+class TestStudyUpdateAjaxView(SampleSheetModelMixin, SamplesheetsViewTestBase):
+    """Tests for StudyUpdateAjaxView"""
+
+    def _get_tl_event(self):
+        """Return investigation update timeline event"""
+        return TimelineEvent.objects.filter(
+            project=self.project,
+            app=APP_NAME,
+            event_name='sheet_study_update',
+        ).first()
+
+    def setUp(self):
+        super().setUp()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.post_data = {
+            'study_meta': {
+                'identifier': 's_small_updated',
+                'title': 'Updated Germline Study',
+                'description': 'Updated description',
+                'file_name': 's_small_updated.txt',
+                'submission_date': '2026-10-15',
+                'public_release_date': '2026-11-27',
+            },
+            'comments': {
+                'Study Grant Number': '123',
+                'Study Funding Agency': 'The Agency of Study Funding',
+            },
+        }
+        self.url = reverse(
+            'samplesheets:ajax_study_update',
+            kwargs={'study': self.study.sodar_uuid},
+        )
+
+    def test_post(self):
+        """Test StudyUpdateAjaxView POST"""
+        self.assertEqual(self.study.identifier, 's_small')
+        self.assertEqual(self.study.title, 'Small Germline Study')
+        self.assertEqual(self.study.description, '')
+        self.assertEqual(self.study.file_name, 's_small.txt')
+        self.assertEqual(self.study.submission_date, None)
+        self.assertEqual(self.study.public_release_date, None)
+        self.assertEqual(
+            self.study.comments,
+            {'Study Grant Number': '', 'Study Funding Agency': ''},
+        )
+        self.assertEqual(len(self.study.headers), 8)
+        self.assertIsNone(self._get_tl_event())
+
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+        self.study.refresh_from_db()
+        p_meta = self.post_data['study_meta']
+        self.assertEqual(self.study.identifier, p_meta['identifier'])
+        self.assertEqual(self.study.title, p_meta['title'])
+        self.assertEqual(self.study.description, p_meta['description'])
+        self.assertEqual(self.study.file_name, p_meta['file_name'])
+        self.assertEqual(
+            self.study.submission_date.strftime('%Y-%m-%d'),
+            p_meta['submission_date'],
+        )
+        self.assertEqual(
+            self.study.public_release_date.strftime('%Y-%m-%d'),
+            p_meta['public_release_date'],
+        )
+        self.assertEqual(self.study.comments, self.post_data['comments'])
+        self.assertEqual(len(self.study.headers), 8)
+
+        tl_event = self._get_tl_event()
+        self.assertEqual(tl_event.extra_data, self.post_data)
+        self.assertEqual(tl_event.get_status().status_type, 'OK')
+
+    def test_post_identifier_empty(self):
+        """Test POST with empty identifier"""
+        self.post_data['study_meta']['identifier'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ID_EMPTY_MSG)
+        self.study.refresh_from_db()
+        self.assertEqual(self.study.identifier, 's_small')
+        self.assertEqual(
+            self._get_tl_event().get_status().status_type, 'FAILED'
+        )
+
+    def test_post_identifier_dupe(self):
+        """Test POST with duplicate identifier within investigation"""
+        # Create dummy study with the identifier we are trying to set
+        self.make_study(
+            identifier='s_small2',
+            file_name='s_small2.txt',
+            investigation=self.inv,
+            title='Another Study',
+            description='',
+            comments={},
+        )
+        self.post_data['study_meta']['identifier'] = 's_small2'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], STUDY_EDIT_ID_DUPE_MSG)
+
+    def test_post_file_name_dupe(self):
+        """Test POST with duplicate file_name within investigation"""
+        self.make_study(
+            identifier='s_small2',
+            file_name='s_small2.txt',
+            investigation=self.inv,
+            title='Another Study',
+            description='',
+            comments={},
+        )
+        self.post_data['study_meta']['file_name'] = 's_small2.txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_DUPE_MSG)
+        self.study.refresh_from_db()
+        self.assertEqual(self.study.file_name, 's_small.txt')
+
+    def test_post_file_name_empty(self):
+        """Test POST with empty file_name"""
+        self.post_data['study_meta']['file_name'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_prefix_invalid(self):
+        """Test POST with invalid file_name prefix"""
+        self.post_data['study_meta']['file_name'] = 'a_small.txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_suffix_invalid(self):
+        """Test POST with invalid file_name suffix"""
+        self.post_data['study_meta']['file_name'] = 's_small.pdf'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_suffix_whitespace(self):
+        """Test POST with invalid file_name suffix"""
+        self.post_data['study_meta']['file_name'] = 's_small space.txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_chars_invalid(self):
+        """Test POST with invalid file_name characters"""
+        self.post_data['study_meta']['file_name'] = 's_small(not/allowed!).txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_submission_date_empty(self):
+        """Test POST with empty submission_date"""
+        self.study.submission_date = '2026-01-15'
+        self.study.save()
+        self.post_data['study_meta']['submission_date'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+        self.study.refresh_from_db()
+        self.assertEqual(self.study.submission_date, None)
+
+    def test_post_submission_date_invalid(self):
+        """Test POST with invalid submission_date"""
+        self.post_data['study_meta']['submission_date'] = 'NOT-A-VALID-DATE'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data['detail'],
+            DATE_INVALID_MSG.format(field='submission_date'),
+        )
+
+    def test_post_public_release_date_empty(self):
+        """Test POST with empty public_release_date"""
+        self.study.public_release_date = '2026-01-15'
+        self.study.save()
+        self.post_data['study_meta']['public_release_date'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+        self.study.refresh_from_db()
+        self.assertEqual(self.study.public_release_date, None)
+
+    def test_post_public_release_date_invalid(self):
+        """Test POST with invalid public_release_date"""
+        self.post_data['study_meta']['public_release_date'] = 'NOT-A-VALID-DATE'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data['detail'],
+            DATE_INVALID_MSG.format(field='public_release_date'),
+        )
+
+    def test_post_comments_insert(self):
+        """Test POST with inserted comment"""
+        self.post_data['comments'][COMMENT_KEY] = 'test_data'
+        self.assertEqual(len(self.study.headers), 8)
+        self.assertNotIn(f'Comment[{COMMENT_KEY}]', self.study.headers)
+
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+        self.study.refresh_from_db()
+        self.assertEqual(self.study.comments, self.post_data['comments'])
+        self.assertEqual(len(self.study.headers), 9)
+        self.assertIn(f'Comment[{COMMENT_KEY}]', self.study.headers)
+
+    def test_post_comments_remove(self):
+        """Test POST with removed comments"""
+        self.post_data['comments'] = {COMMENT_KEY: 'test_data'}
+        self.assertEqual(len(self.study.headers), 8)
+        self.assertNotIn(f'Comment[{COMMENT_KEY}]', self.study.headers)
+
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+        self.study.refresh_from_db()
+        self.assertEqual(self.study.comments, self.post_data['comments'])
+        self.assertEqual(len(self.study.headers), 7)
+        self.assertIn(f'Comment[{COMMENT_KEY}]', self.study.headers)
+
+    def test_post_uuid_invalid(self):
+        """Test POST with invalid study UUID"""
+        url = reverse(
+            'samplesheets:ajax_study_update',
+            kwargs={'study': uuid.uuid4()},
+        )
+        with self.login(self.user):
+            response = self.client.post(
+                url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 404)
+
+
+class TestAssayUpdateAjaxView(SampleSheetModelMixin, SamplesheetsViewTestBase):
+    """Tests for AssayUpdateAjaxView"""
+
+    def _get_tl_event(self):
+        """Return investigation update timeline event"""
+        return TimelineEvent.objects.filter(
+            project=self.project,
+            app=APP_NAME,
+            event_name='sheet_assay_update',
+        ).first()
+
+    def setUp(self):
+        super().setUp()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.assay = self.study.assays.first()
+        self.post_data = {
+            'assay_meta': {
+                'file_name': 'a_small_updated.txt',
+                'measurement_type': deepcopy(ASSAY_MEASURE_TYPE2),
+                'technology_platform': 'ACME 9000',
+                'technology_type': deepcopy(ASSAY_TECH_TYPE2),
+            },
+            'comments': {
+                COMMENT_KEY: 'test value',
+                sc.ISA_META_ASSAY_DISPLAY_NAME: 'Updated Small Assay',
+            },
+        }
+        self.url = reverse(
+            'samplesheets:ajax_assay_update',
+            kwargs={'assay': self.assay.sodar_uuid},
+        )
+
+    def test_post(self):
+        """Test AssayUpdateAjaxView POST"""
+        self.assertEqual(self.assay.file_name, 'a_small.txt')
+        self.assertEqual(self.assay.measurement_type, ASSAY_MEASURE_TYPE)
+        self.assertEqual(self.assay.technology_platform, '')
+        self.assertEqual(self.assay.technology_type, ASSAY_TECH_TYPE)
+        self.assertEqual(self.assay.comments, {})
+        self.assertEqual(len(self.assay.headers), 8)
+        self.assertIsNone(self._get_tl_event())
+
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+        self.assay.refresh_from_db()
+        a_meta = self.post_data['assay_meta']
+        self.assertEqual(self.assay.file_name, a_meta['file_name'])
+        self.assertEqual(self.assay.measurement_type, ASSAY_MEASURE_TYPE2)
+        self.assertEqual(
+            self.assay.technology_platform, a_meta['technology_platform']
+        )
+        self.assertEqual(self.assay.technology_type, ASSAY_TECH_TYPE2)
+        self.assertEqual(self.assay.comments, self.post_data['comments'])
+        self.assertEqual(
+            self.assay.get_display_name(),
+            self.post_data['comments'][sc.ISA_META_ASSAY_DISPLAY_NAME],
+        )
+        self.assertEqual(len(self.assay.headers), 10)
+
+        tl_event = self._get_tl_event()
+        self.assertEqual(tl_event.extra_data, self.post_data)
+        self.assertEqual(tl_event.get_status().status_type, 'OK')
+
+    def test_post_file_name_dupe(self):
+        """Test POST with duplicate file_name within investigation"""
+        self.make_assay(
+            file_name='a_small2.txt',
+            study=self.study,
+            tech_platform='',
+            tech_type='nucleotide sequencing',
+            measurement_type='environmental gene survey',
+            arcs=[],
+            comments={},
+        )
+        self.post_data['assay_meta']['file_name'] = 'a_small2.txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_DUPE_MSG)
+        self.study.refresh_from_db()
+        self.assertEqual(self.assay.file_name, 'a_small.txt')
+        self.assertEqual(
+            self._get_tl_event().get_status().status_type, 'FAILED'
+        )
+
+    def test_post_file_name_empty(self):
+        """Test POST with empty file_name"""
+        self.post_data['assay_meta']['file_name'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_prefix_invalid(self):
+        """Test POST with invalid file_name prefix"""
+        self.post_data['assay_meta']['file_name'] = 's_small.txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_suffix_invalid(self):
+        """Test POST with invalid file_name suffix"""
+        self.post_data['assay_meta']['file_name'] = 'a_small.pdf'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_suffix_whitespace(self):
+        """Test POST with invalid file_name suffix"""
+        self.post_data['assay_meta']['file_name'] = 'a_small space.txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_file_name_chars_invalid(self):
+        """Test POST with invalid file_name characters"""
+        self.post_data['assay_meta']['file_name'] = 'a_small(not/allowed!).txt'
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], FILE_INVALID_MSG)
+
+    def test_post_measure_type_name_only(self):
+        """Test POST with only name set for measurement type"""
+        self.post_data['assay_meta']['measurement_type']['accession'] = None
+        self.post_data['assay_meta']['measurement_type']['ontology_name'] = None
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+    def test_post_measure_type_no_name(self):
+        """Test POST with no name for measurement type"""
+        self.post_data['assay_meta']['measurement_type']['name'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ASSAY_TYPE_NO_NAME_MSG)
+
+    def test_post_measure_type_no_accession(self):
+        """Test POST with no accession for measurement type"""
+        self.post_data['assay_meta']['measurement_type']['accession'] = None
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ASSAY_TYPE_REF_UNSET_MSG)
+
+    def test_post_measure_type_no_ontology(self):
+        """Test POST with no ontology name for measurement type"""
+        self.post_data['assay_meta']['measurement_type']['ontology_name'] = None
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ASSAY_TYPE_REF_UNSET_MSG)
+
+    def test_post_measure_type_unknown_ontology(self):
+        """Test POST with measurement type ontology name not in refs"""
+        self.post_data['assay_meta']['measurement_type']['ontology_name'] = (
+            'NOT_IN_REFS'
+        )
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ASSAY_TYPE_REF_UNKNOWN_MSG)
+
+    def test_post_tech_type_name_only(self):
+        """Test POST with only name set for technology type"""
+        self.post_data['assay_meta']['technology_type']['accession'] = None
+        self.post_data['assay_meta']['technology_type']['ontology_name'] = None
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+    def test_post_tech_type_no_name(self):
+        """Test POST with no name for technology type"""
+        self.post_data['assay_meta']['technology_type']['name'] = ''
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ASSAY_TYPE_NO_NAME_MSG)
+
+    def test_post_tech_type_no_accession(self):
+        """Test POST with no accession for technology type"""
+        self.post_data['assay_meta']['technology_type']['accession'] = None
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ASSAY_TYPE_REF_UNSET_MSG)
+
+    def test_post_tech_type_no_ontology(self):
+        """Test POST with no ontology name for technology type"""
+        self.post_data['assay_meta']['technology_type']['ontology_name'] = None
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ASSAY_TYPE_REF_UNSET_MSG)
+
+    def test_post_tech_type_unknown_ontology(self):
+        """Test POST with technology type ontology name not in refs"""
+        self.post_data['assay_meta']['technology_type']['ontology_name'] = (
+            'NOT_IN_REFS'
+        )
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.data['detail'], ASSAY_TYPE_REF_UNKNOWN_MSG)
+
+    def test_post_comments_override(self):
+        """Test POST with comments override"""
+        comm_key = 'Another Test Comment'
+        self.assay.comments = {comm_key: 'test value'}
+        self.assay.save()
+
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+
+        self.assay.refresh_from_db()
+        self.assertEqual(self.assay.comments, self.post_data['comments'])
+        self.assertNotIn(comm_key, self.assay.comments)
+
+
+class TestSheetCellEditAjaxView(AltProjectMixin, SamplesheetsViewTestBase):
     """Tests for SheetCellEditAjaxView"""
 
     @classmethod
@@ -880,8 +1765,8 @@ class TestSheetCellEditAjaxView(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         # Set up POST data
         self.post_data = {'updated_cells': []}
         # Set up helpers
@@ -1334,7 +2219,7 @@ class TestSheetCellEditAjaxView(
             },
         ]
         self.assertEqual(obj.characteristics[name], EMPTY_ONTOLOGY_VAL)
-        self.assertEqual(len(self.investigation.ontology_source_refs), 4)
+        self.assertEqual(len(self.inv.ontology_source_refs), 4)
 
         self.post_data['updated_cells'].append(
             {
@@ -1354,14 +2239,14 @@ class TestSheetCellEditAjaxView(
 
         self.assertEqual(response.status_code, 200)
         obj.refresh_from_db()
-        self.investigation.refresh_from_db()
+        self.inv.refresh_from_db()
         self.assertEqual(
             obj.characteristics[name], self._convert_ontology_value(value)
         )
-        self.assertEqual(len(self.investigation.ontology_source_refs), 5)
+        self.assertEqual(len(self.inv.ontology_source_refs), 5)
         ref = next(
             r
-            for r in self.investigation.ontology_source_refs
+            for r in self.inv.ontology_source_refs
             if r['name'] == ontology.name
         )
         expected = {
@@ -1419,7 +2304,7 @@ class TestSheetCellEditAjaxView(
 
     def test_post_other_project_material(self):
         """Test POST with material in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         obj = GenericMaterial.objects.get(study=self.study2, name='0816')
         new_name = '0816aaa'
         self.post_data['updated_cells'].append(
@@ -1450,7 +2335,7 @@ class TestSheetCellEditAjaxView(
 
     def test_post_other_project_process(self):
         """Test POST with process in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         obj = Process.objects.filter(study=self.study2, assay=None).first()
         self.post_data['updated_cells'].append(
             {
@@ -1473,7 +2358,7 @@ class TestSheetCellEditAjaxView(
 
     def test_post_other_project_protocol(self):
         """Test POST with protocol in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         obj = Process.objects.filter(
             study=self.study, unique_name__icontains='sample collection'
         ).first()
@@ -1507,10 +2392,8 @@ class TestSheetCellEditAjaxViewSpecial(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(
-            SHEET_PATH_SMALL2, self.project
-        )
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH_SMALL2, self.project)
+        self.study = self.inv.studies.first()
         self.post_data = {'updated_cells': []}
         self.url = reverse(
             'samplesheets:ajax_edit_cell',
@@ -1596,7 +2479,7 @@ class TestSheetCellEditAjaxViewSpecial(SamplesheetsViewTestBase):
 
 
 class TestSheetRowInsertAjaxView(
-    OtherProjectSetupMixin,
+    AltProjectMixin,
     RowEditMixin,
     SheetConfigMixin,
     SamplesheetsViewTestBase,
@@ -1617,16 +2500,16 @@ class TestSheetRowInsertAjaxView(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         # Set up UUIDs and default config
-        self.update_uuids(self.investigation, CONFIG_DATA_DEFAULT)
+        self.update_uuids(self.inv, CONFIG_DATA_DEFAULT)
         app_settings.set(
             APP_NAME,
             'sheet_config',
-            self.build_sheet_config(self.investigation),
+            self.build_sheet_config(self.inv),
             project=self.project,
         )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up helpers
         self.cache_backend = plugin_api.get_backend_api('sodar_cache')
@@ -1740,10 +2623,10 @@ class TestSheetRowInsertAjaxView(
         self.assertEqual(len(self.assay.arcs), arc_count + 7)
 
         node_names = []
-        for uuid in response.data['node_uuids']:
-            obj = GenericMaterial.objects.filter(sodar_uuid=uuid).first()
+        for u in response.data['node_uuids']:
+            obj = GenericMaterial.objects.filter(sodar_uuid=u).first()
             if not obj:
-                obj = Process.objects.filter(sodar_uuid=uuid).first()
+                obj = Process.objects.filter(sodar_uuid=u).first()
             self.assertIsNotNone(obj)
             node_names.append(obj.unique_name)
         for i in range(len(node_names) - 1):
@@ -1836,7 +2719,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_study(self):
         """Test POST with study in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(STUDY_INSERT_PATH) as fp:
             row = json.load(fp)
         row['study'] = str(self.study2.sodar_uuid)
@@ -1849,7 +2732,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_assay(self):
         """Test POST with assay in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_INSERT_PATH) as fp:
             row = json.load(fp)
         row['assay'] = str(self.assay2.sodar_uuid)
@@ -1862,7 +2745,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_material(self):
         """Test POST with material in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_INSERT_POOL_MATERIAL_PATH) as fp:
             row = json.load(fp)
         obj = GenericMaterial.objects.filter(
@@ -1879,7 +2762,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_process(self):
         """Test POST with process in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         self._insert_study_row()
         with open(ASSAY_INSERT_PATH) as fp:
             row = json.load(fp)
@@ -1895,7 +2778,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_protocol(self):
         """Test POST with protocol in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(STUDY_INSERT_PATH) as fp:
             row = json.load(fp)
         obj = Protocol.objects.filter(study=self.study2).first()
@@ -1910,7 +2793,7 @@ class TestSheetRowInsertAjaxView(
 
 
 class TestSheetRowDeleteAjaxView(
-    OtherProjectSetupMixin,
+    AltProjectMixin,
     RowEditMixin,
     SheetConfigMixin,
     SamplesheetsViewTestBase,
@@ -1920,18 +2803,16 @@ class TestSheetRowDeleteAjaxView(
     def setUp(self):
         super().setUp()
         # Import investigation where extra rows have been inserted
-        self.investigation = self.import_isa_from_file(
-            SHEET_PATH_INSERTED, self.project
-        )
+        self.inv = self.import_isa_from_file(SHEET_PATH_INSERTED, self.project)
         # Set up UUIDs and default config
-        self.update_uuids(self.investigation, CONFIG_DATA_DEFAULT)
+        self.update_uuids(self.inv, CONFIG_DATA_DEFAULT)
         app_settings.set(
             APP_NAME,
             'sheet_config',
-            self.build_sheet_config(self.investigation),
+            self.build_sheet_config(self.inv),
             project=self.project,
         )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
         # Update UUIDs in study
@@ -2041,7 +2922,7 @@ class TestSheetRowDeleteAjaxView(
 
     def test_post_other_project_study(self):
         """Test POST with study in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_DELETE_PATH) as fp:
             row = json.load(fp)
         row['study'] = str(self.study2.sodar_uuid)
@@ -2054,7 +2935,7 @@ class TestSheetRowDeleteAjaxView(
 
     def test_post_other_project_assay(self):
         """Test POST with assay in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_DELETE_PATH) as fp:
             row = json.load(fp)
         row['assay'] = str(self.assay2.sodar_uuid)
@@ -2067,7 +2948,7 @@ class TestSheetRowDeleteAjaxView(
 
     def test_post_other_project_material(self):
         """Test POST with material in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_DELETE_PATH) as fp:
             row = json.load(fp)
         obj = GenericMaterial.objects.filter(study=self.study2).first()
@@ -2081,7 +2962,7 @@ class TestSheetRowDeleteAjaxView(
 
     def test_post_other_project_process(self):
         """Test POST with process in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_DELETE_PATH) as fp:
             row = json.load(fp)
         obj = Process.objects.filter(study=self.study2).first()
@@ -2099,8 +2980,8 @@ class TestSheetVersionSaveAjaxView(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
 
     def test_post(self):
         """Test POST"""
@@ -2116,21 +2997,39 @@ class TestSheetVersionSaveAjaxView(SamplesheetsViewTestBase):
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(ISATab.objects.count(), 2)
-        new_version = ISATab.objects.order_by('-pk').first()
-        self.assertEqual(new_version.description, VERSION_DESC)
+        isa_ver = ISATab.objects.order_by('-pk').first()
+        self.assertEqual(isa_ver.description, VERSION_DESC)
+        # Assert export-only SODAR metadata is saved
+        inv_data = isa_ver.data['investigation']['tsv']
+        self.assertIn(f'Comment[{sc.ISA_META_PROJECT_UUID}]', inv_data)
+        self.assertIn(f'Comment[{sc.ISA_META_STUDY_UUID}]', inv_data)
+        self.assertIn(f'Comment[{sc.ISA_META_ASSAY_UUID}]', inv_data)
 
 
 class TestSheetEditFinishAjaxView(SamplesheetsViewTestBase):
     """Tests for SheetEditFinishAjaxView"""
 
+    def _assert_cache_obj_count(self, count: int):
+        """Assert count of cache objects for the project"""
+        self.assertEqual(
+            self.cache_model.objects.filter(project=self.project).count(), count
+        )
+
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.url = reverse(
             'samplesheets:ajax_edit_finish',
             kwargs={'project': self.project.sodar_uuid},
         )
+        self.post_data = {
+            'data_updated': True,
+            'update_cache': False,
+            'version_saved': False,
+        }
+        self.cache_backend = plugin_api.get_backend_api('sodar_cache')
+        self.cache_model = self.cache_backend.get_model()
 
     def test_post(self):
         """Test POST with updates=True"""
@@ -2138,39 +3037,82 @@ class TestSheetEditFinishAjaxView(SamplesheetsViewTestBase):
         with self.login(self.user):
             response = self.client.post(
                 self.url,
-                json.dumps({'updated': True, 'version_saved': False}),
+                json.dumps(self.post_data),
                 **POST_KW,
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(ISATab.objects.count(), 2)
+        # Assert export-only SODAR metadata is saved
+        isa_ver = ISATab.objects.order_by('-pk').first()
+        inv_data = isa_ver.data['investigation']['tsv']
+        self.assertIn(f'Comment[{sc.ISA_META_PROJECT_UUID}]', inv_data)
+        self.assertIn(f'Comment[{sc.ISA_META_STUDY_UUID}]', inv_data)
+        self.assertIn(f'Comment[{sc.ISA_META_ASSAY_UUID}]', inv_data)
 
     def test_post_version_saved(self):
         """Test POST with version_saved=True"""
+        self.post_data['version_saved'] = True
         self.assertEqual(ISATab.objects.count(), 1)
         with self.login(self.user):
             response = self.client.post(
-                self.url,
-                json.dumps({'updated': True, 'version_saved': True}),
-                **POST_KW,
+                self.url, json.dumps(self.post_data), **POST_KW
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(ISATab.objects.count(), 1)  # No new version
 
-    def test_post_no_updates(self):
-        """Test POST with updates=False"""
+    def test_post_data_updated_false(self):
+        """Test POST with data_updated=False"""
+        self.post_data['data_updated'] = False
         self.assertEqual(ISATab.objects.count(), 1)
         with self.login(self.user):
             response = self.client.post(
-                self.url,
-                json.dumps({'updated': False, 'version_saved': True}),
-                **POST_KW,
+                self.url, json.dumps(self.post_data), **POST_KW
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(ISATab.objects.count(), 1)
 
+    @override_settings(SHEETS_ENABLE_CACHE=True)
+    def test_post_update_cache(self):
+        """Test POST with update_cache=True"""
+        self._assert_cache_obj_count(0)
+        self.post_data['update_cache'] = True
+        self.assertEqual(ISATab.objects.count(), 1)
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(ISATab.objects.count(), 2)
+        self._assert_cache_obj_count(1)  # Cache object should be created
+
+    @override_settings(SHEETS_ENABLE_CACHE=True)
+    def test_post_update_cache_false(self):
+        """Test POST with update_cache=False"""
+        self.assertEqual(self.post_data['update_cache'], False)
+        self.assertEqual(ISATab.objects.count(), 1)
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(ISATab.objects.count(), 2)
+        self._assert_cache_obj_count(0)  # No cache object
+
+    def test_post_update_cache_disabled(self):
+        """Test POST with update_cache=True and server cache updates disabled"""
+        self.post_data['update_cache'] = True
+        self.assertEqual(ISATab.objects.count(), 1)
+        with self.login(self.user):
+            response = self.client.post(
+                self.url, json.dumps(self.post_data), **POST_KW
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(ISATab.objects.count(), 2)
+        self._assert_cache_obj_count(0)  # No cache object
+
 
 class TestSheetEditConfigUpdateAjaxView(
-    OtherProjectSetupMixin, SheetConfigMixin, SamplesheetsViewTestBase
+    AltProjectMixin, SheetConfigMixin, SamplesheetsViewTestBase
 ):
     """Tests for SheetEditConfigUpdateAjaxView"""
 
@@ -2183,17 +3125,17 @@ class TestSheetEditConfigUpdateAjaxView(
         self.user_cat = self.make_user('user_cat')
         self.make_assignment(self.category, self.user_cat, self.role_owner)
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
 
         # Set up UUIDs and default config
-        self.update_uuids(self.investigation, CONFIG_DATA_DEFAULT)
+        self.update_uuids(self.inv, CONFIG_DATA_DEFAULT)
         app_settings.set(
             APP_NAME,
             'sheet_config',
-            self.build_sheet_config(self.investigation),
+            self.build_sheet_config(self.inv),
             project=self.project,
         )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
         self.post_data = {
@@ -2308,7 +3250,7 @@ class TestSheetEditConfigUpdateAjaxView(
 
     def test_post_other_project_study(self):
         """Test POST with study in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         self.post_data['fields'][0]['study'] = str(self.study2.sodar_uuid)
         with self.login(self.user):
             response = self.client.post(
@@ -2324,16 +3266,14 @@ class TestStudyDisplayConfigUpdateAjaxView(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
-        self.s_uuid = str(self.investigation.studies.first().sodar_uuid)
-        self.a_uuid = str(
-            self.investigation.studies.first().assays.first().sodar_uuid
-        )
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.s_uuid = str(self.inv.studies.first().sodar_uuid)
+        self.a_uuid = str(self.inv.studies.first().assays.first().sodar_uuid)
 
         # Build sheet config and default display config
-        inv_tables = table_builder.build_inv_tables(self.investigation)
-        self.sheet_config = self.build_sheet_config(self.investigation)
+        inv_tables = table_builder.build_inv_tables(self.inv)
+        self.sheet_config = self.build_sheet_config(self.inv)
         self.display_config = conf_api.build_display_config(
             inv_tables, self.sheet_config
         )
@@ -2446,8 +3386,8 @@ class TestPluginSearchResultsAjaxView(SamplesheetsViewTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.source = self.study.materials.filter(item_type='SOURCE').first()
         self.sample = (
             self.study.materials.filter(item_type='SAMPLE')

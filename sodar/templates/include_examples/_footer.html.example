@@ -4,7 +4,7 @@
 {% get_django_setting 'PROJECTROLES_SUPPORT_CONTACT' as support_contact %}
 
 
-Developed by BIH CUBI.
+Developed by AG Beule at BIH.
 {% if support_contact %}
   For support please contact
   {% with support_contact|split:':' as sc_split %}

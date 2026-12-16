@@ -22,11 +22,11 @@ django.setup()
 # -- Project information -----------------------------------------------------
 
 project = 'SODAR'
-copyright = '2018-2026, BIH Core Unit Bioinformatics'
-author = 'BIH Core Unit Bioinformatics'
+copyright = '2017-2026, Berlin Institute of Health at Charité, AG Beule'
+author = 'Berlin Institute of Health at Charité, AG Beule'
 
 # The full version, including alpha/beta/rc tags
-release = '1.3.3'
+release = '1.4.0'
 
 
 # -- General configuration ---------------------------------------------------

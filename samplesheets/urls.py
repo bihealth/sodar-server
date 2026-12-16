@@ -257,14 +257,19 @@ urls_api = [
         name='api_file_exists',
     ),
     path(
-        route='api/remote/get/<uuid:project>/<str:secret>',
-        view=views_api.RemoteSheetGetAPIView.as_view(),
-        name='api_remote_get',
-    ),
-    path(
         route='api/file/list/<uuid:project>',
         view=views_api.ProjectIrodsFileListAPIView.as_view(),
         name='api_file_list',
+    ),
+    path(
+        route='api/cache/update/<uuid:project>',
+        view=views_api.SheetCacheUpdateAPIView.as_view(),
+        name='api_cache_update',
+    ),
+    path(
+        route='api/remote/get/<uuid:project>/<str:secret>',
+        view=views_api.RemoteSheetGetAPIView.as_view(),
+        name='api_remote_get',
     ),
 ]
 
@@ -289,6 +294,21 @@ urls_ajax = [
         route='ajax/warnings/<uuid:project>',
         view=views_ajax.SheetWarningsAjaxView.as_view(),
         name='ajax_warnings',
+    ),
+    path(
+        route='ajax/investigation/update/<uuid:investigation>',
+        view=views_ajax.InvestigationUpdateAjaxView.as_view(),
+        name='ajax_inv_update',
+    ),
+    path(
+        route='ajax/study/update/<uuid:study>',
+        view=views_ajax.StudyUpdateAjaxView.as_view(),
+        name='ajax_study_update',
+    ),
+    path(
+        route='ajax/assay/update/<uuid:assay>',
+        view=views_ajax.AssayUpdateAjaxView.as_view(),
+        name='ajax_assay_update',
     ),
     path(
         route='ajax/edit/cell/<uuid:project>',

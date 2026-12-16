@@ -79,3 +79,13 @@ WebDAV
 Project iRODS data can be accessed for through WebDAV by mounting it as a
 network drive or browsing it in read-only mode on a web browser. Links in SODAR
 UI provide shortcuts to specific collections and files on the WebDAV.
+
+
+ManGO
+=====
+
+Similarly to WebDAV, the ManGO portal offers a way to navigate iRODS files
+through a folder-style web interface. Through ManGO, you can also download files
+from iRODS as well as upload files to iRODS landing zones. The ManGO integration
+can be optionally enabled by SODAR administrators. See :ref:`ext_tool_mango` for
+instructions about accessing and using it.

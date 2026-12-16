@@ -29,11 +29,11 @@ Table of Contents
 ^^^^^^^^^^^^^^^^^
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Contents:
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Introduction
     :name: sodar_intro
 
@@ -41,7 +41,7 @@ Table of Contents
     glossary
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: User Interface
     :name: user_interface
 
@@ -51,6 +51,7 @@ Table of Contents
     ui_irods_info
     ui_api_tokens
     ui_user_profile
+    ui_user_list
     ui_search
     ui_project_overview
     ui_project_members
@@ -59,7 +60,7 @@ Table of Contents
     ui_alerts
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Sample Sheets
     :name: sample_sheets
 
@@ -68,6 +69,7 @@ Table of Contents
     app_samplesheets_create
     app_samplesheets_export
     app_samplesheets_edit
+    app_samplesheets_cache
     app_samplesheets_version
     app_samplesheets_irods_ticket
     app_samplesheets_irods_delete
@@ -75,7 +77,7 @@ Table of Contents
     app_samplesheets_sync
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Landing Zones
     :name: landing_zones
 
@@ -83,6 +85,15 @@ Table of Contents
     app_landingzones_create
     app_landingzones_browse
     app_landingzones_transfer
+
+.. toctree::
+    :maxdepth: 3
+    :caption: Shared Data
+    :name: shared_data
+
+    app_shareddata
+    app_shareddata_browse
+    app_shareddata_manage
 
 .. toctree::
     :maxdepth: 1
@@ -98,6 +109,7 @@ Table of Contents
     :name: external_tools
     :titlesonly:
 
+    ext_tool_mango
     ext_tool_igv_setup
     ext_tool_igv_opening
     ext_tool_cyberduck
@@ -154,12 +166,15 @@ Table of Contents
     dev_install
     Development Guidelines <dev_guide>
     dev_apps
+    Samplesheets Vue App <dev_vue_app>
     dev_resource
 
 .. toctree::
     :maxdepth: 1
     :caption: SODAR History
     :name: sodar_history
+    :hidden:
+    :titlesonly:
 
     Release Notes <sodar_release_notes>
     Changelog <sodar_changelog>

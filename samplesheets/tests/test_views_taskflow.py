@@ -52,6 +52,8 @@ from samplesheets.models import (
     IRODS_REQUEST_STATUS_ACCEPTED,
     IRODS_REQUEST_STATUS_REJECTED,
 )
+from samplesheets.plugins import IRODS_STATS_CACHE_NAME
+from samplesheets.tasks_celery import CACHE_UPDATE_EVENT
 from samplesheets.tests.test_io import SampleSheetIOMixin, SHEET_DIR
 from samplesheets.tests.test_models import (
     IrodsAccessTicketMixin,
@@ -99,6 +101,7 @@ IRODS_REQUEST_DESC_UPDATE = 'Updated'
 SHEET_SYNC_URL = 'https://sodar.instance/samplesheets/sync/' + DUMMY_UUID
 SHEET_SYNC_URL_INVALID = 'https://some.sodar/not-valid-url'
 SHEET_SYNC_TOKEN = 'dohdai4EZie0xooF'
+FIELD_REQUIRED_MSG = 'This field is required.'
 
 
 # Base Classes and Mixins ------------------------------------------------------
@@ -277,11 +280,11 @@ class IrodsDataRequestViewTestBase(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up iRODS data
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.obj_path = iRODSPath(self.assay_path, IRODS_FILE_NAME)
         self.obj_path2 = iRODSPath(self.assay_path, IRODS_FILE_NAME2)
@@ -332,8 +335,8 @@ class TestIrodsCollsCreateView(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up test helpers
         self.url = reverse(
@@ -347,13 +350,13 @@ class TestIrodsCollsCreateView(
 
     def test_post(self):
         """Test IrodsCollsCreateView POST"""
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         with self.login(self.user):
             response = self.client.post(self.url)
             self.assertRedirects(response, self.url_redirect)
         # Assert sample sheet collection structure state after creation
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, True)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, True)
         # Assert iRODS collection status
         self.assert_irods_coll(self.irods_backend.get_sample_path(self.project))
         self.assert_irods_coll(self.study)
@@ -370,7 +373,7 @@ class TestIrodsCollsCreateView(
     def test_post_anon(self):
         """Test POST with anonymous access enabled"""
         self.set_public_access(self.role_guest)
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         self.assertEqual(
             app_settings.get(
                 APP_NAME, 'public_access_ticket', project=self.project
@@ -380,8 +383,8 @@ class TestIrodsCollsCreateView(
         with self.login(self.user):
             response = self.client.post(self.url)
             self.assertRedirects(response, self.url_redirect)
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, True)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, True)
         self.assert_irods_coll(self.irods_backend.get_sample_path(self.project))
         self.assert_irods_coll(self.study)
         self.assert_irods_coll(self.assay)
@@ -404,7 +407,7 @@ class TestSheetDeleteView(
 
     def _setup_files(self):
         """Setup file(s) in iRODS"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assert_irods_coll(self.irods_backend.get_sample_path(self.project))
         self.assert_irods_coll(self.study)
         self.assert_irods_coll(self.assay)
@@ -422,8 +425,8 @@ class TestSheetDeleteView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.timeline = plugin_api.get_backend_api('timeline_backend')
         self.url = reverse(
@@ -473,7 +476,7 @@ class TestSheetDeleteView(
 
     def test_post(self):
         """Test POST with no iRODS collections or files"""
-        self.assertIsNotNone(self.investigation)
+        self.assertIsNotNone(self.inv)
         self.assert_tl_event_count(self.tl_name, 0)
         with self.login(self.user):
             response = self.client.post(self.url, self.post_data)
@@ -498,7 +501,7 @@ class TestSheetDeleteView(
 
     def test_post_colls(self):
         """Test POST with collections created"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assert_irods_coll(
             self.irods_backend.get_sample_path(self.project), expected=True
         )
@@ -619,10 +622,10 @@ class TestIrodsAccessTicketListView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create collection under assay
         assay_path = self.irods_backend.get_path(self.assay)
         self.coll = self.irods.collections.create(iRODSPath(assay_path, 'coll'))
@@ -673,10 +676,10 @@ class TestIrodsAccessTicketCreateView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.coll = self.irods.collections.create(
             iRODSPath(self.assay_path, 'coll')
@@ -1026,10 +1029,10 @@ class TestIrodsAccessTicketUpdateView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.coll = self.irods.collections.create(
             iRODSPath(self.assay_path, 'coll')
@@ -1233,10 +1236,10 @@ class TestIrodsAccessTicketDeleteView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.coll = self.irods.collections.create(
             iRODSPath(self.assay_path, 'coll')
@@ -1851,8 +1854,7 @@ class TestIrodsDataRequestAcceptView(
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response.context['form'].errors['confirm'][0],
-            'This field is required.',
+            response.context['form'].errors['confirm'][0], FIELD_REQUIRED_MSG
         )
         self.assert_tl_event_count(EVENT_ACCEPT, 0)
         self.assert_app_alert_count(EVENT_CREATE, 1, user=self.user)
@@ -2205,6 +2207,11 @@ class TestIrodsDataRequestAcceptBatchView(
 
     def setUp(self):
         super().setUp()
+        self.cache_backend = plugin_api.get_backend_api('sodar_cache')
+        self.cache_model = self.cache_backend.get_model()
+        self.cache_name = IRODS_STATS_CACHE_NAME.format(
+            uuid=self.project.sodar_uuid
+        )
         self.url_create = reverse(
             'samplesheets:irods_request_create',
             kwargs={'project': self.project.sodar_uuid},
@@ -2291,10 +2298,7 @@ class TestIrodsDataRequestAcceptBatchView(
 
         with self.login(self.user_contributor):
             self.client.post(self.url_create, self.post_data)
-            self.client.post(
-                self.url_create,
-                self.post_data2,
-            )
+            self.client.post(self.url_create, self.post_data2)
 
         self.assertEqual(IrodsDataRequest.objects.count(), 2)
         self.assert_app_alert_count(EVENT_CREATE, 1, user=self.user)
@@ -2338,16 +2342,56 @@ class TestIrodsDataRequestAcceptBatchView(
         self.assert_irods_obj(self.obj_path, False)
         self.assert_irods_obj(self.obj_path2, False)
 
+    @override_settings(SHEETS_ENABLE_CACHE=True)
+    def test_post_cache(self):
+        """Test POST with SODAR cache enabled"""
+        self.assert_irods_obj(self.obj_path)
+        self.assert_irods_obj(self.obj_path2)
+        self.assertIsNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )
+        self.assertEqual(
+            TimelineEvent.objects.filter(event_name=CACHE_UPDATE_EVENT).count(),
+            0,
+        )
+
+        with self.login(self.user_contributor):
+            self.client.post(self.url_create, self.post_data)
+            self.client.post(self.url_create, self.post_data2)
+        self.assertEqual(IrodsDataRequest.objects.count(), 2)
+
+        with self.login(self.user):
+            response = self.client.post(
+                self.url_accept,
+                {'irods_requests': self._get_request_uuids(), 'confirm': True},
+            )
+            self.assertRedirects(response, self.url_list)
+        obj = IrodsDataRequest.objects.first()
+        obj.refresh_from_db()
+        self.assertEqual(obj.status, IRODS_REQUEST_STATUS_ACCEPTED)
+        obj2 = IrodsDataRequest.objects.last()
+        obj2.refresh_from_db()
+        self.assertEqual(obj2.status, IRODS_REQUEST_STATUS_ACCEPTED)
+        self.assert_irods_obj(self.obj_path, False)
+        self.assert_irods_obj(self.obj_path2, False)
+
+        cache_obj = self.cache_model.objects.filter(
+            name=self.cache_name
+        ).first()
+        self.assertIsNotNone(cache_obj)  # Cache item should be created
+        # Only one cache event should be created
+        self.assertEqual(
+            TimelineEvent.objects.filter(event_name=CACHE_UPDATE_EVENT).count(),
+            1,
+        )
+
     def test_post_no_request(self):
         """Test POST with non-existing delete request"""
         self.assertEqual(IrodsDataRequest.objects.count(), 0)
         with self.login(self.user_owner_cat):
             response = self.client.post(
                 self.url_accept,
-                {
-                    'irods_requests': DUMMY_UUID + ',',
-                    'confirm': True,
-                },
+                {'irods_requests': DUMMY_UUID, 'confirm': True},
             )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(
@@ -2374,15 +2418,11 @@ class TestIrodsDataRequestAcceptBatchView(
         with self.login(self.user):
             response = self.client.post(
                 self.url_accept,
-                {
-                    'irods_requests': self._get_request_uuids() + ',',
-                    'confirm': False,
-                },
+                {'irods_requests': self._get_request_uuids(), 'confirm': False},
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response.context['form'].errors['confirm'][0],
-            'This field is required.',
+            response.context['form'].errors['confirm'][0], FIELD_REQUIRED_MSG
         )
         self.assert_app_alert_count(EVENT_CREATE, 1, user=self.user)
         self.assert_app_alert_count(EVENT_CREATE, 1, user=self.user_delegate)
@@ -2394,6 +2434,7 @@ class TestIrodsDataRequestAcceptBatchView(
     @override_settings(REDIS_URL=INVALID_REDIS_URL)
     def test_post_lock_failure(self):
         """Test POST with project lock failure"""
+        # TODO: This is performing very slowly, fix? (see #2588)
         self.assert_irods_obj(self.obj_path)
         self.assert_irods_obj(self.obj_path2)
 
@@ -2411,10 +2452,7 @@ class TestIrodsDataRequestAcceptBatchView(
         with self.login(self.user):
             response = self.client.post(
                 self.url_accept,
-                {
-                    'irods_requests': self._get_request_uuids() + ',',
-                    'confirm': True,
-                },
+                {'irods_requests': self._get_request_uuids(), 'confirm': True},
             )
             self.assertRedirects(response, self.url_list)
         obj = IrodsDataRequest.objects.first()
@@ -2822,8 +2860,8 @@ class TestSampleDataPublicAccess(
         )
 
         # Import investigation and create collections
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.make_irods_colls(self.investigation)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.make_irods_colls(self.inv)
         self.project_path = self.irods_backend.get_path(self.project)
         self.sample_path = self.irods_backend.get_sample_path(self.project)
 

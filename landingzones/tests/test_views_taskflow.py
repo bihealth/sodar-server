@@ -181,11 +181,11 @@ class TestProjectZoneView(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.url = reverse(
             'landingzones:list', kwargs={'project': self.project.sodar_uuid}
         )
@@ -218,11 +218,11 @@ class TestZoneCreateView(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.project_path = self.irods_backend.get_path(self.project)
         self.zone_root_path = self.irods_backend.get_zone_path(self.project)
         self.owner_group = self.irods_backend.get_group_name(self.project, True)
@@ -304,11 +304,19 @@ class TestZoneCreateView(
 
         self.assert_zone_count(1)
         zone = LandingZone.objects.first()
+        exp_path = iRODSPath(
+            self.zone_root_path,
+            self.user.username,
+            self.irods_backend.get_sub_path(zone.assay, landing_zone=True),
+            zone.title,
+        )
+        self.assertEqual(zone.irods_path, exp_path)
         self.assert_zone_status(zone, lc.ZONE_STATUS_ACTIVE)
         self.assert_irods_coll(zone)
         self.assertEqual(zone.coll_creation, lc.ZONE_COLLS_NONE)
         for c in ZONE_BASE_COLLS:
             self.assert_irods_coll(zone, c, False)
+
         tl_event = TimelineEvent.objects.filter(
             event_name='zone_create'
         ).first()
@@ -320,6 +328,7 @@ class TestZoneCreateView(
             'user_message': '',
             'configuration': None,
             'config_data': {},
+            'irods_path': zone.irods_path,
             'sodar_uuid': str(zone.sodar_uuid),
         }
         self.assertEqual(tl_event.extra_data, expected_extra)
@@ -577,11 +586,11 @@ class TestZoneMoveView(
             owner=self.user_owner,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -1085,9 +1094,7 @@ class TestZoneMoveView(
         with self.login(self.user):
             self.client.post(self.url_validate)
         self.assert_zone_status(self.zone, lc.ZONE_STATUS_FAILED)
-        self.assertTrue(
-            'BatchValidateZoneChecksumsTask' in self.zone.status_info
-        )
+        self.assertTrue('BatchValidateChecksumsTask' in self.zone.status_info)
         self.assertEqual(len(self.zone_coll.data_objects), 2)
         self.assertEqual(len(self.assay_coll.data_objects), 0)
         self.assertEqual(len(mail.outbox), mail_count)
@@ -1110,9 +1117,7 @@ class TestZoneMoveView(
         with self.login(self.user):
             self.client.post(self.url_validate)
         self.assert_zone_status(self.zone, lc.ZONE_STATUS_FAILED)
-        self.assertTrue(
-            'BatchValidateZoneChecksumsTask' in self.zone.status_info
-        )
+        self.assertTrue('BatchValidateChecksumsTask' in self.zone.status_info)
         self.assertTrue(f'File: {NO_FILE_CHECKSUM_LABEL};')
         self.assertEqual(len(self.zone_coll.data_objects), 2)
         self.assertEqual(len(self.assay_coll.data_objects), 0)
@@ -1263,10 +1268,10 @@ class TestZoneDeleteView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
             project=self.project,
@@ -1383,10 +1388,10 @@ class TestZoneResetView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
             project=self.project,

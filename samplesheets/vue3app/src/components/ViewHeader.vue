@@ -9,6 +9,7 @@ import {
   useToast,
 } from 'bootstrap-vue-next'
 
+import InvestigationEditModal from '@/components/modals/InvestigationEditModal.vue'
 import VersionSaveModal from '@/components/modals/VersionSaveModal.vue'
 import WinExportModal from '@/components/modals/WinExportModal.vue'
 import { useAppStore } from '@/stores/appStore.ts'
@@ -16,6 +17,7 @@ import { useEditStore } from '@/stores/editStore.ts'
 import { useTableStore } from '@/stores/tableStore.ts'
 
 import { getAjaxRequestInit } from '@/utils/appUtils.ts'
+import { type EditFinishRequestBody } from '@/types.ts'
 import {
   AJAX_RES_OK,
   EDIT_BADGE_DEFAULT_LABEL,
@@ -24,13 +26,18 @@ import {
   EDIT_MODE_EXIT_MSG,
   EDIT_MODE_SAVE_MSG,
   EDIT_MODE_UNSAVED_MSG,
+  EDIT_CACHE_TITLE_MSG,
   EDIT_MSG_FINISH,
+  EDIT_MSG_FINISH_CACHE,
   EDIT_MSG_SAVE_ERR_PREFIX,
   EDIT_MSG_SAVE_FAIL_PREFIX,
   REQ_POST,
   STUDY_NAV_DROPDOWN_LEN,
   STUDY_NAV_TAB_LEN,
+  TOAST_INTERVAL_DANGER,
+  TOAST_INTERVAL_DEFAULT,
   URL_EDIT_FINISH_PREFIX,
+  URL_ISA_EXPORT_PREFIX,
   VIEW_OVERVIEW,
   VIEW_STUDY,
 } from '@/constants.ts'
@@ -50,6 +57,7 @@ const { create } = useToast()
 
 // Refs ------------------------------------------------------------------------
 
+const invEditCompRef = ref<typeof InvestigationEditModal | null>(null)
 const versionSaveCompRef = ref<typeof VersionSaveModal | null>(null)
 const winExportCompRef = ref<typeof WinExportModal | null>(null)
 
@@ -113,6 +121,16 @@ function isStudyActive (studyUuid: string): boolean {
     appStore.viewActive === VIEW_STUDY
 }
 
+function onIsaExportClick (meta: boolean) {
+  if (appStore.windowsOs) {
+    winExportCompRef.value!.show()
+  } else {
+    let url = URL_ISA_EXPORT_PREFIX + appStore.projectUuid
+    if (meta) url += '?meta=1'
+    window.location.href = url
+  }
+}
+
 function toggleEditMode () {
   appStore.editMode = !appStore.editMode
   if (appStore.editMode) { // Edit mode
@@ -125,26 +143,37 @@ function toggleEditMode () {
     }
   } else { // Browsing mode
     // Call finish update on server
+    const reqBody: EditFinishRequestBody = {
+      data_updated: editStore.editDataUpdated,
+      update_cache: editStore.updateCache,
+      version_saved: editStore.versionSaved,
+    }
+    let finishMsg: string = EDIT_MSG_FINISH
+    if (editStore.updateCache) finishMsg += EDIT_MSG_FINISH_CACHE
     fetch(
         URL_EDIT_FINISH_PREFIX + appStore.projectUuid,
-        getAjaxRequestInit(REQ_POST, {
-          updated: editStore.editDataUpdated,
-          version_saved: editStore.versionSaved,
-        })
+        getAjaxRequestInit(REQ_POST, reqBody)
     ).then(data => data.json())
       .then(data => {
         if (data.detail === AJAX_RES_OK) {
-          create(
-            { body: EDIT_MSG_FINISH, variant: 'success', modelValue: 1000 })
+          create({
+            body: finishMsg,
+            variant: 'success',
+            modelValue: TOAST_INTERVAL_DEFAULT
+          })
         } else {
           const msg = EDIT_MSG_SAVE_FAIL_PREFIX + data.detail
           console.error(msg)
-          create({ body: msg, variant: 'danger', modelValue: 2000 })
+          create({
+            body: msg, variant: 'danger', modelValue: TOAST_INTERVAL_DANGER
+          })
         }
       }).catch(function (e) {
         const msg = EDIT_MSG_SAVE_ERR_PREFIX + e
         console.error(msg)
-        create({ body: msg, variant: 'danger', modelValue: 2000 })
+        create({
+          body: msg, variant: 'danger', modelValue: TOAST_INTERVAL_DANGER
+        })
     })
 
     // Update stores
@@ -172,16 +201,12 @@ function truncate (s: string, maxLen: number): string {
          id="sodar-ss-subtitle-col-title">
       <h3 class="text-nowrap">
         <i class="iconify" data-icon="mdi:flask" /> Sample Sheets
-        <i class="iconify text-info ml-1 mb-1"
-           data-icon="mdi:alert-octagram"
-           data-height="20"
-           title="Sample Sheets Vue3 app enabled"></i>
       </h3>
     </div>
     <!-- Study navigation -->
     <div class="col"
          id="sodar-ss-subtitle-col-study-nav">
-      <BNav pills v-if="appStore.sheetsAvailable"
+      <BNav pills v-if="appStore.sheetsAvailable && !appStore.editMode"
             class="sodar-ss-nav me-0"
             id="sodar-ss-nav-tabs">
         <!-- NOTE: bootstrap-vue-next BNavItem fails if using @click -->
@@ -193,7 +218,7 @@ function truncate (s: string, maxLen: number): string {
             :id="'sodar-ss-nav-tab-study-' + studyUuid"
             @click="handleStudyNavigation(studyUuid as string, null)"
             :active="isStudyActive(studyUuid as string)"
-            :disabled="appStore.gridsBusy || appStore.editMode">
+            :disabled="appStore.gridsBusy">
           <i class="iconify" data-icon="mdi:folder-table"></i>
           {{ truncate(studyInfo.display_name, STUDY_NAV_TAB_LEN) }}
         </BButton>
@@ -203,40 +228,21 @@ function truncate (s: string, maxLen: number): string {
             id="sodar-ss-nav-tab-overview"
             @click="handleOverviewNavigation()"
             :active="appStore.viewActive === VIEW_OVERVIEW"
-            :disabled="appStore.gridsBusy || appStore.editMode">
+            :disabled="appStore.gridsBusy">
           <i class="iconify" data-icon="mdi:sitemap"></i> Overview
         </BButton>
       </BNav>
     </div>
     <div class="col d-flex justify-content-end"
          id="sodar-ss-subtitle-right">
-      <!-- Edit mode badge -->
-      <div class="mr-1"
-           id="sodar-ss-subtitle-badge-container">
-      <span v-if="appStore.editMode"
-            class="badge badge-pill badge-info mr-2"
-            id="sodar-ss-badge-edit">
-        <a id="sodar-ss-link-edit-help"
-           title="Editor status">
-          <i class="iconify mr-1" data-icon="mdi:lead-pencil"></i>
-          <span v-if="editStore.unsavedData || editStore.unsavedRow">
-            {{ EDIT_BADGE_UNSAVED_LABEL }}
-          </span>
-          <span v-else-if="editStore.editDataUpdated">
-            {{ EDIT_BADGE_SAVED_LABEL }}
-          </span>
-          <span v-else>{{ EDIT_BADGE_DEFAULT_LABEL }}</span>
-        </a>
-      </span>
-        </div>
       <!-- Nav dropdown -->
       <BDropdown
-          v-if="appStore.sheetsAvailable"
+          v-if="appStore.sheetsAvailable && !appStore.editMode"
           class="mr-1"
           id="sodar-ss-nav-dropdown"
           placement="bottom-end"
           variant="success"
-          :disabled="appStore.gridsBusy || appStore.editMode">
+          :disabled="appStore.gridsBusy">
         <template #button-content>
           <i class="iconify" data-icon="mdi:menu"></i>
         </template>
@@ -268,17 +274,32 @@ function truncate (s: string, maxLen: number): string {
           <i class="iconify" data-icon="mdi:sitemap"></i> Overview
         </BDropdownItem>
       </BDropdown>
-      <!-- Save version button -->
-      <BButton
-          v-if="appStore.editMode"
-          id="sodar-ss-btn-version-save"
-          variant="primary"
-          class="mr-1"
-          title="Save current sheet version as backup"
-          :disabled="editStore.versionSaved"
-          @click="versionSaveCompRef!.show()">
-        <i class="iconify" data-icon="mdi:content-save-all"></i>
-      </BButton>
+      <!-- Edit mode badges -->
+      <div class="mr-1"
+           id="sodar-ss-subtitle-badge-container">
+        <span v-if="appStore.editMode && editStore.updateCache"
+              class="badge badge-pill badge-warning mr-2"
+              id="sodar-ss-badge-edit-cache"
+              :title="EDIT_CACHE_TITLE_MSG">
+          <i class="iconify" data-icon="mdi:warning"></i>
+          Update Cache
+        </span>
+        <span v-if="appStore.editMode"
+              class="badge badge-pill badge-info mr-2"
+              id="sodar-ss-badge-edit">
+          <a id="sodar-ss-link-edit-help"
+             title="Editor status">
+            <i class="iconify mr-1" data-icon="mdi:lead-pencil"></i>
+            <span v-if="editStore.unsavedData || editStore.unsavedRow">
+              {{ EDIT_BADGE_UNSAVED_LABEL }}
+            </span>
+            <span v-else-if="editStore.editDataUpdated">
+              {{ EDIT_BADGE_SAVED_LABEL }}
+            </span>
+            <span v-else>{{ EDIT_BADGE_DEFAULT_LABEL }}</span>
+          </a>
+        </span>
+      </div>
       <!-- Operations dropdown -->
       <BDropdown
           v-if="!appStore.editMode"
@@ -360,18 +381,19 @@ function truncate (s: string, maxLen: number): string {
           <i class="iconify" data-icon="mdi:upload"></i> Replace ISA-Tab
         </BDropdownItem>
         <BDropdownItem
-            v-if="appStore.sheetsAvailable && !appStore.windowsOs"
+            v-if="appStore.sheetsAvailable"
             class="sodar-ss-op-item"
             id="sodar-ss-op-item-export"
-            :href="'export/isa/' + appStore.projectUuid">
+            @click="onIsaExportClick(true)">
           <i class="iconify" data-icon="mdi:download"></i> Export ISA-Tab
         </BDropdownItem>
         <BDropdownItem
-            v-else-if="appStore.sheetsAvailable && appStore.windowsOs"
+            v-if="appStore.sheetsAvailable"
             class="sodar-ss-op-item"
-            id="sodar-ss-op-item-export-win"
-            @click="winExportCompRef!.show()">
-          <i class="iconify" data-icon="mdi:download"></i> Export ISA-Tab
+            id="sodar-ss-op-item-export-no-meta"
+            @click="onIsaExportClick(false)">
+          <i class="iconify" data-icon="mdi:download-outline"></i>
+          Export Without SODAR Metadata
         </BDropdownItem>
         <BDropdownItem
             v-if="appStore.sodarContext &&
@@ -433,28 +455,55 @@ function truncate (s: string, maxLen: number): string {
           <span v-if="appStore.sodarContext.irods_status">and Data</span>
         </BDropdownItem>
       </BDropdown>
-       <!-- Finish editing button (replace op dropdown in edit mode) -->
-      <BButton
+      <!-- Editing dropdown (replace ops dropdown in edit mode) -->
+      <BDropdown
           v-if="appStore.editMode"
+          id="sodar-ss-edit-dropdown"
+          text="Editing Operations"
           variant="primary"
-          class="text-left"
-          id="sodar-ss-btn-edit-finish"
-          :title="getFinishEditTitle()"
-          @click="toggleEditMode()"
-          :disabled="editStore.unsavedRow !== null">
-        Finish Editing
-        <span class="pull-right">
+          placement="bottom-end">
+        <BDropdownItem
+            class="sodar-ss-edit-item"
+            id="sodar-ss-edit-item-inv"
+            title="Update investigation metadata and properties"
+            @click="invEditCompRef!.show()">
+          <i class="iconify" data-icon="mdi:folder-edit"></i>
+          Update Investigation
+        </BDropdownItem>
+        <BDropdownItem
+            class="sodar-ss-edit-item"
+            id="sodar-ss-edit-item-save"
+            title="Save current sheet version as backup"
+            :disabled="editStore.versionSaved"
+            @click="versionSaveCompRef!.show()">
+          <i class="iconify" data-icon="mdi:content-save-all"></i>
+          Save Sheet Version
+        </BDropdownItem>
+        <BDropdownItem
+            class="sodar-ss-edit-item"
+            id="sodar-ss-edit-item-finish"
+            :title="getFinishEditTitle()"
+            @click="toggleEditMode()"
+            :disabled="editStore.unsavedRow !== null">
           <i class="iconify" data-icon="mdi:check-bold"></i>
-        </span>
-      </BButton>
+          Finish Editing
+        </BDropdownItem>
+      </BDropdown>
     </div>
   </div>
+  <InvestigationEditModal
+      v-if="appStore.editMode"
+      id="sodar-ss-inv-edit-modal-component"
+      ref="invEditCompRef">
+  </InvestigationEditModal>
   <WinExportModal
+      v-if="!appStore.editMode"
       id="sodar-ss-win-export-modal-component"
       ref="winExportCompRef"
       :project-uuid="appStore.projectUuid">
   </WinExportModal>
   <VersionSaveModal
+      v-if="appStore.editMode"
       id="sodar-ss-version-save-modal-component"
       ref="versionSaveCompRef">
   </VersionSaveModal>
@@ -470,7 +519,7 @@ div.sodar-subtitle-container {
 }
 div#sodar-ss-subtitle-col-title {
   padding-left: 0;
-  max-width: 255px;
+  max-width: 230px;
 }
 div#sodar-ss-subtitle-right {
   padding-right: 0;

@@ -1,0 +1,32 @@
+{% extends 'projectroles/base.html' %}
+
+{% load rules %}
+
+{% block title %}Confirm Data Set Deletion{% endblock %}
+
+{% block projectroles %}
+
+<div class="container-fluid sodar-subtitle-container">
+  <h2>Confirm Data Set Deletion</h2>
+</div>
+
+<div class="container-fluid sodar-page-container">
+  <div class="alert alert-warning" role="alert">
+    Do you really want to delete the data set "{{ object.title }}"? This can not
+    be undone!
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <div class="btn-group pull-right" role="group">
+      <a role="button" class="btn btn-secondary"
+         href="{% url 'shareddata:list' %}">
+        <i class="iconify" data-icon="mdi:arrow-left-circle"></i> Cancel
+      </a>
+      <button type="submit" class="btn btn-danger sodar-btn-submit-once">
+        <i class="iconify" data-icon="mdi:close-thick"></i> Delete
+      </button>
+    </div>
+  </form>
+</div>
+
+{% endblock projectroles %}

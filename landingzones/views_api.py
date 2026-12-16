@@ -302,6 +302,13 @@ class ZoneCreateAPIView(
         # If all is OK, go forward with object creation and taskflow submission
         super().perform_create(serializer)
         try:
+            irods_backend = PluginAPI.get_backend_api('omics_irods')
+            if irods_backend:
+                # Save immutable iRODS path
+                serializer.instance.irods_path = irods_backend.get_path(
+                    serializer.instance
+                )
+                serializer.instance.save()
             self.submit_create(zone=serializer.instance, request=self.request)
         except Exception as ex:
             raise APIException(f'{ex_prefix}{ex}')
@@ -607,7 +614,7 @@ class ZoneIrodsFileListAPIView(
     - ``type``: Item type (``obj`` for data object, ``coll`` for collection)
     - ``path``: Full iRODS path for item
     - ``size``: Size in bytes (only for data objects)
-    - ``modify_time``: Datetime of last modification (``YYYY-MM-DDThh:mm:ssZ``, only for data objects)
+    - ``modify_time``: Datetime of last modification (ISO 8601 format, only for data objects)
     - ``checksum``: Checksum (only for data objects)
 
     **Version Changes**:

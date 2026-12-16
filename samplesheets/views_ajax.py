@@ -1,10 +1,11 @@
 """Ajax API views for the samplesheets app"""
 
 import json
+import re
 
 from datetime import datetime as dt
 from packaging import version
-from typing import Optional, Union
+from typing import Any, Optional, Union
 
 from altamisa.constants import table_headers as th
 
@@ -26,6 +27,7 @@ from projectroles.views_ajax import SODARBaseProjectAjaxView
 
 # Irodsbackend dependency
 from irodsbackend.views import BaseIrodsAjaxView
+from irodsbackend.api import IrodsAPI
 
 from samplesheets.io import SampleSheetIO
 from samplesheets.models import (
@@ -47,9 +49,7 @@ from samplesheets.utils import (
     get_comments,
     get_unique_name,
     get_node_obj,
-    get_webdav_url,
     get_ext_link_labels,
-    get_isa_field_name,
     get_bool,
 )
 from samplesheets.views import (
@@ -64,6 +64,7 @@ from samplesheets.views import (
 conf_api = SheetConfigAPI()
 plugin_api = PluginAPI()
 table_builder = SampleSheetTableBuilder()
+irods_backend = IrodsAPI()
 
 
 # SODAR constants
@@ -92,6 +93,7 @@ CONTEXT_PERMS = [
     'view_tickets',
     'view_versions',
 ]
+
 PARSER_VERSION_ALERT = (
     'This sample sheet has been imported with an old altamISA version (< '
     '{target_version}). Please replace the ISA-Tab to enable all features and '
@@ -110,6 +112,23 @@ NOT_FOUND_ERROR = 'Collection not found'
 NO_AUTH_ERROR = 'User not authorized for iRODS collection'
 STUDY_PLUGIN_NOT_FOUND_MSG = 'Plugin not found for study'
 ROW_LINK_DISPLAY_COMMENT = 'SODAR Assay Row Link Display'
+
+DATE_INVALID_MSG = 'Invalid date for {field}'
+FILE_DUPE_MSG = 'Duplicate file names in investigation'
+FILE_INVALID_MSG = 'Invalid file name'
+ID_EMPTY_MSG = 'Empty identifier is not allowed'
+STUDY_EDIT_ID_DUPE_MSG = 'Duplicate study identifiers in investigation'
+ASSAY_TYPE_NO_NAME_MSG = 'Empty assay type name not allowed'
+ASSAY_TYPE_REF_UNSET_MSG = 'Both ontology name and accession must be set'
+ASSAY_TYPE_REF_UNKNOWN_MSG = 'Ontology not in investigation source refs'
+TL_ERR_PREFIX = 'Exception creating timeline event: '
+PROP_EDIT_ERR_PREFIX = 'SheetEditException raised: '
+PROP_GEN_ERR_PREFIX = 'Exception raised: '
+
+# NOTE: This regex is more strict than the actual ISA-Tab spec on purpose
+ISA_FILE_NAME_RE = re.compile(r'^[isa]_[\w\-.]+\.txt$')
+DATE_RE = re.compile(r'^\d{4}-(0[1-9]|1[012])-(0[1-9]|[12][0-9]|3[01])$')
+DATE_FORMAT = '%Y-%m-%d'
 
 
 # Base Ajax View Classes and Mixins --------------------------------------------
@@ -133,6 +152,185 @@ class BaseSheetEditAjaxView(SODARBaseProjectAjaxView):
         """
         logger.error(msg)
         raise self.SheetEditException(msg)
+
+
+class BaseISAPropertyEditAjaxView(BaseSheetEditAjaxView):
+    """Base ajax view for investigation/study/assay property editing"""
+
+    #: TimelineAPI
+    timeline = None
+
+    def add_tl_event(
+        self, obj: Union[Investigation, Study, Assay], post_data: dict
+    ) -> Any:
+        """
+        Add timeline event for ISA property updating.
+
+        :param obj: Investigation, Study or Assay object
+        :param post_data: Post data for update (dict)
+        :return: TimelineEvent object or None
+        """
+        self.timeline = plugin_api.get_backend_api('timeline_backend')
+        if not self.timeline:
+            return None
+        project = obj.get_project()
+        obj_cls = obj.__class__.__name__.lower()
+        tl_desc = f'Update properties of {obj_cls} {{{obj_cls}}}'
+        tl_event = self.timeline.add_event(
+            project=project,
+            app_name=APP_NAME,
+            user=self.request.user,
+            event_name=f'sheet_{obj_cls}_update',
+            description=tl_desc,
+            extra_data=post_data,
+        )
+        tl_event.add_object(obj=obj, label=obj_cls, name=obj.get_display_name())
+        return tl_event
+
+    def update_inv_study_metadata(
+        self, obj: Union[Investigation, Study], data: dict
+    ):
+        """
+        Update Investigation or Study metadata properties.
+
+        :param obj: Investigation or Study object
+        :param data: Metadata from request (dict)
+        """
+        # TODO: Field checks should happen on the model level (see #2606)
+        obj_study = isinstance(obj, Study)
+        q_kw = {}
+        e_kw = {}
+        if obj_study:
+            q_kw = {'investigation': obj.investigation}
+            e_kw = {'sodar_uuid': obj.sodar_uuid}
+
+        # Identifier
+        v = data['identifier'].strip()
+        if not v:
+            self.raise_ex(ID_EMPTY_MSG)
+        if (
+            obj_study
+            and Study.objects.filter(identifier=v, **q_kw)
+            .exclude(**e_kw)
+            .exists()
+        ):
+            self.raise_ex(STUDY_EDIT_ID_DUPE_MSG)
+        obj.identifier = v
+
+        # File name
+        v = data['file_name'].strip()
+        if not self.validate_isa_file_name(obj, v):
+            self.raise_ex(FILE_INVALID_MSG)
+        if (
+            obj_study
+            and Study.objects.filter(file_name=v, **q_kw)
+            .exclude(**e_kw)
+            .exists()
+        ):
+            self.raise_ex(FILE_DUPE_MSG)
+        if '/' in obj.file_name:  # Support optional investigation file subpath
+            obj.file_name = '/'.join(obj.file_name.split('/')[:-1] + [v])
+        else:
+            obj.file_name = v
+
+        # Dates
+        for f in ['submission_date', 'public_release_date']:
+            v = data[f].strip() or None
+            if v and not DATE_RE.match(v):
+                self.raise_ex(DATE_INVALID_MSG.format(field=f))
+            setattr(obj, f, v)
+
+        # Other fields
+        obj.title = data['title'].strip()
+        obj.description = data['description'].strip()
+
+    @classmethod
+    def update_comments(
+        cls, obj: Union[Investigation, Study, Assay], post_data: dict
+    ):
+        """
+        Update comments for Investigation, Study or Assay. Replaces the existing
+        comment set. Also updates object headers.
+
+        :param obj: Related object (Investigation/Study/Assay)
+        :param post_data: POST request data (dict)
+        """
+        comments = post_data.get('comments')
+        if comments is None:
+            return  # Empty dict is OK to update, but skip if None
+        res = {}
+        for k, v in comments.items():
+            if v is None:
+                v = ''
+            res[k.strip()] = v.strip()
+        obj.comments = res
+        # Update headers
+        obj.headers = [h for h in obj.headers if not h.startswith('Comment[')]
+        obj.headers += [
+            f'Comment[{k}]' for k in sorted([k for k in comments.keys()])
+        ]
+
+    @classmethod
+    def validate_isa_file_name(
+        cls, obj: Union[Investigation, Study, Assay], name: str
+    ) -> bool:
+        """
+        Validate ISA-Tab file name.
+
+        :param obj: Related object (Investigation/Study/Assay)
+        :param name: File name (string)
+        """
+        prefix = obj.__class__.__name__[:1].lower()
+        if not name.startswith(prefix) or not ISA_FILE_NAME_RE.match(name):
+            return False
+        return True
+
+    def get_object(self) -> Union[Investigation, Study, Assay]:
+        """Return Investigation, Study or Assay object"""
+        raise NotImplementedError('Method get_object() not implemented')
+
+    def update_isa_props(
+        self, obj: Union[Investigation, Study, Assay], request: HttpRequest
+    ):
+        """
+        Update object properties.
+        Override in implementation.
+
+        :param obj: Investigation, Study or Assay object
+        :param request: HttpRequest object
+        """
+        raise NotImplementedError('Method update_properties() not implemented')
+
+    def post(self, request, *args, **kwargs):
+        obj = self.get_object()  # Call override
+        tl_event = None
+        try:
+            tl_event = self.add_tl_event(obj, request.data)
+        except Exception as ex:
+            logger.error(f'{TL_ERR_PREFIX}{ex}')
+        try:
+            self.update_isa_props(obj, request)  # Call override
+        except BaseSheetEditAjaxView.SheetEditException as ex:
+            if tl_event:
+                tl_event.set_status(
+                    self.timeline.TL_STATUS_FAILED,
+                    f'{PROP_EDIT_ERR_PREFIX}{ex}',
+                )
+            return Response({'detail': str(ex)}, status=400)
+        except Exception as ex:
+            if tl_event:
+                tl_event.set_status(
+                    self.timeline.TL_STATUS_FAILED, f'{PROP_GEN_ERR_PREFIX}{ex}'
+                )
+            return Response({'detail': str(ex)}, status=500)
+
+        if tl_event:
+            tl_event.set_status(self.timeline.TL_STATUS_OK)
+        return Response(self.ok_data, status=200)
+
+
+class BaseTableDataEditAjaxView(BaseSheetEditAjaxView):
+    """Base ajax view for sheet table data editing"""
 
     @classmethod
     def get_attr_value(
@@ -284,7 +482,8 @@ class SheetVersionMixin:
         """
         sheet_io = SampleSheetIO()
         project = investigation.project
-        isa_data = sheet_io.export_isa(investigation)
+        # SODAR export-only metadata is always saved along with version
+        isa_data = sheet_io.export_isa(investigation, include_meta=True)
         # Save sheet config with ISA-Tab version
         isa_data['sheet_config'] = app_settings.get(
             APP_NAME, 'sheet_config', project=project
@@ -309,6 +508,24 @@ class SheetContextAjaxView(SODARBaseProjectAjaxView):
 
     permission_required = 'samplesheets.view_sheet'
 
+    @classmethod
+    def _get_inv_study_dates(
+        cls, obj: Union[Investigation, Study]
+    ) -> tuple[str, str]:
+        """
+        Return Investigation or Study date values as strings.
+
+        :param obj: Investigation or Study object
+        :return: Tuple of string (public_release_date, submission_date)
+        """
+        ret_pub = ''
+        if obj.public_release_date:
+            ret_pub = obj.public_release_date.strftime(DATE_FORMAT)
+        ret_sub = ''
+        if obj.submission_date:
+            ret_sub = obj.submission_date.strftime(DATE_FORMAT)
+        return ret_pub, ret_sub
+
     def _get_investigation_info(self, inv: Investigation) -> dict:
         """
         Return investigation information as a dictionary.
@@ -318,6 +535,7 @@ class SheetContextAjaxView(SODARBaseProjectAjaxView):
         """
         project = inv.project
         # TODO: Validate SHEETS_ONTOLOGY_URL_TEMPLATE
+        pub_date, sub_date = self._get_inv_study_dates(inv)
         return {
             'external_link_labels': get_ext_link_labels(),
             'ontology_url_template': settings.SHEETS_ONTOLOGY_URL_TEMPLATE,
@@ -345,7 +563,11 @@ class SheetContextAjaxView(SODARBaseProjectAjaxView):
                     if inv.description != project.description
                     else None
                 ),
+                'public_release_date': pub_date,
+                'submission_date': sub_date,
                 'comments': get_comments(inv),
+                'ontology_source_refs': inv.ontology_source_refs or [],
+                'sodar_uuid': str(inv.sodar_uuid),
             },
         }
 
@@ -361,12 +583,15 @@ class SheetContextAjaxView(SODARBaseProjectAjaxView):
         # NOTE: More metadata can be added if needed. Certain fields such as
         #       factors, contacs and study design need some extra formatting to
         #       be nicely human readable.
+        pub_date, sub_date = self._get_inv_study_dates(study)
         return {
             'display_name': study.get_name(),
             'file_name': study.file_name,
             'identifier': study.identifier,
             'title': study.title,
             'description': study.description,
+            'public_release_date': pub_date,
+            'submission_date': sub_date,
             'comments': get_comments(study),
             'irods_path': (
                 self.irods_backend.get_path(study)
@@ -412,8 +637,8 @@ class SheetContextAjaxView(SODARBaseProjectAjaxView):
             'name': assay.get_name(),
             'display_name': assay.get_display_name(),
             'file_name': assay.file_name,
-            'measurement_type': get_isa_field_name(assay.measurement_type),
-            'technology_type': get_isa_field_name(assay.technology_type),
+            'measurement_type': assay.measurement_type,
+            'technology_type': assay.technology_type,
             'technology_platform': assay.technology_platform,
             'comments': get_comments(assay),
             'irods_path': (
@@ -541,7 +766,11 @@ class SheetContextAjaxView(SODARBaseProjectAjaxView):
             'parser_version': None,
             'parser_warnings': False,
             'irods_webdav_enabled': settings.IRODS_WEBDAV_ENABLED,
-            'irods_webdav_url': get_webdav_url(project, request.user),
+            'irods_webdav_url': irods_backend.get_webdav_url(
+                project, request.user
+            ),
+            'mango_enable': settings.MANGO_ENABLE,
+            'mango_url': irods_backend.get_mango_url(request.user),
             'external_link_labels': None,
             'min_col_width': settings.SHEETS_MIN_COLUMN_WIDTH,
             'max_col_width': settings.SHEETS_MAX_COLUMN_WIDTH,
@@ -874,7 +1103,94 @@ class SheetWarningsAjaxView(SODARBaseProjectAjaxView):
         return Response({'warnings': inv.parser_warnings}, status=200)
 
 
-class SheetCellEditAjaxView(BaseSheetEditAjaxView):
+class InvestigationUpdateAjaxView(BaseISAPropertyEditAjaxView):
+    """Ajax view for updating investigation properties"""
+
+    def get_object(self) -> Investigation:
+        return Investigation.objects.get(
+            sodar_uuid=self.kwargs.get('investigation')
+        )
+
+    def update_isa_props(self, obj, request):
+        inv_meta = request.data.get('inv_meta')
+        if inv_meta:
+            self.update_inv_study_metadata(obj, inv_meta)
+        self.update_comments(obj, request.data)
+        obj.save()
+
+
+class StudyUpdateAjaxView(BaseISAPropertyEditAjaxView):
+    """Ajax view for updating study properties"""
+
+    def get_object(self) -> Study:
+        return Study.objects.get(sodar_uuid=self.kwargs.get('study'))
+
+    def update_isa_props(self, obj, request):
+        study_meta = request.data.get('study_meta')
+        if study_meta:
+            self.update_inv_study_metadata(obj, study_meta)
+        self.update_comments(obj, request.data)
+        obj.save()
+
+
+class AssayUpdateAjaxView(BaseISAPropertyEditAjaxView):
+    """Ajax view for updating assay properties"""
+
+    def _validate_type_term(self, term: dict, assay: Assay):
+        """
+        Validate technology/measurement type term.
+
+        :raise: SheetEditException if the term fails validation.
+        """
+        if not term['name']:
+            self.raise_ex(ASSAY_TYPE_NO_NAME_MSG)
+        if (not term['accession']) != (not term['ontology_name']):
+            self.raise_ex(ASSAY_TYPE_REF_UNSET_MSG)
+        if term['ontology_name']:
+            refs = [
+                r['name']
+                for r in assay.study.investigation.ontology_source_refs
+            ]
+            if term['ontology_name'] not in refs:
+                self.raise_ex(ASSAY_TYPE_REF_UNKNOWN_MSG)
+
+    def _update_metadata(self, assay: Assay, data: dict):
+        """
+        Update Assay metadata properties.
+
+        :param assay: Assay object
+        :param data: Assay metadata from request (dict)
+        """
+        q_kw = {'study__investigation': assay.study.investigation}
+        e_kw = {'sodar_uuid': assay.sodar_uuid}
+
+        # Validations
+        v = data['file_name'].strip()
+        if not self.validate_isa_file_name(assay, v):
+            self.raise_ex(FILE_INVALID_MSG)
+        if Assay.objects.filter(file_name=v, **q_kw).exclude(**e_kw).exists():
+            self.raise_ex(FILE_DUPE_MSG)
+        self._validate_type_term(data['measurement_type'], assay)
+        self._validate_type_term(data['technology_type'], assay)
+
+        # Set fields
+        assay.file_name = v
+        assay.measurement_type = data['measurement_type']
+        assay.technology_platform = data['technology_platform'].strip()
+        assay.technology_type = data['technology_type']
+
+    def get_object(self) -> Assay:
+        return Assay.objects.get(sodar_uuid=self.kwargs.get('assay'))
+
+    def update_isa_props(self, obj, request):
+        assay_meta = request.data.get('assay_meta')
+        if assay_meta:
+            self._update_metadata(obj, assay_meta)
+        self.update_comments(obj, request.data)
+        obj.save()
+
+
+class SheetCellEditAjaxView(BaseTableDataEditAjaxView):
     """Ajax view to edit sample sheet cells"""
 
     @classmethod
@@ -927,6 +1243,7 @@ class SheetCellEditAjaxView(BaseSheetEditAjaxView):
         logger.debug('Verify OK')
         return None
 
+    # TODO: Split into submethods
     @transaction.atomic
     def _update_cell(
         self,
@@ -1113,7 +1430,7 @@ class SheetCellEditAjaxView(BaseSheetEditAjaxView):
         return Response(self.ok_data, status=200)
 
 
-class SheetRowInsertAjaxView(BaseSheetEditAjaxView):
+class SheetRowInsertAjaxView(BaseTableDataEditAjaxView):
     """Ajax view for inserting rows into sample sheets"""
 
     @classmethod
@@ -1298,6 +1615,7 @@ class SheetRowInsertAjaxView(BaseSheetEditAjaxView):
                     return collapse_uuid
             logger.debug('Collapse: Identical process not found')
 
+    # TODO: Split into submethods
     @transaction.atomic
     def _insert_row(self, row: dict):
         """
@@ -1550,6 +1868,7 @@ class SheetRowDeleteAjaxView(BaseSheetEditAjaxView):
             )
             node['obj'].delete()
 
+    # TODO: Split into submethods
     @transaction.atomic
     def _delete_row(self, row: dict):
         """
@@ -1743,8 +2062,9 @@ class SheetEditFinishAjaxView(SheetVersionMixin, SODARBaseProjectAjaxView):
 
     def post(self, request, *args, **kwargs):
         log_msg = 'Finish editing: '
-        updated = request.data.get('updated')
-        if not updated:
+        data_updated = request.data.get('data_updated')
+        update_cache = request.data.get('update_cache')
+        if not data_updated:
             logger.info(log_msg + 'nothing updated')
             return Response({'detail': 'ok'}, status=200)  # Nothing to do
 
@@ -1798,6 +2118,15 @@ class SheetEditFinishAjaxView(SheetVersionMixin, SODARBaseProjectAjaxView):
                     log_msg + f'Saved ISA-Tab "{isa_version.get_full_name()}"'
                 )
             inv.save()  # Update date_modified
+            # Update cache
+            if settings.SHEETS_ENABLE_CACHE and update_cache:
+                from samplesheets.tasks_celery import update_project_cache_task
+
+                logger.info(log_msg + 'Triggering cache update')
+                update_project_cache_task.delay(
+                    project_uuid=str(project.sodar_uuid),
+                    user_uuid=str(request.user.sodar_uuid),
+                )
             return Response({'detail': 'ok'}, status=200)
         return Response({'detail': export_ex}, status=500)
 

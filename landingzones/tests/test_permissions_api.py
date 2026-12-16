@@ -154,8 +154,8 @@ class TestZoneRetrieveAPIView(ZoneAPIPermissionTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create zone for project owner
         self.zone = self.make_landing_zone(
@@ -256,8 +256,8 @@ class TestZoneUpdateAPIView(ZoneAPIPermissionTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,

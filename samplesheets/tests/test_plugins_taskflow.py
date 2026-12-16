@@ -22,6 +22,9 @@ from projectroles.plugins import (
     PluginSearchResult,
 )
 
+# Irodsbackend dependency
+from irodsbackend.api import IrodsAPI
+
 # Taskflowbackend dependency
 from taskflowbackend.constants import IRODS_ACCESS_READ_OBJ
 from taskflowbackend.tests.base import TaskflowViewTestBase, IRODS_GROUP_PUBLIC
@@ -38,11 +41,11 @@ from samplesheets.tests.test_views_taskflow import (
     SampleSheetPublicAccessMixin,
     SampleSheetTaskflowMixin,
 )
-from samplesheets.utils import get_webdav_url
 from samplesheets.views import MISC_FILES_COLL, RESULTS_COLL, TRACK_HUBS_COLL
 
 app_settings = AppSettingAPI()
 plugin_api = PluginAPI()
+irods_backend = IrodsAPI()
 
 
 # SODAR constants
@@ -104,10 +107,10 @@ class SamplesheetsPluginTaskflowTestBase(
 
     def _set_up_investigation(self):
         """Set up investigation with iRODS collections"""
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
     def setUp(self):
         super().setUp()
@@ -394,10 +397,10 @@ class TestPerformProjectSync(
         """
         if not project:
             project = self.project
-        self.investigation = self.import_isa_from_file(SHEET_PATH, project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.misc_path = iRODSPath(
             self.irods_backend.get_path(self.assay), MISC_FILES_COLL
         )
@@ -953,7 +956,9 @@ class TestSearch(SamplesheetsPluginTaskflowTestBase):
         )
         self.assertEqual(row[0].value, name)
         self.assertTrue(
-            row[0].value_url.startswith(get_webdav_url(project, user))
+            row[0].value_url.startswith(
+                irods_backend.get_webdav_url(project, user)
+            )
         )
         self.assertIn(project_url, row[1].value)
         if assay:
@@ -978,12 +983,10 @@ class TestSearch(SamplesheetsPluginTaskflowTestBase):
         self.make_assignment_taskflow(
             self.project2, self.user, self.role_delegate
         )
-        self.investigation2 = self.import_isa_from_file(
-            SHEET_PATH, self.project2
-        )
-        self.study2 = self.investigation2.studies.first()
+        self.inv2 = self.import_isa_from_file(SHEET_PATH, self.project2)
+        self.study2 = self.inv2.studies.first()
         self.assay2 = self.study2.assays.first()
-        self.make_irods_colls(self.investigation2)
+        self.make_irods_colls(self.inv2)
         self.misc_path2 = iRODSPath(
             self.irods_backend.get_path(self.assay2), MISC_FILES_COLL
         )

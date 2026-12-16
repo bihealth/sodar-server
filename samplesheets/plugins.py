@@ -47,6 +47,10 @@ from projectroles.plugins import (
 )
 from projectroles.utils import build_secret
 
+# Irodsbackend dependency
+from irodsbackend.api import IrodsAPI
+
+from samplesheets.constants import ISA_META_ASSAY_PLUGIN
 from samplesheets.models import (
     Investigation,
     Study,
@@ -56,7 +60,6 @@ from samplesheets.models import (
     IrodsAccessTicket,
     IrodsDataRequest,
     GENERIC_MATERIAL_TYPES,
-    ISA_META_ASSAY_PLUGIN,
     ITEM_TYPE_SAMPLE,
 )
 from samplesheets.rendering import SampleSheetTableBuilder
@@ -64,7 +67,6 @@ from samplesheets.urls import urlpatterns
 from samplesheets.utils import (
     get_isa_field_name,
     get_sheets_url,
-    get_webdav_url,
 )
 from samplesheets.views import (
     IrodsCollsCreateViewMixin,
@@ -76,13 +78,11 @@ from samplesheets.views import (
     APP_NAME,
 )
 
-# Sodarcache dependency
-
-
 app_settings = AppSettingAPI()
 logger = logging.getLogger(__name__)
 plugin_api = PluginAPI()
 table_builder = SampleSheetTableBuilder()
+irods_backend = IrodsAPI()
 User = get_user_model()
 
 
@@ -239,16 +239,6 @@ SHEETS_APP_SETTINGS = [
         'comma-separated list.',
         user_modifiable=True,
     ),
-    PluginAppSettingDef(
-        name='use_vue3_app',
-        scope=APP_SETTING_SCOPE_USER,
-        type=APP_SETTING_TYPE_BOOLEAN,
-        default=False,
-        label='Enable Sample Sheets Vue3 app',
-        description='Enable the new Vue3 app for sample sheet browsing and '
-        'editing.',
-        user_modifiable=True,
-    ),
 ]
 # Add remote sample sheet sync settings only if sync is enabled
 if settings.SHEETS_SYNC_ENABLE:
@@ -286,7 +276,6 @@ if settings.SHEETS_SYNC_ENABLE:
 SHEETS_INFO_SETTINGS = [
     'SHEETS_ALLOW_CRITICAL',
     'SHEETS_API_FILE_EXISTS_RESTRICT',
-    'SHEETS_CONFIG_VERSION',
     'SHEETS_ENABLE_CACHE',
     'SHEETS_ENABLE_STUDY_TABLE_CACHE',
     'SHEETS_EXTERNAL_LINK_PATH',
@@ -434,7 +423,6 @@ class ProjectAppPlugin(
             item_types = [kwargs['type'].upper()]
         else:
             item_types = ['SOURCE', 'SAMPLE']
-        use_vue3 = app_settings.get(APP_NAME, 'use_vue3_app', user=user)
         materials = GenericMaterial.objects.find(
             search_terms, projects, kwargs, item_types=item_types
         )
@@ -474,11 +462,7 @@ class ProjectAppPlugin(
                     '</a></div>'
                     for assay in assays
                 )
-            if use_vue3:
-                url = f'{study_url}?filter={m.name}'
-            else:  # TODO: Remove this once legacy vueapp is removed (#2393)
-                url = f'{study_url}/filter/{m.name}'
-
+            url = f'{study_url}?filter={m.name}'
             ret.append(
                 [
                     PluginSearchResultCell(value=m.name, value_url=url),  # Name
@@ -557,7 +541,7 @@ class ProjectAppPlugin(
             except KeyError:
                 continue  # Skip file if the project/etc is not found
 
-            item_webdav_url = get_webdav_url(project, user)
+            item_webdav_url = irods_backend.get_webdav_url(project, user)
             if item_webdav_url:
                 item_webdav_url += o['path']
             project_link = (
@@ -1371,6 +1355,38 @@ class SampleSheetStudyPluginPoint(PluginPoint):
     # TODO: Implement this in your study plugin (can be None)
     # TODO: TBD: Do we need this?
     permission = None
+
+    # Helpers ------------------------------------------------------------------
+
+    @classmethod
+    def get_study_objects(cls, study: Study, irods_backend: Any) -> list[dict]:
+        """
+        Return study objects, log query debug information.
+
+        :param study: Study object
+        :param irods_backend: IrodsAPI or None
+        :return: list of dicts
+        """
+        ret = []
+        try:
+            logger.debug('Querying for study objects in iRODS..')
+            with irods_backend.get_session() as irods:
+                ret = irods_backend.get_objects(
+                    irods, irods_backend.get_path(study)
+                )
+            obj_len = len(ret)
+            logger.debug(
+                'Query returned {} data object{}'.format(
+                    obj_len, 's' if obj_len != 1 else ''
+                )
+            )
+        except FileNotFoundError:
+            logger.debug('No data objects found')
+        except Exception as ex:
+            logger.error(f'Error querying for study objects: {ex}')
+        return ret
+
+    # Plutin API ---------------------------------------------------------------
 
     def get_shortcut_column(
         self, study: Study, study_tables: dict

@@ -769,7 +769,7 @@ class BatchCheckFileExistTask(IrodsBaseTask):
         self,
         file_paths: list[str],
         chk_paths: list[str],
-        zone_path: str,
+        root_path: str,
         chk_suffix: str,
         *args,
         **kwargs,
@@ -788,7 +788,7 @@ class BatchCheckFileExistTask(IrodsBaseTask):
             msg = '{} expected file{} missing:\n{}'.format(
                 err_len,
                 's' if err_len != 1 else '',
-                '\n'.join([p.replace(zone_path + '/', '') for p in err_paths]),
+                '\n'.join([p.replace(root_path + '/', '') for p in err_paths]),
             )
             logger.error(msg)
             self.raise_irods_exception(Exception(), msg)
@@ -798,7 +798,7 @@ class BatchCheckFileExistTask(IrodsBaseTask):
         self,
         file_paths: list[str],
         chk_paths: list[str],
-        zone_path: str,
+        root_path: str,
         chk_suffix: str,
         *args,
         **kwargs,
@@ -907,27 +907,25 @@ class BatchValidateChecksumsBase(IrodsBaseTask):
         return ret
 
 
-class BatchValidateZoneChecksumsTask(
+class BatchValidateChecksumsTask(
     ProgressCounterMixin, BatchValidateChecksumsBase
 ):
-    """
-    Batch validate checksums of a given list of landing zone data object paths.
-    """
+    """Batch validate checksums of a given list of data object paths"""
 
     def execute(
         self,
         landing_zone: Any,
         file_paths: list[str],
-        zone_path: str,
+        root_path: str,
         irods_backend: Any,
         *args,
         **kwargs,
     ):
-        zone_path_len = len(zone_path.split('/'))
+        root_path_len = len(root_path.split('/'))
         hash_scheme = settings.IRODS_HASH_SCHEME
         chk_suffix = irods_backend.get_checksum_file_suffix()
         file_count = len(file_paths)
-        status_base = landing_zone.status_info
+        status_base = landing_zone.status_info if landing_zone else None
         i = 0
         i_prev = 0
         read_errors = []
@@ -936,24 +934,26 @@ class BatchValidateZoneChecksumsTask(
 
         for f_path in file_paths:
             chk_path = f_path + chk_suffix
-            file_sum = self.read_checksum(chk_path, zone_path_len, read_errors)
+            file_sum = self.read_checksum(chk_path, root_path_len, read_errors)
             if file_sum is not False:
                 try:
                     self.compare_checksums(
                         self.irods.data_objects.get(f_path),
                         file_sum,
-                        zone_path_len,
+                        root_path_len,
                         hash_scheme,
                         irods_backend,
                     )
                 except Exception as ex:
                     cmp_errors.append(str(ex))
 
-            i_prev, time_start = self.update_zone_progress(
-                landing_zone, status_base, i, i_prev, file_count, time_start
-            )
+            if landing_zone:
+                i_prev, time_start = self.update_zone_progress(
+                    landing_zone, status_base, i, i_prev, file_count, time_start
+                )
             i += 1
-        self.set_zone_final_status(landing_zone, status_base, file_count)
+        if landing_zone:
+            self.set_zone_final_status(landing_zone, status_base, file_count)
 
         if read_errors or cmp_errors:
             ex_msg = self.get_error_msg(read_errors, cmp_errors)

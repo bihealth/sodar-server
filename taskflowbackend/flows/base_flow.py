@@ -22,7 +22,7 @@ class BaseLinearFlow:
     def __init__(
         self,
         irods_backend: Any,
-        project: Project,
+        project: Optional[Project],
         user: Optional[SODARUser],
         flow_name: str,
         flow_data: Optional[dict],

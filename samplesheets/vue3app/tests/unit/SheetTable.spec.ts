@@ -1,5 +1,5 @@
 import { type TemplateRef } from 'vue'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { config, mount, type VueWrapper } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
@@ -8,7 +8,7 @@ import SheetTable from '@/components/SheetTable.vue'
 import DataCellEditor from '@/components/editors/DataCellEditor.vue'
 import DataCellRenderer from '@/components/renderers/DataCellRenderer.vue'
 import HeaderEditRenderer from '@/components/renderers/HeaderEditRenderer.vue'
-import IrodsButtonsRenderer from '@/components/renderers/IrodsButtonsRenderer.vue'
+import IrodsDropdownRenderer from '@/components/renderers/IrodsDropdownRenderer.vue'
 import RowEditRenderer from '@/components/renderers/RowEditRenderer.vue'
 import StudyShortcutsRenderer from '@/components/renderers/StudyShortcutsRenderer.vue'
 
@@ -67,17 +67,6 @@ const excelBtnSel = '.sodar-ss-excel-export-btn'
 
 const mockModal = { show: vi.fn() }
 
-// Expose renderers and editors for ag-grid
-config.global.components = {
-  DataCellEditor,
-  DataCellRenderer,
-  HeaderEditRenderer,
-  IrodsButtonsRenderer,
-  RowEditRenderer,
-  StudyShortcutsRenderer
-}
-// Register ag-grid modules
-ModuleRegistry.registerModules([AllCommunityModule])
 // Mock relevant editUtils functions
 vi.mock('@/utils/editUtils.ts', async () => {
   const actual = await vi.importActual('@/utils/editUtils.ts')
@@ -99,6 +88,24 @@ describe('SheetTable.vue', () => {
     }
     return mount(SheetTable, { props: props })
   }
+
+  beforeAll(() => {
+    // Create teleport target for IrodsDropdown menu
+    const el = document.createElement('div')
+    el.classList.add('card')
+    document.body.appendChild(el)
+    // Expose renderers and editors for ag-grid
+    config.global.components = {
+      DataCellEditor,
+      DataCellRenderer,
+      HeaderEditRenderer,
+      IrodsDropdownRenderer,
+      RowEditRenderer,
+      StudyShortcutsRenderer
+    }
+    // Register ag-grid modules
+    ModuleRegistry.registerModules([AllCommunityModule])
+  })
 
   beforeEach(() => {
     vi.resetAllMocks()
@@ -273,7 +280,10 @@ describe('SheetTable.vue', () => {
     const topHeaders = grid.findAll('.ag-header-group-cell')
     expect(topHeaders.length).toBe(exTopHeader.length)
     for (let i = 0; i < exTopHeader.length; i++) {
-      const e = exTopHeader[i]
+      const e = copy(exTopHeader[i]!) as Array<string>
+      if (e[0]!.endsWith(' Name')) {
+        e[0] = e[0]!.substring(0, e[0]!.lastIndexOf(' '))
+      } // Strip "name" suffixes
       expect(topHeaders[i]?.text(), i.toString()).toBe(e![0])
       expect(topHeaders[i]?.classes()).toContain('bg-' + e![1])
     }
@@ -289,9 +299,12 @@ describe('SheetTable.vue', () => {
     const topHeaders = grid.findAll('.ag-header-group-cell')
     expect(topHeaders.length).toBe(exTopHeader.length)
     for (let i = 0; i < exTopHeader.length; i++) {
-      const e = exTopHeader[i]
-      expect(topHeaders[i]?.text(), i.toString()).toBe(e![0])
-      expect(topHeaders[i]?.classes()).toContain('bg-' + e![1])
+      const e = copy(exTopHeader[i]!) as Array<string>
+      if (e[0]!.endsWith(' Name')) {
+        e[0] = e[0]!.substring(0, e[0]!.lastIndexOf(' '))
+      } // Strip "name" suffixes
+      expect(topHeaders[i]?.text(), i.toString()).toBe(e[0])
+      expect(topHeaders[i]?.classes()).toContain('bg-' + e[1])
     }
   })
 
@@ -333,7 +346,7 @@ describe('SheetTable.vue', () => {
 
     const headers = grid.findAll('.ag-header-cell')
     expect(headers.length).toBe(13)
-    expect(headers[12]?.text()).toBe('Links')
+    expect(headers[12]?.text()).toBe('Files')
   })
 
   test('render assay grid rows', async () => {

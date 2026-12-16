@@ -40,11 +40,11 @@ class IrodsbackendPermissionTestBase(
     def setUp(self):
         super().setUp()
         # Set up investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Set up test paths
         self.project_path = self.irods_backend.get_path(self.project)
         self.sample_path = self.irods_backend.get_sample_path(self.project)

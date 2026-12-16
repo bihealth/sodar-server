@@ -7,6 +7,7 @@ import altamisa
 import re
 
 from datetime import datetime, timedelta
+from importlib import import_module
 from typing import Optional
 
 from irods.path import iRODSPath
@@ -29,6 +30,7 @@ from projectroles.tests.test_models import (
 )
 from projectroles.utils import build_secret
 
+import samplesheets.constants as sc
 from samplesheets.models import (
     Investigation,
     Study,
@@ -40,9 +42,6 @@ from samplesheets.models import (
     IrodsAccessTicket,
     IrodsDataRequest,
     NOT_AVAILABLE_STR,
-    CONFIG_LABEL_CREATE,
-    ISA_META_STUDY_PLUGIN,
-    ISA_META_ASSAY_PLUGIN,
     IRODS_REQUEST_ACTION_DELETE,
     IRODS_REQUEST_STATUS_ACTIVE,
 )
@@ -51,6 +50,7 @@ from samplesheets.utils import get_alt_names
 
 
 plugin_api = PluginAPI()
+site = import_module(settings.SITE_PACKAGE)
 
 
 # Local constants
@@ -355,7 +355,7 @@ class SampleSheetModelMixin:
         investigation_uuid: Optional[str] = None,
         archive_name: Optional[str] = None,
         tags: list = [],
-        parser_version: Optional[str] = None,
+        parser_version: str = '',
         user: Optional[SODARUser] = None,
         extra_data: dict = {},
         description: Optional[str] = None,
@@ -379,7 +379,7 @@ class SampleSheetModelMixin:
         cls, investigation: Investigation, config_name: str
     ) -> Investigation:
         """Set the configuration for an investigation"""
-        investigation.comments[CONFIG_LABEL_CREATE] = {
+        investigation.comments[sc.ISA_COMM_STUDY_CONFIG_CREATE] = {
             'unit': None,
             'value': config_name,
         }
@@ -474,7 +474,7 @@ class SamplesheetsModelTestBase(
             self.project, self.user_owner, self.role_owner
         )
         # Set up Investigation
-        self.investigation = self.make_investigation(
+        self.inv = self.make_investigation(
             identifier=INV_IDENTIFIER,
             file_name=INV_FILE_NAME,
             project=self.project,
@@ -487,7 +487,7 @@ class SamplesheetsModelTestBase(
         self.study = self.make_study(
             identifier=STUDY_IDENTIFIER,
             file_name=STUDY_FILE_NAME,
-            investigation=self.investigation,
+            investigation=self.inv,
             title=STUDY_TITLE,
             description=DEFAULT_DESCRIPTION,
             comments=DEFAULT_COMMENTS,
@@ -510,7 +510,7 @@ class TestInvestigation(SamplesheetsModelTestBase):
     def test_initialization(self):
         """Test Investigation initialization"""
         expected = {
-            'id': self.investigation.pk,
+            'id': self.inv.pk,
             'identifier': INV_IDENTIFIER,
             'file_name': INV_FILE_NAME,
             'project': self.project.pk,
@@ -530,29 +530,29 @@ class TestInvestigation(SamplesheetsModelTestBase):
             'archive_name': INV_ARCHIVE_NAME,
             'sharing_data': {},
             'retraction_data': {},
-            'sodar_uuid': self.investigation.sodar_uuid,
+            'sodar_uuid': self.inv.sodar_uuid,
         }
-        self.assertEqual(model_to_dict(self.investigation), expected)
+        self.assertEqual(model_to_dict(self.inv), expected)
 
     def test__str__(self):
         """Test Investigation __str__() function"""
         expected = f'{self.project.title}: {INV_TITLE}'
-        self.assertEqual(str(self.investigation), expected)
+        self.assertEqual(str(self.inv), expected)
 
     def test__repr__(self):
         """Test Investigation __repr__() function"""
         expected = "Investigation('{}', '{}')".format(
             self.project.title, INV_TITLE
         )
-        self.assertEqual(repr(self.investigation), expected)
+        self.assertEqual(repr(self.inv), expected)
 
     def test_get_study(self):
         """Test Investigation get_study() function"""
-        self.assertEqual(self.investigation.get_study(), None)
+        self.assertEqual(self.inv.get_study(), None)
 
     def test_get_project(self):
         """Test Investigation get_project() function"""
-        self.assertEqual(self.investigation.get_project(), self.project)
+        self.assertEqual(self.inv.get_project(), self.project)
 
     def test_get_url(self):
         """Test get_url()"""
@@ -560,7 +560,16 @@ class TestInvestigation(SamplesheetsModelTestBase):
             'samplesheets:project_sheets',
             kwargs={'project': self.project.sodar_uuid},
         )
-        self.assertEqual(self.investigation.get_url(), expected)
+        self.assertEqual(self.inv.get_url(), expected)
+
+    def test_get_display_name(self):
+        """Test get_display_name()"""
+        self.assertEqual(self.inv.get_display_name(), INV_TITLE)
+
+    def test_get_display_name_no_title(self):
+        """Test get_display_name() with no title"""
+        self.inv.title = ''
+        self.assertEqual(self.inv.get_display_name(), INV_IDENTIFIER)
 
 
 class TestStudy(SamplesheetsModelTestBase):
@@ -572,7 +581,7 @@ class TestStudy(SamplesheetsModelTestBase):
             'id': self.study.pk,
             'identifier': STUDY_IDENTIFIER,
             'file_name': STUDY_FILE_NAME,
-            'investigation': self.investigation.pk,
+            'investigation': self.inv.pk,
             'title': STUDY_TITLE,
             'description': DEFAULT_DESCRIPTION,
             'submission_date': None,
@@ -645,7 +654,7 @@ class TestStudy(SamplesheetsModelTestBase):
 
     def test_get_plugin_investigation(self):
         """Test get_plugin() with config set in investigation"""
-        self.investigation.comments = {CONFIG_LABEL_CREATE: 'bih_germline'}
+        self.inv.comments = {sc.ISA_COMM_STUDY_CONFIG_CREATE: 'bih_germline'}
         self.assertIsInstance(
             self.study.get_plugin(),
             SampleSheetStudyPluginPoint.get_plugin(
@@ -656,7 +665,7 @@ class TestStudy(SamplesheetsModelTestBase):
     def test_get_plugin_override(self):
         """Test get_plugin() with config set in study override"""
         self.study.comments = {
-            ISA_META_STUDY_PLUGIN: 'samplesheets_study_germline'
+            sc.ISA_META_STUDY_PLUGIN: 'samplesheets_study_germline'
         }
         self.assertIsInstance(
             self.study.get_plugin(),
@@ -668,15 +677,15 @@ class TestStudy(SamplesheetsModelTestBase):
     def test_get_plugin_override_invalid(self):
         """Test get_plugin() with invalid config name set in study override"""
         self.study.comments = {
-            ISA_META_STUDY_PLUGIN: 'samplesheets_study_NONEXISTENT_NAME'
+            sc.ISA_META_STUDY_PLUGIN: 'samplesheets_study_NONEXISTENT_NAME'
         }
         self.assertIsNone(self.study.get_plugin())
 
     def test_get_plugin_both(self):
         """Test get_plugin() with investigation and study configs"""
-        self.investigation.comments = {CONFIG_LABEL_CREATE: 'bih_germline'}
+        self.inv.comments = {sc.ISA_COMM_STUDY_CONFIG_CREATE: 'bih_germline'}
         self.study.comments = {
-            ISA_META_STUDY_PLUGIN: 'samplesheets_study_cancer'
+            sc.ISA_META_STUDY_PLUGIN: 'samplesheets_study_cancer'
         }
         self.assertIsInstance(
             self.study.get_plugin(),
@@ -749,7 +758,7 @@ class TestAssay(SamplesheetsModelTestBase):
     """Tests for the Assay model"""
 
     def test_initialization(self):
-        """Test Study initialization"""
+        """Test Assay initialization"""
         expected = {
             'id': self.assay.pk,
             'file_name': ASSAY_FILE_NAME,
@@ -781,16 +790,34 @@ class TestAssay(SamplesheetsModelTestBase):
         self.assertEqual(repr(self.assay), expected)
 
     def test_get_study(self):
-        """Test Assay get_study() function"""
+        """Test get_study()"""
         self.assertEqual(self.assay.get_study(), self.study)
 
     def test_get_project(self):
-        """Test Assay get_project() function"""
+        """Test get_project()"""
         self.assertEqual(self.assay.get_project(), self.project)
 
     def test_get_name(self):
-        """Test Assay get_name() function"""
+        """Test get_name()"""
         self.assertEqual(self.assay.get_name(), 'assay')
+
+    def test_get_display_name(self):
+        """Test get_display_name()"""
+        self.assertEqual(self.assay.get_display_name(), 'Assay')
+
+    def test_get_display_name_custom(self):
+        """Test get_display_name() with custom name in comments"""
+        self.assay.comments = {
+            sc.ISA_META_ASSAY_DISPLAY_NAME: 'Custom Assay Name'
+        }
+        self.assertEqual(self.assay.get_display_name(), 'Custom Assay Name')
+
+    def test_get_display_name_custom_empty(self):
+        """Test get_display_name() with empty custom name"""
+        # Testing with a whitespace as that also counts as empty
+        self.assay.comments = {sc.ISA_META_ASSAY_DISPLAY_NAME: ' '}
+        # We should return the generated name
+        self.assertEqual(self.assay.get_display_name(), 'Assay')
 
     def test_get_plugin(self):
         """Test get_plugin() with measurement/technology type"""
@@ -814,7 +841,9 @@ class TestAssay(SamplesheetsModelTestBase):
 
     def test_get_plugin_force(self):
         """Test get_plugin() with forced plugin in assay comments"""
-        self.assay.comments = {ISA_META_ASSAY_PLUGIN: PLUGIN_NAME_GENERIC_RAW}
+        self.assay.comments = {
+            sc.ISA_META_ASSAY_PLUGIN: PLUGIN_NAME_GENERIC_RAW
+        }
         plugin = self.assay.get_plugin()
         self.assertIsNotNone(plugin)
         self.assertEqual(plugin.name, PLUGIN_NAME_GENERIC_RAW)
@@ -831,7 +860,9 @@ class TestAssay(SamplesheetsModelTestBase):
             'accession': None,
             'ontology_name': None,
         }
-        self.assay.comments = {ISA_META_ASSAY_PLUGIN: PLUGIN_NAME_GENERIC_RAW}
+        self.assay.comments = {
+            sc.ISA_META_ASSAY_PLUGIN: PLUGIN_NAME_GENERIC_RAW
+        }
         plugin = self.assay.get_plugin()
         self.assertIsNotNone(plugin)
         self.assertEqual(plugin.name, PLUGIN_NAME_GENERIC_RAW)
@@ -847,6 +878,71 @@ class TestAssay(SamplesheetsModelTestBase):
             + f'/assay/{self.assay.sodar_uuid}'
         )
         self.assertEqual(self.assay.get_url(), expected)
+
+    def test_get_save_display_name_dupe(self):
+        """Test save() with duplicate assay name within study"""
+        self.make_assay(
+            file_name='a_assay2.txt',
+            study=self.study,
+            tech_platform=ASSAY_TECH_PLATFORM,
+            tech_type=ASSAY_TECH_TYPE,
+            measurement_type=ASSAY_MEASURE_TYPE,
+            arcs=[],
+            comments={sc.ISA_META_ASSAY_DISPLAY_NAME: 'Assay Name'},
+        )
+        self.assay.comments = {sc.ISA_META_ASSAY_DISPLAY_NAME: 'Assay Name'}
+        with self.assertRaises(ValidationError):
+            self.assay.save()
+
+    def test_get_save_display_name_no_dupe(self):
+        """Test save() with different assay name within study"""
+        self.make_assay(
+            file_name='a_assay2.txt',
+            study=self.study,
+            tech_platform=ASSAY_TECH_PLATFORM,
+            tech_type=ASSAY_TECH_TYPE,
+            measurement_type=ASSAY_MEASURE_TYPE,
+            arcs=[],
+            comments={sc.ISA_META_ASSAY_DISPLAY_NAME: 'Assay Name2'},
+        )
+        self.assay.comments = {sc.ISA_META_ASSAY_DISPLAY_NAME: 'Assay Name'}
+        self.assay.save()  # No exception should be raised
+
+    def test_get_save_display_name_dupe_empty(self):
+        """Test save() with duplicate empty assay name within study"""
+        self.make_assay(
+            file_name='a_assay2.txt',
+            study=self.study,
+            tech_platform=ASSAY_TECH_PLATFORM,
+            tech_type=ASSAY_TECH_TYPE,
+            measurement_type=ASSAY_MEASURE_TYPE,
+            arcs=[],
+            comments={sc.ISA_META_ASSAY_DISPLAY_NAME: ''},
+        )
+        self.assay.comments = {sc.ISA_META_ASSAY_DISPLAY_NAME: ''}
+        self.assay.save()  # No exception should be raised
+
+    def test_get_save_display_name_dupe_other_study(self):
+        """Test save() with duplicate assay name in another study"""
+        study2 = self.make_study(
+            identifier=STUDY_IDENTIFIER + '2',
+            file_name='s_study2.txt',
+            investigation=self.inv,
+            title=STUDY_TITLE + '2',
+            description=DEFAULT_DESCRIPTION,
+            comments=DEFAULT_COMMENTS,
+        )
+        self.make_assay(
+            file_name='a_assay2.txt',
+            study=study2,
+            tech_platform=ASSAY_TECH_PLATFORM,
+            tech_type=ASSAY_TECH_TYPE,
+            measurement_type=ASSAY_MEASURE_TYPE,
+            arcs=[],
+            comments={sc.ISA_META_ASSAY_DISPLAY_NAME: 'Assay Name'},
+        )
+        self.assay.comments = {sc.ISA_META_ASSAY_DISPLAY_NAME: 'Assay Name'}
+        self.assay.save()  # No exception should be raised
 
 
 class TestSource(SamplesheetsModelTestBase):
@@ -1202,7 +1298,7 @@ class TestGenericMaterialManager(SamplesheetsModelTestBase):
             SODAR_CONSTANTS['PROJECT_TYPE_PROJECT'],
             parent=None,
         )
-        self.investigation2 = self.make_investigation(
+        self.inv2 = self.make_investigation(
             identifier='Other Investigation',
             file_name='i_Investigation_alt.txt',
             project=self.project2,
@@ -1213,7 +1309,7 @@ class TestGenericMaterialManager(SamplesheetsModelTestBase):
         self.study2 = self.make_study(
             identifier='Other Study',
             file_name='s_Study_alt.txt',
-            investigation=self.investigation2,
+            investigation=self.inv2,
             title='Other Study Title',
             description=DEFAULT_DESCRIPTION,
             comments=DEFAULT_COMMENTS,
@@ -1454,8 +1550,8 @@ class TestISATab(SamplesheetsModelTestBase):
         self.isatab = self.make_isatab(
             project=self.project,
             data=ISATAB_DATA,
-            investigation_uuid=self.investigation.sodar_uuid,
-            archive_name=self.investigation.archive_name,
+            investigation_uuid=self.inv.sodar_uuid,
+            archive_name=self.inv.archive_name,
             tags=[],
             parser_version=DEFAULT_PARSER_VERSION,
             user=self.user_owner,
@@ -1468,10 +1564,11 @@ class TestISATab(SamplesheetsModelTestBase):
             'id': self.isatab.pk,
             'project': self.project.pk,
             'data': ISATAB_DATA,
-            'investigation_uuid': self.investigation.sodar_uuid,
-            'archive_name': self.investigation.archive_name,
+            'investigation_uuid': self.inv.sodar_uuid,
+            'archive_name': self.inv.archive_name,
             'tags': [],
             'parser_version': DEFAULT_PARSER_VERSION,
+            'sodar_version': site.__version__,
             'user': self.user_owner.pk,
             'extra_data': {},
             'description': ISATAB_DESC,
@@ -1505,7 +1602,7 @@ class TestISATab(SamplesheetsModelTestBase):
     def test_get_name(self):
         """Test get_name()"""
         expected = '{} ({})'.format(
-            self.investigation.title,
+            self.inv.title,
             timezone.localtime(self.isatab.date_created).strftime(
                 '%Y-%m-%d %H:%M:%S'
             ),
@@ -1514,10 +1611,10 @@ class TestISATab(SamplesheetsModelTestBase):
 
     def test_get_name_no_title(self):
         """Test get_name() with no title"""
-        self.investigation.title = ''
-        self.investigation.save()
+        self.inv.title = ''
+        self.inv.save()
         expected = '{} ({})'.format(
-            self.investigation.archive_name.split('.')[0],
+            self.inv.archive_name.split('.')[0],
             timezone.localtime(self.isatab.date_created).strftime(
                 '%Y-%m-%d %H:%M:%S'
             ),
@@ -1526,8 +1623,8 @@ class TestISATab(SamplesheetsModelTestBase):
 
     def test_get_name_no_archive(self):
         """Test get_name() with no title or archive name"""
-        self.investigation.title = ''
-        self.investigation.save()
+        self.inv.title = ''
+        self.inv.save()
         self.isatab.archive_name = ''
         expected = '{} ({})'.format(
             self.project.title,

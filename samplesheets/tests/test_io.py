@@ -5,9 +5,12 @@ import io
 import os
 import warnings
 
+from copy import deepcopy
+from importlib import import_module
 from typing import Optional
 from zipfile import ZipFile
 
+import altamisa
 from altamisa.exceptions import (
     ModerateIsaValidationWarning,
     AdvisoryIsaValidationWarning,
@@ -20,7 +23,9 @@ from altamisa.isatab import (
     models as isa_models,
 )
 
+from django.conf import settings
 from django.test import override_settings
+from django.urls import reverse
 
 from test_plus.test import TestCase
 
@@ -32,8 +37,12 @@ from projectroles.tests.test_models import (
     RoleAssignmentMixin,
 )
 
+import samplesheets.constants as sc
 from samplesheets.models import Investigation, ISATab
 from samplesheets.io import SampleSheetIO
+
+
+site = import_module(settings.SITE_PACKAGE)
 
 
 # Local constants
@@ -41,6 +50,7 @@ SHEET_DIR = os.path.dirname(__file__) + '/isatab/'
 SHEET_DIR_SPECIAL = os.path.dirname(__file__) + '/isatab_special/'
 SHEET_NAME = 'BII-I-1_edited.zip'
 SHEET_PATH = SHEET_DIR + SHEET_NAME
+SHEET_PATH_META = SHEET_DIR_SPECIAL + 'i_small2_export_metadata.zip'
 WARN_MSG = 'Test warning 1'
 WARN_MSG2 = 'Test warning 2'
 
@@ -485,6 +495,59 @@ class TestSampleSheetIOImport(SampleSheetIOTestBase):
         out_data = self.sheet_io._import_publications(in_data)
         self.assertEqual(len(out_data), len(in_data))
 
+    def test_import_isa_metadata(self):
+        """Test import_isa() with SODAR metadata"""
+        sheet_io = SampleSheetIO(warn=False, allow_critical=True)
+        zf = ZipFile(os.fsdecode(SHEET_PATH_META))
+        inv = sheet_io.import_isa(
+            sheet_io.get_isa_from_zip(zf),
+            self.project,
+            archive_name=zf.filename,
+            user=self.user_owner,
+            save_isa=False,
+        )
+        study = inv.studies.first()
+        assay = study.assays.first()
+
+        # Sanity check for a non-metadata field
+        grant_key = 'Study Grant Number'
+        self.assertIn(grant_key, study.comments)
+        self.assertIn(f'Comment[{grant_key}]', study.headers)
+
+        # SODAR export-only metadata (included now, stripped at end of import)
+        self.assertIn(sc.ISA_META_PROJECT_UUID, inv.comments)
+        self.assertIn(f'Comment[{sc.ISA_META_PROJECT_UUID}]', inv.headers)
+        self.assertIn(sc.ISA_META_STUDY_UUID, study.comments)
+        self.assertIn(f'Comment[{sc.ISA_META_STUDY_UUID}]', study.headers)
+        self.assertIn(sc.ISA_META_ASSAY_UUID, assay.comments)
+        self.assertIn(f'Comment[{sc.ISA_META_ASSAY_UUID}]', assay.headers)
+
+    def test_import_isa_metadata_version(self):
+        """Test import_isa() with SODAR metadata and saved version"""
+        self.assertEqual(Investigation.objects.count(), 0)
+        self.assertEqual(ISATab.objects.count(), 0)
+
+        sheet_io = SampleSheetIO(warn=False, allow_critical=True)
+        zf = ZipFile(os.fsdecode(SHEET_PATH_META))
+        inv = sheet_io.import_isa(
+            sheet_io.get_isa_from_zip(zf),
+            self.project,
+            archive_name=zf.filename,
+            user=self.user_owner,
+            save_isa=True,  # Explicitly save metadata
+        )
+
+        # SODAR export-only metadata should be stripped
+        self.assertIn(sc.ISA_META_PROJECT_UUID, inv.comments)
+        self.assertIn(f'Comment[{sc.ISA_META_PROJECT_UUID}]', inv.headers)
+        # Fields should also appear in saved version
+        self.assertEqual(ISATab.objects.count(), 1)
+        isa_ver = ISATab.objects.first()
+        inv_data = isa_ver.data['investigation']['tsv']
+        self.assertIn(f'Comment[{sc.ISA_META_PROJECT_UUID}]', inv_data)
+        self.assertIn(f'Comment[{sc.ISA_META_STUDY_UUID}]', inv_data)
+        self.assertIn(f'Comment[{sc.ISA_META_ASSAY_UUID}]', inv_data)
+
 
 class TestSampleSheetIOImportWarnings(SampleSheetIOTestBase):
     """Tests for sample sheet import warning handling"""
@@ -493,7 +556,7 @@ class TestSampleSheetIOImportWarnings(SampleSheetIOTestBase):
         super().setUp()
         self.sheet_io = SampleSheetIO(warn=True, allow_critical=True)
         # Import investigation so we have an object for _handle_warnings()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         # Mock warnings
         self.warnings = [
             Warning(ModerateIsaValidationWarning()),
@@ -515,7 +578,7 @@ class TestSampleSheetIOImportWarnings(SampleSheetIOTestBase):
         with warnings.catch_warnings(record=True) as w:
             warnings.warn(WARN_MSG, ModerateIsaValidationWarning)
             warnings.warn(WARN_MSG2, AdvisoryIsaValidationWarning)
-            self.sheet_io._handle_warnings(w, self.investigation)
+            self.sheet_io._handle_warnings(w, self.inv)
         expected = {
             'investigation': [
                 {
@@ -541,7 +604,7 @@ class TestSampleSheetIOImportWarnings(SampleSheetIOTestBase):
         with warnings.catch_warnings(record=True) as w:
             warnings.warn(WARN_MSG, ModerateIsaValidationWarning)
             warnings.warn(WARN_MSG2, CriticalIsaValidationWarning)
-            self.sheet_io._handle_warnings(w, self.investigation)
+            self.sheet_io._handle_warnings(w, self.inv)
         expected = {
             'investigation': [
                 {
@@ -568,7 +631,7 @@ class TestSampleSheetIOImportWarnings(SampleSheetIOTestBase):
         with warnings.catch_warnings(record=True) as w:
             warnings.warn(WARN_MSG, ModerateIsaValidationWarning)
             warnings.warn(WARN_MSG2, AdvisoryIsaValidationWarning)
-            self.sheet_io._handle_warnings(w, self.investigation)
+            self.sheet_io._handle_warnings(w, self.inv)
         expected = {
             'investigation': [
                 {
@@ -592,7 +655,9 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
     def setUp(self):
         super().setUp()
         self.sheet_io = SampleSheetIO(warn=False, allow_critical=True)
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.assay = self.study.assays.first()
         self.p_id = f'p{self.project.pk}'
 
     def test_export_value(self):
@@ -600,7 +665,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
         # TODO: String value (see issue #434)
         # TODO: List value (see issue #434)
         # Dict value (ontology term reference)
-        in_data = self.investigation.studies.first().study_design[0]['type']
+        in_data = self.inv.studies.first().study_design[0]['type']
         out_data = self.sheet_io._export_val(in_data)
         expected = isa_models.OntologyTermRef(
             name=in_data['name'],
@@ -611,7 +676,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_comments(self):
         """Test _export_comments()"""
-        in_data = self.investigation.studies.first().comments
+        in_data = self.inv.studies.first().comments
         out_data = self.sheet_io._export_comments(in_data)
         expected = tuple(
             isa_models.Comment(name=k, value=v) for k, v in in_data.items()
@@ -620,7 +685,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_publications(self):
         """Test _export_publication()"""
-        in_data = self.investigation.publications
+        in_data = self.inv.publications
         out_data = self.sheet_io._export_publications(in_data)
         expected = tuple(
             isa_models.PublicationInfo(
@@ -638,7 +703,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_contacts(self):
         """Test _export_contacts()"""
-        in_data = self.investigation.contacts
+        in_data = self.inv.contacts
         out_data = self.sheet_io._export_contacts(in_data)
         expected = tuple(
             isa_models.ContactInfo(
@@ -660,7 +725,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_source_refs(self):
         """Test _export_source_refs()"""
-        in_data = self.investigation.ontology_source_refs
+        in_data = self.inv.ontology_source_refs
         out_data = self.sheet_io._export_source_refs(in_data)
         expected = {
             v['name']: isa_models.OntologyRef(
@@ -677,7 +742,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_study_design(self):
         """Test _export_study_design()"""
-        study = self.investigation.studies.get(identifier='BII-S-1')
+        study = self.inv.studies.get(identifier='BII-S-1')
         in_data = study.study_design
         out_data = self.sheet_io._export_study_design(in_data)
         expected = tuple(
@@ -694,7 +759,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_characteristics(self):
         """Test _export_characteristics()"""
-        study = self.investigation.studies.get(identifier='BII-S-1')
+        study = self.inv.studies.get(identifier='BII-S-1')
         in_data = study.materials.get(
             unique_name=f'{self.p_id}-s0-source-culture1'
         ).characteristics
@@ -715,7 +780,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_factors(self):
         """Test _export_factors()"""
-        in_data = self.investigation.studies.get(identifier='BII-S-1').factors
+        in_data = self.inv.studies.get(identifier='BII-S-1').factors
         out_data = self.sheet_io._export_factors(in_data)
         expected = {
             k: isa_models.FactorInfo(
@@ -730,7 +795,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_factor_vals(self):
         """Test _export_factor_vals()"""
-        study = self.investigation.studies.get(identifier='BII-S-1')
+        study = self.inv.studies.get(identifier='BII-S-1')
         in_data = study.materials.get(
             unique_name=f'{self.p_id}-s0-sample-C-0.07-aliquot1'
         ).factor_values
@@ -747,7 +812,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_parameters(self):
         """Test _export_parameters()"""
-        study = self.investigation.studies.get(identifier='BII-S-1')
+        study = self.inv.studies.get(identifier='BII-S-1')
         in_data = study.protocols.get(name='metabolite extraction').parameters
         out_data = self.sheet_io._export_parameters(in_data)
         expected = {p['name']: self.sheet_io._export_val(p) for p in in_data}
@@ -755,7 +820,7 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
 
     def test_export_param_values(self):
         """Test _export_param_values()"""
-        study = self.investigation.studies.get(identifier='BII-S-1')
+        study = self.inv.studies.get(identifier='BII-S-1')
         in_data = study.processes.get(
             unique_name=f'{self.p_id}-s0-a0-metabolite extraction-2-1'
         ).parameter_values
@@ -773,3 +838,117 @@ class TestSampleSheetIOExport(SampleSheetIOTestBase):
             for k, v in in_data.items()
         )
         self.assertEqual(out_data, expected)
+
+    def test_update_isa_export_comments_inv(self):
+        """Test _update_isa_export_comments() with investigation"""
+        exp_com = deepcopy(self.inv.comments)
+        exp_head = deepcopy(self.inv.headers)
+        self.sheet_io._update_isa_export_comments(self.inv, False)
+        self.assertEqual(self.inv.comments, exp_com)
+        self.assertEqual(self.inv.headers, exp_head)
+
+    def test_update_isa_export_comments_inv_meta(self):
+        """Test _update_isa_export_comments() with investigation and metadata"""
+        exp_com = deepcopy(self.inv.comments)
+        host = 'http://127.0.0.1:8000'
+        project_url = reverse(
+            'projectroles:detail',
+            kwargs={'project': self.project.sodar_uuid},
+        )
+        m = {
+            sc.ISA_META_ALTAMISA_VERSION: altamisa.__version__,
+            sc.ISA_META_INVESTIGATION_UUID: str(self.inv.sodar_uuid),
+            sc.ISA_META_PROJECT_FULL_TITLE: self.project.full_title,
+            sc.ISA_META_PROJECT_URL: host + project_url,
+            sc.ISA_META_PROJECT_UUID: str(self.project.sodar_uuid),
+            sc.ISA_META_SAVE_TIMESTAMP: '',
+            sc.ISA_META_SODAR_SITE_INSTANCE: 'SODAR Dev Site',
+            sc.ISA_META_SODAR_SITE_URL: host,
+            sc.ISA_META_SODAR_SERVER_VERSION: site.__version__,
+        }
+        exp_com.update(m)
+        exp_head = deepcopy(self.inv.headers)
+        exp_head += [f'Comment[{k}]' for k in sc.ISA_META_INV_EXPORT_KEYS]
+
+        self.sheet_io._update_isa_export_comments(self.inv, True)
+        # Patch timestamp
+        exp_com[sc.ISA_META_SAVE_TIMESTAMP] = self.inv.comments[
+            sc.ISA_META_SAVE_TIMESTAMP
+        ]
+        self.assertEqual(self.inv.comments, exp_com)
+        self.assertEqual(self.inv.headers, exp_head)
+
+    def test_update_isa_export_comments_study(self):
+        """Test _update_isa_export_comments() with study"""
+        exp_com = deepcopy(self.study.comments)
+        exp_head = deepcopy(self.study.headers)
+        self.sheet_io._update_isa_export_comments(self.study, False)
+        self.assertEqual(self.study.comments, exp_com)
+        self.assertEqual(self.study.headers, exp_head)
+
+    def test_update_isa_export_comments_study_metadata(self):
+        """Test _update_isa_export_comments() with study and metadata"""
+        exp_com = deepcopy(self.study.comments)
+        exp_com[sc.ISA_META_STUDY_UUID] = str(self.study.sodar_uuid)
+        exp_head = deepcopy(self.study.headers)
+        exp_head.append(f'Comment[{sc.ISA_META_STUDY_UUID}]')
+        self.sheet_io._update_isa_export_comments(self.study, True)
+        self.assertEqual(self.study.comments, exp_com)
+        self.assertEqual(self.study.headers, exp_head)
+
+    def test_update_isa_export_comments_assay(self):
+        """Test _update_isa_export_comments() with assay"""
+        exp_com = deepcopy(self.assay.comments)
+        exp_head = deepcopy(self.assay.headers)
+        self.sheet_io._update_isa_export_comments(self.assay, False)
+        self.assertEqual(self.assay.comments, exp_com)
+        self.assertEqual(self.assay.headers, exp_head)
+
+    def test_update_isa_export_comments_assay_metadata(self):
+        """Test _update_isa_export_comments() with assay and metadata"""
+        exp_com = deepcopy(self.assay.comments)
+        exp_com[sc.ISA_META_ASSAY_UUID] = str(self.assay.sodar_uuid)
+        exp_head = deepcopy(self.assay.headers)
+        exp_head.append(f'Comment[{sc.ISA_META_ASSAY_UUID}]')
+        self.sheet_io._update_isa_export_comments(self.assay, True)
+        self.assertEqual(self.assay.comments, exp_com)
+        self.assertEqual(self.assay.headers, exp_head)
+
+    def test_export_isa_meta(self):
+        """Test export_isa() with metadata"""
+        export_data = self.get_flat_export_data(
+            self.sheet_io.export_isa(self.inv, include_meta=True)
+        )
+        # Assert selected metadata is present
+        inv_data = export_data['i_investigation.txt']
+        self.assertIn(
+            f'Comment[{sc.ISA_META_PROJECT_UUID}]\t{self.project.sodar_uuid}',
+            inv_data,
+        )
+        self.assertIn(
+            f'Comment[{sc.ISA_META_STUDY_UUID}]\t{self.study.sodar_uuid}',
+            inv_data,
+        )
+        self.assertIn(
+            f'Comment[{sc.ISA_META_ASSAY_UUID}]\t{self.assay.sodar_uuid}',
+            inv_data,
+        )
+
+    def test_export_isa_no_meta(self):
+        """Test export_isa() without metadata"""
+        export_data = self.get_flat_export_data(
+            self.sheet_io.export_isa(self.inv, include_meta=False)
+        )
+        inv_data = export_data['i_investigation.txt']
+        self.assertNotIn(
+            f'Comment[{sc.ISA_META_PROJECT_UUID}]\t{self.project.sodar_uuid}',
+            inv_data,
+        )
+        self.assertNotIn(
+            f'Comment[{sc.ISA_META_STUDY_UUID}]\t{self.study.sodar_uuid}',
+            inv_data,
+        )
+        self.assertNotIn(
+            f'Comment[{sc.ISA_META_ASSAY_UUID}]\t{self.assay.sodar_uuid}',
+            inv_data,
+        )

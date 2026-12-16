@@ -184,7 +184,8 @@ div.sodar-ss-data-card-title {
 .sodar-ss-header-input-group button,
 .sodar-ss-header-input-group a {
   height: 30px;
-  padding-top: 3px;
+  line-height: 25px;
+  padding-top: 2px;
 }
 .sodar-ss-header-input-group input {
   height: 30px;

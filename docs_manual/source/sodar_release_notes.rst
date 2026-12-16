@@ -8,6 +8,69 @@ list of changes in current and previous releases, see the
 :ref:`full changelog<sodar_changelog>`.
 
 
+v1.4.0 (2026-12-16)
+===================
+
+Major feature release for ManGO integration, Shared Data app, ISA-Tab metadata
+editing, SODAR v1.5 upgrade, etc.
+
+- :ref:`Add ManGO integration <ext_tool_mango>`
+- :ref:`Add shareddata app <app_shareddata>`
+- :ref:`Add investigation, study and assay metadata editing <app_samplesheets_edit_props>`
+- :ref:`Add investigation, study and assay comment editing <app_samplesheets_edit_props>`
+- :ref:`Add custom assay display name support <metadata_advanced_assay_name>`
+- :ref:`Add SODAR metadata to ISA-Tab exports and version saving <metadata_advanced_sodar_export>`
+- Add ISA-Tab versions SODAR version storage and displaying
+- :ref:`Add support for study and assay renaming on sample sheet replace <app_samplesheets_create_replace>`
+- Add support for study and assay renaming for landing zones
+- :ref:`Add edit finish cache updating <app_samplesheets_edit_finish>`
+- :ref:`Add cache update controls for samplesheets REST API views <api_samplesheets>`
+- :ref:`Add sheet cache update REST API view <api_samplesheets>`
+- :ref:`Add setzonepaths management command <admin_commands_sodar>`
+- Add Python v3.14 support
+- Update sample sheet edit mode controls
+- Update iRODS file access controls
+- :ref:`Upgrade Sample Sheets REST API version to v1.3 <api_samplesheets_version_1_3>`
+- Upgrade to Node.js v26
+- Upgrade to SODAR Core v1.5.2
+- Remove samplesheets legacy Vue2 app
+- Remove Python v3.11 support
+- `SODAR Core v1.5 updates <https://sodar-core.readthedocs.io/en/latest/major_changes.html>`_
+
+:ref:`Administrator upgrade guide for v1.4 <admin_upgrade_v1.4>`
+
+REST API Updates
+----------------
+
+- Sample Sheets API
+    * Current version: ``1.3`` (non-breaking changes)
+    * Allowed versions: ``1.0``, ``1.1``, ``1.2``, ``1.3``
+    * ``IrodsDataRequestAcceptAPIView``
+        + Add ``update_cache`` field
+    * ``SheetCacheUpdateAPIView``
+        + Add view
+    * ``SheetISAExportAPIView``
+        + Add ``include_meta`` field
+    * ``SheetImportAPIView``
+        + Add ``update_cache`` field
+
+
+v1.3.4 (2026-12-08)
+===================
+
+Hotfix release.
+
+- Update REST API documentation datetime field descriptions (*)
+- Fix unwanted sheet version deletion on restore failure (*)
+- Fix uncaught exceptions in sheet config restore (*)
+- Fix user display config settings not cleared on display config rebuild (*)
+- Fix vueapp and vue3app iRODS dir modal responsiveness (*)
+- Fix sporadic samplesheets testing failures (*)
+- Upgrade critical dependencies
+
+(*) Patched from v1.4 dev.
+
+
 v1.3.3 (2026-09-25)
 ===================
 
@@ -55,7 +118,7 @@ v1.3.0 (2026-08-21)
 
 Major feature release for samplesheets Vue3 app, SODAR Core v1.4 upgrade, etc.
 
-- :ref:`Add samplesheets Vue3 app <app_samplesheets_vue3>`
+- Add samplesheets Vue3 app
 - :ref:`Add django-axes support for login security <admin_settings_core>`
 - :ref:`Add fixirodstickets management command <admin_commands_sodar>`
 - Add Python v3.12 and v3.13 support

@@ -58,19 +58,15 @@ THIRD_PARTY_APPS = [
     'rules.apps.AutodiscoverRulesConfig',  # Django rules engine
     'djangoplugins',  # Django plugins
     'martor',  # For markdown
-    'pagedown',  # For markdown
-    'markupfield',  # For markdown
     'rest_framework',  # For API views
     'knox',  # For token auth
     'social_django',  # For OIDC authentication
     'axes',  # Django-axes for login security
-    'docs',  # For the online user documentation/manual
     'dal',  # For user search combo box
     'dal_select2',
     'dj_iconify.apps.DjIconifyConfig',  # Iconify for SVG icons
     'drf_spectacular',  # OpenAPI schema generation
-    'webpack_loader',  # For Vue2 app webpack integration
-    'django_vite',  # For Vue3 app vite integration
+    'django_vite',  # For vue3app vite integration
     # SODAR Core apps
     # Project apps
     'projectroles.apps.ProjectrolesConfig',
@@ -99,6 +95,7 @@ LOCAL_APPS = [
     'irodsinfo.apps.IrodsinfoConfig',
     'ontologyaccess.apps.OntologyaccessConfig',
     'isatemplates.apps.IsatemplatesConfig',
+    'shareddata.apps.ShareddataConfig',
     # Samplesheets study sub-apps
     'samplesheets.studyapps.germline.apps.GermlineConfig',
     'samplesheets.studyapps.cancer.apps.CancerConfig',
@@ -179,7 +176,7 @@ REDIS_URL = env.str('REDIS_URL', 'redis://127.0.0.1:6379/0')
 # http://en.wikipedia.org/wiki/List_of_tz_zones_by_name
 # although not all choices may be available on all operating systems.
 # In a Windows environment this must be set to your system time zone.
-TIME_ZONE = 'Europe/Berlin'
+TIME_ZONE = env.str('TIME_ZONE', 'Europe/Berlin')
 
 # See: https://docs.djangoproject.com/en/5.2/ref/settings/#language-code
 LANGUAGE_CODE = 'en-us'
@@ -238,13 +235,6 @@ STATICFILES_FINDERS = [
 ]
 # Iconify SVG icons
 ICONIFY_JSON_ROOT = os.path.join(STATIC_ROOT, 'iconify')
-# Vue2 app Webpack loading
-WEBPACK_LOADER = {
-    'SAMPLESHEETS': {
-        # 'BUNDLE_DIR_NAME': 'samplesheets-vue/',
-        'STATS_FILE': ROOT_DIR('samplesheets/vueapp/webpack-stats.json'),
-    }
-}
 # Vue3 app Vite setup
 DJANGO_VITE = {
     'default': {
@@ -356,6 +346,7 @@ MARTOR_ENABLE_CONFIGS = {
     'spellcheck': 'false',
     'hljs': 'false',
 }
+MARTOR_PREVIEW_PLACEHOLDER = 'Markdown preview'
 # By default, martor loads bootstrap v5. We don't want that, so we supply an
 # alternative CSS file.
 MARTOR_ALTERNATIVE_CSS_FILE_THEME = 'projectroles/css/martor_theme.css'
@@ -627,13 +618,6 @@ LOGGING = set_logging(LOGGING_LEVEL)
 ENABLE_SENTRY = env.bool('ENABLE_SENTRY', False)
 
 
-# Django-docs Settings
-# ------------------------------------------------------------------------------
-
-# Note: for serving to work, the docs have to be built after deployment.
-DOCS_ROOT = ROOT_DIR.path('docs_manual/build/html/')
-# DOCS_ACCESS = 'public'  # default
-
 # Local App Settings
 # ------------------------------------------------------------------------------
 
@@ -680,6 +664,7 @@ PROJECTROLES_ENABLE_SEARCH = env.bool('PROJECTROLES_ENABLE_SEARCH', True)
 PROJECTROLES_SEARCH_PAGINATION = env.int('PROJECTROLES_SEARCH_PAGINATION', 5)
 PROJECTROLES_ROLE_PAGINATION = env.int('PROJECTROLES_ROLE_PAGINATION', 15)
 PROJECTROLES_DELEGATE_LIMIT = env.int('PROJECTROLES_DELEGATE_LIMIT', 1)
+PROJECTROLES_TITLE_SLUG_MAX_LEN = env.int('PROJECTROLES_TITLE_SLUG_MAX_LEN', 80)
 PROJECTROLES_DEFAULT_ADMIN = env.str('PROJECTROLES_DEFAULT_ADMIN', 'admin')
 PROJECTROLES_ALLOW_LOCAL_USERS = env.bool(
     'PROJECTROLES_ALLOW_LOCAL_USERS', False
@@ -701,7 +686,11 @@ PROJECTROLES_READ_ONLY_MSG = env.str(
     'This site is currently in read-only mode. Modifying data is not permitted.'
     'This includes landing zone operations.',
 )
+PROJECTROLES_USER_LIST_ENABLE = env.bool('PROJECTROLES_USER_LIST_ENABLE', True)
 PROJECTROLES_SUPPORT_CONTACT = env.str('PROJECTROLES_SUPPORT_CONTACT', None)
+PROJECTROLES_USER_PROFILE_LINK = env.bool(
+    'PROJECTROLES_USER_PROFILE_LINK', True
+)
 
 # Warn about unsupported browsers (IE)
 PROJECTROLES_BROWSER_WARNING = True
@@ -750,8 +739,10 @@ IRODS_USER = env.str('IRODS_USER', 'rods')
 IRODS_PASS = env.str('IRODS_PASS', 'rods')
 # iRODS server checksum hash scheme (MD5 or SHA256)
 IRODS_HASH_SCHEME = env.str('IRODS_HASH_SCHEME', 'MD5')
+# iRODS zone collections (do not change after initial deployment)
 IRODS_SAMPLE_COLL = env.str('IRODS_SAMPLE_COLL', 'sample_data')
 IRODS_LANDING_ZONE_COLL = env.str('IRODS_LANDING_ZONE_COLL', 'landing_zones')
+IRODS_SHARED_DATA_COLL = env.str('IRODS_SHARED_DATA_COLL', 'shared_data')
 # Enable entry point for custom local auth for iRODS users if no LDAP is in use
 IRODS_SODAR_AUTH = env.bool('IRODS_SODAR_AUTH', False)
 # Default iRODS environment for backend and client connections
@@ -776,6 +767,12 @@ IRODS_WEBDAV_URL_ANON_TMPL = re.sub(
 )
 IRODS_WEBDAV_USER_ANON = env.str('IRODS_WEBDAV_USER_ANON', 'ticket')
 IRODS_WEBDAV_IGV_PROXY = env.bool('IRODS_WEBDAV_IGV_PROXY', False)
+
+# ManGO settings
+MANGO_ENABLE = env.bool('MANGO_ENABLE', False)
+MANGO_URL = env.str(
+    'MANGO_URL', 'http://127.0.0.1:3000/mango/collection/browse'
+)
 
 
 # Irodsbackend settings
@@ -802,8 +799,6 @@ SHEETS_ENABLE_STUDY_TABLE_CACHE = env.bool(
 )
 # iRODS file query limit
 SHEETS_IRODS_LIMIT = env.int('SHEETS_IRODS_LIMIT', 50)
-# Minimum edit config version
-SHEETS_CONFIG_VERSION = '0.8.0'
 # Min default column width
 SHEETS_MIN_COLUMN_WIDTH = env.int('SHEETS_MIN_COLUMN_WIDTH', 100)
 # Max default column width

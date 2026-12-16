@@ -7,7 +7,7 @@ import {
   BModal
 } from 'bootstrap-vue-next'
 
-import ModalHeader from '@/components/modals/ModalHeader.vue'
+import ModalHeader from '@/components/modals/include/ModalHeader.vue'
 import { useAppStore } from '@/stores/appStore.ts'
 import { useEditStore } from '@/stores/editStore.ts'
 
@@ -117,7 +117,7 @@ defineExpose({ show })
             variant="primary"
             id="sodar-ss-version-btn-update"
             @click="hideModal(true)">
-          <i class="iconify" data-icon="mdi:check-bold"></i> Update
+          <i class="iconify" data-icon="mdi:content-save"></i> Save
         </BButton>
       </BButtonGroup>
     </div>

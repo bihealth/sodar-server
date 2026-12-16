@@ -16,11 +16,10 @@ from django.http import HttpResponse
 from django.urls import reverse
 
 # Projectroles dependency
-from projectroles.app_settings import AppSettingAPI
-from projectroles.models import Project, SODARUser
+from projectroles.models import Project
 from projectroles.plugins import PluginAPI
 
-from samplesheets.constants import DEFAULT_EXTERNAL_LINK_LABELS
+import samplesheets.constants as sc
 
 # NOTE: Can't import samplesheets models for type hints due to circular import
 # TODO: Refactor utils into models and/or other modules where applicable
@@ -31,8 +30,6 @@ plugin_api = PluginAPI()
 
 # Local constants
 ALT_NAMES_COUNT = 3  # Needed for ArrayField hack
-CONFIG_LABEL_CREATE = 'Created With Configuration'
-CONFIG_LABEL_OPEN = 'Last Opened With Configuration'
 NAME_FIELDS = ['name', 'protocol']
 
 
@@ -63,26 +60,6 @@ def get_sample_colls(investigation: Any) -> list[str]:
             for assay in study.assays.all():
                 ret.append(irods_backend.get_sub_path(assay))
     return ret
-
-
-def compare_inv_replace(inv1: Any, inv2: Any) -> bool:
-    """
-    Compare investigations for critical differences for replacing.
-
-    :param inv1: Investigation object
-    :param inv2: Investigation object
-    :return: Bool
-    """
-    try:
-        for study1 in inv1.studies.all():
-            study2 = inv2.studies.get(
-                identifier=study1.identifier, file_name=study1.file_name
-            )
-            for assay1 in study1.assays.all():
-                study2.assays.get(file_name=assay1.file_name)
-    except Exception:
-        return False
-    return True
 
 
 def get_index_by_header(
@@ -216,8 +193,8 @@ def get_comments(obj: Any) -> Optional[dict]:
         if k in ret:
             ret[k] = get_config_name(ret[k])
 
-    _clean_config(CONFIG_LABEL_CREATE)
-    _clean_config(CONFIG_LABEL_OPEN)
+    _clean_config(sc.ISA_COMM_STUDY_CONFIG_CREATE)
+    _clean_config(sc.ISA_COMM_STUDY_CONFIG_OPEN)
     return ret
 
 
@@ -349,38 +326,6 @@ def clean_sheet_dir_name(name: str) -> str:
     return re.sub(r'[\s]+', '_', re.sub(r'[^\w\s-]', '', name).strip())
 
 
-def get_webdav_url(project: Project, user: SODARUser) -> Optional[str]:
-    """
-    Return the WebDAV URL for accessing sample data under a specific project.
-    If the project has public guest access with anonymous users enabled, return
-    read-only ticket access URL. If WebDAV is not enabled, return None.
-
-    :param project: Project object
-    :param user: User object for user requesting the URL
-    :return: String or None
-    :raise: ValueError if path is invalid
-    """
-    if not settings.IRODS_WEBDAV_ENABLED:
-        return None
-    if user and user.is_authenticated:
-        return settings.IRODS_WEBDAV_URL.rstrip('/')
-    # TODO: Update for viewer role
-    elif (
-        (not user or user.is_anonymous)
-        and settings.PROJECTROLES_ALLOW_ANONYMOUS
-        and project.public_access
-    ):
-        app_settings = AppSettingAPI()
-        ticket = app_settings.get(
-            'samplesheets', 'public_access_ticket', project=project
-        )
-        if not ticket:
-            return None
-        return settings.IRODS_WEBDAV_URL_ANON_TMPL.format(
-            user=settings.IRODS_WEBDAV_USER_ANON, ticket=ticket, path=''
-        )
-
-
 def get_ext_link_labels() -> dict:
     """
     Return external link labels and URLs. Retrieve from config file set in
@@ -392,7 +337,7 @@ def get_ext_link_labels() -> dict:
     if ext_path and os.path.exists(ext_path):
         with open(ext_path, 'r') as f:
             return json.load(f)
-    return DEFAULT_EXTERNAL_LINK_LABELS
+    return sc.DEFAULT_EXTERNAL_LINK_LABELS
 
 
 def get_latest_file_path(paths: list[str]) -> str:

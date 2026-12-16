@@ -22,6 +22,7 @@ export const URL_DATA_REQUEST_DELETE_PREFIX =
   '/samplesheets/ajax/irods/request/delete/'
 export const URL_DISPLAY_CONFIG_PREFIX = '/samplesheets/ajax/display/update/'
 export const URL_EDIT_FINISH_PREFIX = '/samplesheets/ajax/edit/finish/'
+export const URL_ISA_EXPORT_PREFIX = '/samplesheets/export/isa/'
 export const URL_IRODS_LIST_PREFIX = '/samplesheets/ajax/irods/objects/'
 export const URL_IRODS_STATS_PREFIX = '/irodsbackend/ajax/stats/'
 export const URL_PARSER_WARNING_PREFIX = '/samplesheets/ajax/warnings/'
@@ -29,6 +30,9 @@ export const URL_ROW_DEL_PREFIX = '/samplesheets/ajax/edit/row/delete/'
 export const URL_ROW_INS_PREFIX = '/samplesheets/ajax/edit/row/insert/'
 export const URL_STUDY_LINKS_PREFIX = '/samplesheets/ajax/study/links/'
 export const URL_VERSION_SAVE_PREFIX = '/samplesheets/ajax/version/save/'
+export const URL_INV_UPDATE_PREFIX = '/samplesheets/ajax/investigation/update/'
+export const URL_STUDY_UPDATE_PREFIX = '/samplesheets/ajax/study/update/'
+export const URL_ASSAY_UPDATE_PREFIX = '/samplesheets/ajax/assay/update/'
 
 // Color variants
 export const VARIANT_DANGER = 'danger'
@@ -54,13 +58,17 @@ export const DB_OBJ_CLASS_PROCESS = 'Process'
 export const INV_META_FIELDS = [
   ['Identifier', 'identifier'],
   ['Title', 'title'],
-  ['Description', 'description']
+  ['Description', 'description'],
+  ['Submission Date', 'submission_date'],
+  ['Public Release Date', 'public_release_date'],
 ]
 export const STUDY_META_FIELDS = [
   ['File Name', 'file_name'],
   ['Identifier', 'identifier'],
   ['Title', 'title'],
-  ['Description', 'description']
+  ['Description', 'description'],
+  ['Submission Date', 'submission_date'],
+  ['Public Release Date', 'public_release_date'],
 ]
 export const STUDY_SODAR_FIELDS = [
   ['Display Name', 'display_name'],
@@ -156,6 +164,8 @@ export const EDIT_REGEX: { [key: string]: RegExp } = {
   integer:        /^(([1-9][0-9]*)|(0?))$/, // TODO: TBD: Allow negative?
   name:           /^([A-Za-z0-9-_/]*)$/
 }
+// TODO: Move this under EDIT_REGEX?
+export const EDIT_REGEX_FILE_NAME: RegExp = /^[isa]_[\w\-.]+\.txt$/
 
 // Browse mode text labels
 export const COPY_MSG_SUFFIX = ' copied into clipboard'
@@ -179,10 +189,21 @@ export const CONFIG_PASTE_INVALID_TERM_MSG = 'Invalid term'
 export const CONFIG_PASTE_LIST_ALLOW_MSG = 'List not allowed'
 export const CONFIG_PASTE_OK_MSG = 'Configuration pasted'
 
+export const EDIT_CACHE_TITLE_MSG = 'Changes require a study cache update. ' +
+  'Click on "Finish Editing" once done or select "Update Study Cache" ' +
+  'in the sheet operations dropdown.'
 export const EDIT_MSG_FINISH = 'Finished editing'
+export const EDIT_MSG_FINISH_CACHE = ', cache update initiated'
 export const EDIT_MSG_SAVE = 'Sheet version saved'
 export const EDIT_MSG_SAVE_ERR_PREFIX = 'Error saving version: '
 export const EDIT_MSG_SAVE_FAIL_PREFIX = 'Saving version failed: '
+
+export const INV_UPDATE_OK_MSG = 'Investigation updated'
+export const INV_UPDATE_FAIL_PREFIX = 'Investigation update failed: '
+export const STUDY_UPDATE_OK_MSG = 'Study updated'
+export const STUDY_UPDATE_FAIL_PREFIX = 'Study update failed: '
+export const ASSAY_UPDATE_OK_MSG = 'Assay updated'
+export const ASSAY_UPDATE_FAIL_PREFIX = 'Assay update failed: '
 
 export const NODE_RENAME_MSG = 'A node with the same name already exists in ' +
   'this column. Renaming will replace all values in the fields of the ' +
@@ -221,3 +242,19 @@ export const OBO_ID_ORDO = 'ORDO'
 export const OBO_HEADER_HP = 'hpo terms'
 export const OBO_HEADER_OMIM = 'omim disease'
 export const OBO_HEADER_ORDO = 'orphanet disease'
+
+// SODAR ISA-Tab Metadata
+export const SODAR_ISA_CONFIG_CREATE = 'Created With Configuration'
+export const SODAR_ISA_CONFIG_OPEN = 'Last Opened With Configuration'
+export const SODAR_ISA_STUDY_PLUGIN = 'SODAR Study Plugin'
+export const SODAR_ISA_ASSAY_DISPLAY_NAME = 'SODAR Assay Display Name'
+export const SODAR_ISA_ASSAY_PLUGIN = 'SODAR Assay Plugin'
+
+// SODAR generic assay plugin
+export const SODAR_ISA_ASSAY_MISC = 'SODAR Assay Link MiscFiles'
+export const SODAR_ISA_ASSAY_RESULTS = 'SODAR Assay Link ResultsReports'
+export const SODAR_ISA_ASSAY_PATH_PREFIX = 'SODAR Assay Row Path'
+export const SODAR_ISA_ASSAY_LINK_ROW = 'SODAR Assay Link Row'
+
+// General styling
+export const FORM_CLASS_INVALID = 'text-danger'

@@ -4,6 +4,7 @@ import logging
 import re
 import sys
 
+from celery import Celery
 from irods.exception import CAT_NO_ROWS_FOUND
 from irods.models import DataObject
 from packaging.version import parse as parse_version
@@ -46,6 +47,7 @@ from projectroles.models import (
 )
 from projectroles.plugins import PluginAPI
 from projectroles.views_api import (
+    ServiceUnavailable,
     SODARAPIBaseProjectMixin,
     SODARAPIGenericProjectMixin,
     SODARPageNumberPagination,
@@ -97,8 +99,8 @@ PROJECT_ROLE_GUEST = SODAR_CONSTANTS['PROJECT_ROLE_GUEST']
 APP_NAME = 'samplesheets'
 APP_NAME_PR = 'projectroles'
 SAMPLESHEETS_API_MEDIA_TYPE = 'application/vnd.bihealth.sodar.samplesheets+json'
-SAMPLESHEETS_API_ALLOWED_VERSIONS = ['1.0', '1.1', '1.2']
-SAMPLESHEETS_API_DEFAULT_VERSION = '1.2'
+SAMPLESHEETS_API_ALLOWED_VERSIONS = ['1.0', '1.1', '1.2', '1.3']
+SAMPLESHEETS_API_DEFAULT_VERSION = '1.3'
 CHECKSUM_RE = {
     IRODS_HASH_SCHEME_MD5: re.compile(r'^([a-fA-F\d]{32})$'),
     IRODS_HASH_SCHEME_SHA256: re.compile(r'^([a-fA-F\d]{64})$'),
@@ -111,15 +113,16 @@ FILE_EXISTS_RESTRICT_MSG = (
     'File exist query access restricted: user does not have guest access or '
     'above in any project (SHEETS_API_FILE_EXISTS_RESTRICT=True)'
 )
-FILE_LIST_PAGINATE_VERSION_MSG = 'Pagination not supported in API version 1.0'
-FILE_LIST_COLL_VERSION_MSG = (
-    'Collection listing not supported in API version <1.2'
+SHEETS_VERSION_ERR_MSG = (
+    '{feature} requires samplesheets API version >={min_version}'
 )
-HOST_VERSION_ERR_MSG = (
-    'Field allowed_hosts requires samplesheets API version 1.1 or above'
-)
+CACHE_DISABLE_MSG = 'Sample sheet cache is disabled on this site'
+CACHE_IN_PROGRESS_MSG = 'Cache update is already in progress for project'
+CACHE_NO_IRODS_MSG = 'iRODS collections not created for sample sheets'
+CACHE_NO_SHEETS_MSG = 'No sample sheets in project'
 VERSION_1_1 = parse_version('1.1')
 VERSION_1_2 = parse_version('1.2')
+VERSION_1_3 = parse_version('1.3')
 
 
 # Base Classes and Mixins ------------------------------------------------------
@@ -256,6 +259,19 @@ class SheetISAExportAPIView(
     **URL for JSON export:** ``/samplesheets/api/export/json/{Project.sodar_uuid}``
 
     **Methods:** ``GET``
+
+    **Parameters:**
+
+    - ``include_meta``: Include SODAR-specific export-only metadata ('0' or '1', optional, default=0)
+
+    **Returns:**
+
+    ISA-Tab TSV files wrapped in JSON or Zip archive as attachment, depending on
+    the URL used for querying.
+
+    **Version Changes**:
+
+    - ``1.3``: Add ``include_meta`` field
     """
 
     http_method_names = ['get']
@@ -263,6 +279,14 @@ class SheetISAExportAPIView(
     serializer_class = None
 
     def get(self, request, *args, **kwargs):
+        version = parse_version(request.version)
+        if version < VERSION_1_3 and 'include_meta' in request.GET:
+            raise NotAcceptable(
+                SHEETS_VERSION_ERR_MSG.format(
+                    feature='Field include_meta', min_version=VERSION_1_3
+                )
+            )
+
         project = self.get_project()
         investigation = Investigation.objects.filter(
             project=project, active=True
@@ -270,14 +294,22 @@ class SheetISAExportAPIView(
         if not investigation:
             raise NotFound()
         export_format = 'json'
-        if self.request.get_full_path() == reverse(
-            'samplesheets:api_export_zip',
-            kwargs={'project': project.sodar_uuid},
+        if (
+            reverse(
+                'samplesheets:api_export_zip',
+                kwargs={'project': project.sodar_uuid},
+            )
+            in self.request.get_full_path()
         ):
             export_format = 'zip'
+        include_meta = bool(int(request.GET.get('include_meta', '0')))
+
         try:
-            return self.get_isa_export(project, request, export_format)
+            return self.get_isa_export(
+                project, request, export_format, include_meta=include_meta
+            )
         except Exception as ex:
+            print(ex)
             raise APIException(f'Unable to export ISA-Tab: {ex}')
 
 
@@ -305,14 +337,26 @@ class SheetImportAPIView(
     The request should be in format of ``multipart/form-data``. Content type
     for each file must be provided.
 
+    If replacing the same investigation with multiple sequential requests, it is
+    recommended to call the view with `update_cache='0'` until the last API call
+    in the sequence, for optimal performance.
+
     **URL:** ``/samplesheets/api/import/{Project.sodar_uuid}``
 
     **Methods:** ``POST``
+
+    **Parameters:**
+
+    - ``update_cache``: Update project iRODS cache if SODAR cache is enabled ('0' or '1', optional, default=1)
 
     **Returns:**
 
     - ``detail``: Detail of project success (string)
     - ``sodar_warnings``: SODAR import issue warnings (list of srings, optional)
+
+    **Version Changes**:
+
+    - ``1.3``: Add ``update_cache`` field
     """
 
     http_method_names = ['post']
@@ -321,18 +365,27 @@ class SheetImportAPIView(
 
     def post(self, request, *args, **kwargs):
         """Handle POST request for submitting"""
+        version = parse_version(request.version)
+        if version < VERSION_1_3 and 'update_cache' in request.data:
+            raise NotAcceptable(
+                SHEETS_VERSION_ERR_MSG.format(
+                    feature='Field update_cache', min_version=VERSION_1_3
+                )
+            )
+        if len(request.FILES) == 0:
+            raise ParseError('No files provided')
+
+        sheet_io = SampleSheetIO()
         project = self.get_project()
         if app_settings.get(APP_NAME, 'sheet_sync_enable', project):
             raise ValidationError(
                 'Sheet synchronization enabled in project: import not allowed'
             )
-        sheet_io = SampleSheetIO()
         old_inv = Investigation.objects.filter(
             project=project, active=True
         ).first()
+        update_cache = bool(int(request.data.get('update_cache', '1')))
         zip_file = None
-        if len(request.FILES) == 0:
-            raise ParseError('No files provided')
 
         # Zip file handling
         if len(request.FILES) == 1:
@@ -369,8 +422,9 @@ class SheetImportAPIView(
         if old_inv:
             try:
                 investigation = self.handle_replace(
-                    investigation=investigation,
+                    new_inv=investigation,
                     old_inv=old_inv,
+                    restore=False,
                     tl_event=tl_event,
                 )
                 ex_msg = None
@@ -401,6 +455,7 @@ class SheetImportAPIView(
             action=action,
             tl_event=tl_event,
             isa_version=isa_version,
+            update_cache=update_cache,
         )
         ret_data = {
             'detail': f'Sample sheets {action}d for project '
@@ -431,8 +486,8 @@ class IrodsAccessTicketRetrieveAPIView(
     - ``ticket``: Ticket string for accessing the path (string)
     - ``assay``: Assay UUID (string)
     - ``study``: Study UUID (string)
-    - ``date_created``: Creation datetime (``YYYY-MM-DDThh:mm:ssZ``)
-    - ``date_expires``: Expiry datetime (``YYYY-MM-DDThh:mm:ssZ`` or ``null``)
+    - ``date_created``: Creation datetime (ISO 8601 format)
+    - ``date_expires``: Expiry datetime (ISO 8601 format or ``null``)
     - ``allowed_hosts``: Allowed hosts for ticket access (list)
     - ``user``: UUID of user who created the request (string)
     - ``is_active``: Whether the request is currently active (boolean)
@@ -507,7 +562,7 @@ class IrodsAccessTicketCreateAPIView(
 
     - ``path``: Full iRODS path to collection or data object (string)
     - ``label``: Text label for ticket (string, optional)
-    - ``date_expires``: Expiration date (``YYYY-MM-DDThh:mm:ssZ``, optional)
+    - ``date_expires``: Expiration date (ISO 8601 format, optional)
     - ``allowed_hosts``: Allowed hosts for ticket access (list, optional)
 
     **Returns:** Ticket dict, see ``IrodsAccessTicketRetrieveAPIView``
@@ -533,7 +588,11 @@ class IrodsAccessTicketCreateAPIView(
         version = parse_version(self.request.version)
         if version < VERSION_1_1:
             if 'allowed_hosts' in request.data:
-                raise ValidationError(HOST_VERSION_ERR_MSG)
+                raise ValidationError(
+                    SHEETS_VERSION_ERR_MSG.format(
+                        feature='Field allowed_hosts', min_version=VERSION_1_1
+                    )
+                )
             default_hosts = app_settings.get(
                 APP_NAME, 'irods_ticket_hosts', project=self.get_project()
             )
@@ -584,7 +643,7 @@ class IrodsAccessTicketUpdateAPIView(
     **Parameters:**
 
     - ``label``: Label (string)
-    - ``date_expires``: Expiration date (``YYYY-MM-DDThh:mm:ssZ``, optional)
+    - ``date_expires``: Expiration date (ISO 8601 format, optional)
     - ``allowed_hosts``: Allowed hosts for ticket access (list, optional)
 
     **Returns:** Ticket dict, see ``IrodsAccessTicketRetrieveAPIView``
@@ -603,7 +662,11 @@ class IrodsAccessTicketUpdateAPIView(
         version = parse_version(self.request.version)
         if version < VERSION_1_1:
             if 'allowed_hosts' in request.data:
-                raise ValidationError(HOST_VERSION_ERR_MSG)
+                raise ValidationError(
+                    SHEETS_VERSION_ERR_MSG.format(
+                        feature='Field allowed_hosts', min_version=VERSION_1_1
+                    )
+                )
             # Set current value for serializer
             obj = self.get_object()
             request.data['allowed_hosts'] = [
@@ -876,9 +939,21 @@ class IrodsDataRequestAcceptAPIView(
     Returns ``ServiceUnavailable`` (HTTP code 503) if the project is currently
     locked by another operation.
 
+    If accepting multiple requests in a batch, it is recommended to call the
+    view with `update_cache='0'` until the last API call in the sequence, for
+    optimal performance.
+
     **URL:** ``/samplesheets/api/irods/request/accept/{IrodsDataRequest.sodar_uuid}``
 
     **Methods:** ``POST``
+
+    **Parameters:**
+
+    - ``update_cache``: Update project cache if SODAR cache is enabled ('0' or '1', optional, default='1')
+
+    **Version Changes**:
+
+    - ``1.3``: Add ``update_cache`` field
     """
 
     http_method_names = ['post']
@@ -887,6 +962,14 @@ class IrodsDataRequestAcceptAPIView(
 
     def post(self, request, *args, **kwargs):
         """POST request for accepting an iRODS data request"""
+        version = parse_version(request.version)
+        if version < VERSION_1_3 and 'update_cache' in request.data:
+            raise NotAcceptable(
+                SHEETS_VERSION_ERR_MSG.format(
+                    feature='Field update_cache', min_version=VERSION_1_3
+                )
+            )
+
         timeline = plugin_api.get_backend_api('timeline_backend')
         taskflow = plugin_api.get_backend_api('taskflow')
         app_alerts = plugin_api.get_backend_api('appalerts_backend')
@@ -894,6 +977,7 @@ class IrodsDataRequestAcceptAPIView(
         irods_request = IrodsDataRequest.objects.filter(
             sodar_uuid=self.kwargs.get('irodsdatarequest')
         ).first()
+        update_cache = bool(int(request.data.get('update_cache', '1')))
 
         try:
             self.accept_request(
@@ -903,6 +987,7 @@ class IrodsDataRequestAcceptAPIView(
                 timeline=timeline,
                 taskflow=taskflow,
                 app_alerts=app_alerts,
+                update_cache=update_cache,
             )
         except Exception as ex:
             ex_msg = 'Accepting ' + IRODS_REQUEST_EX_MSG + ': '
@@ -1118,7 +1203,7 @@ class ProjectIrodsFileListAPIView(
     - ``type``: Item type (``obj`` for data object, ``coll`` for collection)
     - ``path``: Full iRODS path for item
     - ``size``: Size in bytes (only for data objects)
-    - ``modify_time``: Datetime of last modification (``YYYY-MM-DDThh:mm:ssZ``, only for data objects)
+    - ``modify_time``: Datetime of last modification (ISO 8601 format, only for data objects)
     - ``checksum``: Checksum (only for data objects)
 
     **Version Changes**:
@@ -1135,7 +1220,11 @@ class ProjectIrodsFileListAPIView(
         version = parse_version(request.version)
         page = request.GET.get('page')
         if page and version < VERSION_1_1:
-            raise NotAcceptable(FILE_LIST_PAGINATE_VERSION_MSG)
+            raise NotAcceptable(
+                SHEETS_VERSION_ERR_MSG.format(
+                    feature='Pagination', min_version=VERSION_1_1
+                )
+            )
         elif page:
             page = int(page)
 
@@ -1152,7 +1241,11 @@ class ProjectIrodsFileListAPIView(
         checksum = True if version >= VERSION_1_1 else False
         include_colls = request.GET.get('include_colls', False)
         if include_colls and version < VERSION_1_2:
-            raise NotAcceptable(FILE_LIST_COLL_VERSION_MSG)
+            raise NotAcceptable(
+                SHEETS_VERSION_ERR_MSG.format(
+                    feature='Field include_colls', min_version=VERSION_1_2
+                )
+            )
 
         try:
             with irods_backend.get_session() as irods:
@@ -1204,6 +1297,113 @@ class ProjectIrodsFileListAPIView(
         else:
             ret = obj_list
         return Response(ret, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    responses={
+        '200': inline_serializer(
+            'SheetCacheUpdateResponse',
+            fields={'detail': serializers.CharField()},
+        ),
+    }
+)
+class SheetCacheUpdateAPIView(
+    SamplesheetsAPIVersioningMixin,
+    SODARAPIBaseProjectMixin,
+    APIView,
+):
+    """
+    Initiate sample sheet cache update for a project.
+
+    This will trigger sample sheet cache update for the given project. This
+    project is asynchronous and the time it takes to complete may vary depending
+    on the size of the sample sheets in the project.
+
+    Returns HTTP 503 if SHEETS_ENABLE_CACHE is enabled, sample sheets are not
+    available in project, iRODS collections have not been created for project or
+    a cache update is already in progress for the project.
+
+    **URL:** ``/samplesheets/api/cache/update/{Project.sodar_uuid}``
+
+    **Methods:** ``POST``
+
+    **Version Changes**:
+
+    - ``1.3``: Add view
+    """
+
+    http_method_names = ['post']
+    permission_required = 'samplesheets.edit_sheet'
+    serializer_class = None
+
+    @classmethod
+    def _check_celery_tasks(cls, project: Project) -> bool:
+        """
+        Return True if an active sheet cache update celery task for project
+        exists.
+
+        :param project: Project object
+        :return: Boolean
+        """
+        celery_app = Celery('sodar_sheet_cache_update_status')
+        celery_app.config_from_object(
+            'django.conf:settings', namespace='CELERY'
+        )
+        celery_tasks = celery_app.control.inspect().active()
+        if not celery_tasks:
+            return False
+        for v in celery_tasks.values():
+            task_found = any(
+                t.get('name').endswith('.update_project_cache_task')
+                and 'args' in t
+                and t['args'][0] == str(project.sodar_uuid)
+                for t in v
+            )
+            return task_found
+        return False
+
+    def post(self, request, *args, **kwargs):
+        """POST request for triggering project samplesheets cache update"""
+        version = parse_version(request.version)
+        if version < VERSION_1_3:
+            raise NotAcceptable(
+                SHEETS_VERSION_ERR_MSG.format(
+                    feature='SheetCacheUpdateAPIView', min_version=VERSION_1_3
+                )
+            )
+        if not settings.SHEETS_ENABLE_CACHE:
+            raise ServiceUnavailable(CACHE_DISABLE_MSG)
+        project = self.get_project()
+        inv = Investigation.objects.filter(project=project, active=True).first()
+        if not inv:
+            raise ServiceUnavailable(CACHE_NO_SHEETS_MSG)
+        elif not inv.irods_status:
+            raise ServiceUnavailable(CACHE_NO_IRODS_MSG)
+
+        # Check for existing cache update task
+        try:
+            task_found = self._check_celery_tasks(project)
+            if task_found:
+                raise ServiceUnavailable(CACHE_IN_PROGRESS_MSG)
+        except Exception as ex:
+            msg = f'Exception querying for celery tasks: {ex}'
+            logger.error(msg)
+            raise APIException(msg)
+
+        try:
+            from samplesheets.tasks_celery import update_project_cache_task
+
+            update_project_cache_task.delay(
+                project_uuid=str(project.sodar_uuid),
+                user_uuid=str(request.user.sodar_uuid),
+                add_alert=True,
+                alert_msg='Manual cache update from API',
+            )
+        except Exception as ex:
+            raise APIException({'detail': str(ex)})
+        return Response(
+            {'detail': 'Cache updating initiated'}, status=status.HTTP_200_OK
+        )
 
 
 # TODO: Temporary HACK, should be replaced by proper API view

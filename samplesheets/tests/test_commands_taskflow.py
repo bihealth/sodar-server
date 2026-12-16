@@ -63,8 +63,8 @@ class TestSyncModifyAPI(
         self.category_path = self.irods_backend.get_path(self.category)
         self.project_path = self.irods_backend.get_path(self.project)
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.sample_path = self.irods_backend.get_sample_path(self.project)
         # Create extra user
         self.user_new = self.make_user('user_new')
@@ -81,8 +81,8 @@ class TestSyncModifyAPI(
 
     def test_sync_colls(self):
         """Test sync with iRODS collections"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.assertFalse(self.irods.collections.exists(self.project_path))
         self.assertFalse(self.irods.collections.exists(self.sample_path))
         self.command.handle()
@@ -94,8 +94,8 @@ class TestSyncModifyAPI(
 
     def test_sync_public_guest_access(self):
         """Test sync with public guest access"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.project.set_public_access(self.role_guest)
         self.assertFalse(self.irods.collections.exists(self.project_path))
         self.assertFalse(self.irods.collections.exists(self.sample_path))
@@ -113,8 +113,8 @@ class TestSyncModifyAPI(
     @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
     def test_sync_public_guest_access_anon(self):
         """Test sync with public guest access and anonymous access"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.project.set_public_access(self.role_guest)
         self.assertFalse(self.irods.collections.exists(self.project_path))
         self.assertFalse(self.irods.collections.exists(self.sample_path))
@@ -131,8 +131,8 @@ class TestSyncModifyAPI(
 
     def test_sync_public_viewer_access(self):
         """Test sync with public viewer access"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.project.set_public_access(self.role_viewer)
         self.assertFalse(self.irods.collections.exists(self.project_path))
         self.assertFalse(self.irods.collections.exists(self.sample_path))
@@ -147,8 +147,8 @@ class TestSyncModifyAPI(
     @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
     def test_sync_public_viewer_access_anon(self):
         """Test sync with public viewer access and anonymous access"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.project.set_public_access(self.role_viewer)
         self.assertFalse(self.irods.collections.exists(self.project_path))
         self.assertFalse(self.irods.collections.exists(self.sample_path))
@@ -163,8 +163,8 @@ class TestSyncModifyAPI(
 
     def test_sync_public_guest_access_revoke(self):
         """Test sync for revoking public guest access"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.project.set_public_access(self.role_guest)
         self.command.handle()
         self.assertTrue(self.irods.collections.exists(self.sample_path))
@@ -186,8 +186,8 @@ class TestSyncModifyAPI(
     @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
     def test_sync_public_guest_access_revoke_anon(self):
         """Test sync for revoking public guest access with anonymous access"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.project.set_public_access(self.role_guest)
         self.command.handle()
         self.assertTrue(self.irods.collections.exists(self.sample_path))
@@ -208,8 +208,8 @@ class TestSyncModifyAPI(
 
     def test_sync_public_guest_viewer_revoke(self):
         """Test sync for revoking public viewer access"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.project.set_public_access(self.role_viewer)
         self.command.handle()
         self.assertTrue(self.irods.collections.exists(self.sample_path))
@@ -242,13 +242,13 @@ class TestFixIrodsTickets(
             'NewProject', PROJECT_TYPE_PROJECT, self.category, self.user
         )
         # Import investigation and create iRODS objects
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.sample_path = self.irods_backend.get_sample_path(self.project)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.obj_path = iRODSPath(self.assay_path, 'file.txt')
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Issue iRODS tickets
         self.irods_backend.issue_ticket(
             irods=self.irods,
@@ -296,7 +296,7 @@ class TestFixIrodsTickets(
         self.logger_name = LOGGER_PREFIX + self.cmd_name
 
     def test_fixirodstickets(self):
-        """Test that fixirodstickets recreates orphaned ticket objects"""
+        """Test fixirodstickets to recreate orphaned ticket objects"""
         self.assertEqual(
             IrodsAccessTicket.objects.filter(ticket=ORPHAN_TICKET_STR).count(),
             0,
@@ -313,7 +313,7 @@ class TestFixIrodsTickets(
         self.assertEqual(ticket_obj.user, self.admin)
 
     def test_fixirodstickets_after_deletion(self):
-        """Test fixirodstickets after deleting the object"""
+        """Test fixirodstickets after object deletion"""
         ticket = IrodsAccessTicket.objects.get(ticket=DATA_TICKET_STR)
         ticket.delete()
         self.assertEqual(
@@ -350,7 +350,7 @@ class TestFixIrodsTickets(
             )
 
     def test_fixirodstickets_null_study(self):
-        """Test fixirodstickets when ticket study is None"""
+        """Test fixirodstickets with study=None"""
         self.irods_backend.get_ticket(self.irods, NULL_STUDY_TICKET_STR)
         self.assertEqual(
             IrodsAccessTicket.objects.filter(
@@ -398,7 +398,7 @@ class TestFixIrodsTickets(
                 STUDY_DOES_NOT_EXIST.format(
                     ticket_string=DATA_TICKET_STR, ticket_study=study_uuid
                 ),
-                cm.output[2],
+                ';'.join(cm.output),
             )
 
     def test_fixirodstickets_orphaned_assay(self):
@@ -427,5 +427,5 @@ class TestFixIrodsTickets(
                 ASSAY_DOES_NOT_EXIST.format(
                     ticket_string=DATA_TICKET_STR, ticket_assay=assay_uuid
                 ),
-                cm.output[2],
+                ';'.join(cm.output),
             )

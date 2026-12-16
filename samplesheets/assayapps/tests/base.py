@@ -25,9 +25,9 @@ class AssayPluginTestBase(SheetTemplateCreateMixin, SamplesheetsViewTestBase):
     def setUp(self):
         super().setUp()
         self.make_sheets_from_cubi_tpl(CUBI_TPL_DICT[self.template_name])
-        self.investigation = Investigation.objects.get(project=self.project)
+        self.inv = Investigation.objects.get(project=self.project)
         # NOTE: This assumes one study and assay, extend setup() to add more
-        self.study = self.investigation.studies.order_by('pk').first()
+        self.study = self.inv.studies.order_by('pk').first()
         self.assay = self.study.assays.order_by('pk').first()
         self.study_tables = table_builder.build_study_tables(self.study)
         self.assay_table = self.study_tables['assays'][

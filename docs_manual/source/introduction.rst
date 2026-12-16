@@ -15,9 +15,8 @@ who want to manage their experiment data according to the
 `FAIR principles <https://www.go-fair.org/fair-principles/>`_:
 *findable*, *accessible*, *interoperable* and *reusable*.
 
-SODAR is developed by the
-`Core Unit Bioinformatics <https://www.cubi.bihealth.org/>`_ at the
-`Berlin Institute of Health <https://www.bihealth.org/>`_.
+SODAR is developed by `AG Beule <https://www.cubi.bihealth.org/>`_ at the
+`Berlin Institute of Health at Charité <https://www.bihealth.org/>`_.
 
 SODAR aims at providing the following capabilities for managing omics research
 data:
@@ -28,6 +27,7 @@ data:
 - Linking files to metadata
 - Management and validation of file uploads
 - Management of study design templates
+- Sharing of non-project specific data sets
 - Tools for aiding project data management
 - Integrating data with third party tools
 

@@ -1,4 +1,4 @@
-FROM python:3.13-trixie
+FROM python:3.14-trixie
 
 LABEL org.opencontainers.image.source=https://github.com/bihealth/sodar-server
 LABEL org.opencontainers.image.authors="Mikko Nieminen <mikko.nieminen@bih-charite.de>"
@@ -23,11 +23,11 @@ RUN apt-get update && \
     apt-get install -y apt-utils gcc ldap-utils libldap2-dev libsasl2-dev \
         make postgresql-client wget vim
 
-# Install Nodejs v22
+# Install Nodejs v26
 RUN apt-get install -y ca-certificates curl gnupg && \
     mkdir -p /etc/apt/keyrings && \
     curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key | gpg --dearmor -o /etc/apt/keyrings/nodesource.gpg
-RUN echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_24.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list
+RUN echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_26.x nodistro main" | tee /etc/apt/sources.list.d/nodesource.list
 RUN apt-get update && \
     apt-get install nodejs -y
 
@@ -35,12 +35,6 @@ RUN apt-get update && \
 RUN cd /usr/src/app && \
     pip install --no-cache-dir -r requirements/production.txt && \
     pip install --no-cache-dir -r requirements/local.txt
-
-# Build Vue2 app
-RUN cd /usr/src/app/samplesheets/vueapp && \
-    mkdir -p /usr/src/app/samplesheets/vueapp/dist && \
-    npm ci && \
-    npm run build
 
 # Build Vue3 app
 RUN cd /usr/src/app/samplesheets/vue3app && \

@@ -5,6 +5,156 @@ Changelog for the SODAR project. Loosely follows the
 `Keep a Changelog <http://keepachangelog.com/en/1.0.0/>`_ guidelines.
 
 
+v1.4.0 (2026-12-16)
+===================
+
+Added
+-----
+
+- **General**
+    - Python v3.14 support (#2557)
+    - ``rtd.txt`` for ReadTheDocs dependencies (#2644)
+    - ManGO integration (#2574)
+    - ``MANGO_ENABLE`` and ``MANGO_URL`` Django settings (#2574)
+- **Irodsbackend**
+    - ManGO link in server side iRODS file access controls (#2574)
+    - ``IrodsAPI.get_mango_url()`` helper (#2574, #2658)
+    - ``IrodsAPI.get_path()`` ``SharedDataSet`` support (#2484)
+- **Landingzones**
+    - ``LandingZone.irods_path`` field (#2620)
+    - Landing zone support for study and assay renaming (#2620)
+    - ``setzonepaths`` management command (#2620)
+- **Samplesheets**
+    - ``IrodsDataRequestAcceptAPIView`` ``update_cache`` field (#2320)
+    - ``SheetImportAPIView`` ``update_cache`` field (#2581)
+    - ``ISA_META_ASSAY_DISPLAY_NAME`` ISA-Tab SODAR metadata constant (#1782)
+    - Custom assay display name support (#1782)
+    - SODAR metadata comments in ISA-Tab export and version saving (#614)
+    - Vue3app ops dropdown "Export Without Metadata" link (#614)
+    - ``SheetISAExportAPIView`` ``include_meta`` field (#614)
+    - ``ISATab`` ``sodar_version`` field (#2596)
+    - SODAR version in ``SheetVersionListView`` (#2596)
+    - SODAR metadata UUID support in sheet replace (#2590)
+    - Study and assay renaming support in sheet replace (#2590)
+    - Investigation, study and assay metadata editing (#2285, #2612, #2613, #2636, #2639)
+    - ISA property updating Ajax views (#2285, #2613)
+    - Vue3app ISA property updating modals (#2285, #2613, #2624, #2637)
+    - Vue3app ``ModalHeader`` icon support (#2624)
+    - SODAR UUID in vue3app details table (#2611)
+    - Investigation and study dates in vue3app details tables (#2611)
+    - Investigation, study and assay property updating timeline events (#2623)
+    - ``Investigation.get_display_name()`` helper (#2625)
+    - Investigation, study and assay comment editing (#2609, #2638, #2651, #2653)
+    - ``SampleSheetStudyPluginPoint.get_study_objects()`` helper (#477)
+    - Vue3app edit finish cache updating (#1802)
+    - ``SheetEditFinishAjaxView`` cache updating (#1802)
+    - Vue3app development docs (#2420)
+    - ``SheetCacheUpdateAPIView`` REST API view (#2461)
+    - ManGO link in vue3app iRODS file access controls (#2574)
+    - ``SheetContextAjaxView`` missing return data variables (#2285, #2612, #2613)
+- **Shareddata**
+    - Add app (#2484)
+- **Taskflowbackend**
+    - ``data_set_create``, ``data_set_update`` and ``data_set_validate`` flows (#2484)
+
+Changed
+-------
+
+- **General**
+    - Upgrade to django-sodar-core v1.5.2 (#2557, #2633, #2634)
+    - Upgrade to Django v5.2.20 (#2578)
+    - Upgrade general Python dependencies (#2578)
+    - Upgrade Docker build for Python v3.14 (#2557)
+    - Upgrade to Node.js v26 (#2632, #2662)
+    - Replace versioneer with setuptools-scm (#2582, #2657)
+    - Deprecate ``*_vue3`` commands in ``Makefile`` (#2393)
+    - Disable changelog and release notes collapsing in docs (#2630)
+    - Update REST API documentation datetime fields (#2385)
+    - Enable ``TIME_ZONE`` Django setting env var configuring (#2656)
+    - Update ``LICENSE`` (#2679)
+    - Update organization information in docs (#2679)
+- **Irodsbackend**
+    - Return ``LandingZone.irods_path`` from ``IrodsAPI.get_path()`` if set (#2620)
+    - Replace server side iRODS buttons with dropdown (#2573)
+    - Make ``get_webdav_url()`` ``project`` arg optional (#2669)
+- **Samplesheets**
+    - Upgrade samplesheets REST API version to v1.3 (#2320)
+    - Upgrade vue3app dependencies (#2578)
+    - Refactor ``SheetImportMixin.finalize_import()`` (#2585)
+    - Move ISA-Tab SODAR metadata constants into ``constants.py`` (#2589)
+    - Vue3app ``VersionSaveModal`` button layout (#2595)
+    - Refactor legacy ISA-Tab metadata constants (#2594)
+    - Move ``compare_inv_replace()`` functionality to ``SheetImportMixin`` (#2590)
+    - Hide vue3app table header iRODS links in edit mode (#2605)
+    - Move modal includes to ``src/modals/include`` (#2617)
+    - Rename ``ModalTableSeparator`` (#2617)
+    - Hide vue3app nav tabs and dropdown in edit mode (#2616)
+    - Update vue3app modals for dynamic initialization (#2615)
+    - Omit top header "name" suffixes in vue3app rendering (#1772)
+    - Optimize ``cancer`` study app cache update iRODS queries (#477)
+    - Prevent ``ColumnConfigModal`` closing on backdrop click (#2627)
+    - Replace edit control buttons with dropdown (#2635)
+    - Split editing documentation into multiple files (#2614)
+    - Use current SODAR version as sheet config version (#2601)
+    - Replace vue3app iRODS buttons with dropdown (#2575)
+    - Move ``get_webdav_url()`` in ``IrodsAPI`` (#2658)
+- **Taskflowbackend**
+    - Make ``Project`` object optional (#2484, #2861)
+    - Refactor landing zone specific taskflows for shared data sets (#2860)
+
+Fixed
+-----
+
+- **Samplesheets**
+    - ``OntologyEditModal`` ``editIdx`` variable reactivity (#2584)
+    - ``IrodsDirModal`` responsiveness with long data object paths (#2569)
+    - ``IrodsDataRequestAcceptBatchView`` redundant cache updates (#2586)
+    - ``TestFixIrodsTickets`` sporadic output assertion errors (#2597)
+    - Unwanted ``ISATab`` deletion on sheet restore failure (#2599)
+    - Uncaught exceptions in sheet config restore (#2602)
+    - User ``display_config`` settings not cleared on display config rebuild (#2602)
+    - Table header button padding (#2654)
+    - Sporadic ``ReferenceError`` failure in vue3app tets (#2537)
+    - ``TableDetailListRow`` boolean value rendering (#2688)
+
+Removed
+-------
+
+- **General**
+    - Python v3.11 support (#2557)
+    - django-webpack-loader dependency (#2393)
+    - versioneer dependency (#2582)
+    - xmlsec1 dependency for previously removed SAML support (#2557)
+- **Samplesheets**
+    - Legacy Vue2 app from ``vueapp`` (#2393)
+    - ``use_vue3_app`` app setting (#2393)
+    - ``utils.compare_inv_replace()`` helper (#2590)
+    - ``SHEETS_CONFIG_VERSION`` Django setting (#2601)
+
+
+v1.3.4 (2026-12-08)
+===================
+
+Changed
+-------
+
+- **General**
+    - Upgrade to Django v5.2.20 (#2663)
+    - Upgrade critical Python and Vue app dependencies (#2663)
+    - Update REST API documentation datetime fields (from v1.4) (#2385)
+
+Fixed
+-----
+
+- **Samplesheets**
+    - Vueapp and vue3app ``IrodsDirModal`` responsiveness (from v1.4) (#2569)
+    - ``TestFixIrodsTickets`` sporadic output assertion errors (from v1.4) (#2597)
+    - Unwanted ``ISATab`` deletion on sheet restore failure (from v1.4) (#2599)
+    - Uncaught exceptions in sheet config restore (from v1.4) (#2602)
+    - User ``display_config`` settings not cleared on display config rebuild (from v1.4) (#2602)
+    - Sporadic ``ReferenceError`` in vue3app CI tests (#2537)
+
+
 v1.3.3 (2026-09-25)
 ===================
 

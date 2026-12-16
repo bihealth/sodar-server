@@ -13,37 +13,63 @@ import {
   type IRowNode
 } from 'ag-grid-community'
 
+// General ISA-Tab and Sample Sheet Types --------------------------------------
+
+// Sheet context and render table ontology reference
+export interface SheetOntologyRef {
+  accession: string | null
+  name: string
+  ontology_name: string | null
+}
+
 // SODAR Context ---------------------------------------------------------------
+
+export interface SodarContextComments {
+  [key: string]: string
+}
 
 export interface SodarContextLinkLabel {
   label: string
   url: string | null
 }
 
+export interface OntologySourceRef {
+  comments: Array<string>
+  description: string
+  file: string
+  headers: Array<string>
+  name: string
+  version: string
+}
+
 export interface SodarContextInvestigation {
-  comments: { [key: string]: string } | null
+  comments: SodarContextComments | null
   description: string
   identifier: string
+  ontology_source_refs: Array<OntologySourceRef>
+  public_release_date: string
+  sodar_uuid: string
+  submission_date: string
   title: string
 }
 
 export interface SodarContextAssay {
-  comments: { [key: string]: string } | null
+  comments: SodarContextComments | null
   display_name: string
   display_row_links: boolean
   file_name: string
   irods_path: string
-  measurement_type: string
+  measurement_type: SheetOntologyRef
   name: string
   plugin_name: string | null
   plugin_title: string | null
-  technology_type: string
+  technology_type: SheetOntologyRef
   technology_platform: string
 }
 
 export interface SodarContextStudy {
   assays: { [key: string]: SodarContextAssay }
-  comments: { [key: string]: string } | null
+  comments: SodarContextComments | null
   description: string
   display_name: string
   file_name: string
@@ -51,6 +77,8 @@ export interface SodarContextStudy {
   irods_path: string
   plugin_name: string | null
   plugin_title: string | null
+  public_release_date: string
+  submission_date: string
   table_url: string
   title: string
 }
@@ -73,6 +101,8 @@ export interface SodarContext {
   irods_status: boolean | null
   irods_webdav_enabled: boolean
   irods_webdav_url: string
+  mango_enable: boolean
+  mango_url: string
   max_col_width: number
   min_col_width: number
   ontology_url_skip?: Array<string>
@@ -109,13 +139,6 @@ export interface SheetTableFieldHeader {
   value: string
 }
 
-// Render table ontology reference
-export interface SheetTableOntologyRef {
-  accession: string
-  name: string
-  ontology_name: string | null
-}
-
 // Render table cell data
 export interface SheetTableCellData {
   // colType: string // NOTE: Removed in the Vue3 app (see #2446)
@@ -132,7 +155,7 @@ export interface SheetTableCellData {
 
 export type SheetTableCellDataValue = string |
   Array<string> |
-  Array<SheetTableOntologyRef>
+  Array<SheetOntologyRef>
 
 // Render table row
 export interface SheetTableRowData {
@@ -433,14 +456,17 @@ export interface HeaderEditRendererGetParams {
   tableUuid: string
 }
 
-export interface IrodsButtonsRendererParams {
+export interface IrodsDropdownRendererParams {
   assayIrodsPath: string
   irodsBackendEnabled: boolean
   irodsStatus: boolean
   irodsWebdavUrl: string
+  mangoEnable: boolean
+  mangoUrl: string
   modalRef: TemplateRef
   notifyCb?: NotifyCb
   value: AssayIrodsPath | null
+  teleportTarget: TemplateRef | string | null
 }
 
 export interface StudyShortcutsRendererParams {
@@ -514,7 +540,7 @@ export interface StudyShortcutResponseBody {
   title: string
 }
 
-export interface OntologyTermResponseRef extends SheetTableOntologyRef {
+export interface OntologyTermResponseRef extends SheetOntologyRef {
   is_obsolete: boolean
   term_id: string
 }
@@ -531,6 +557,30 @@ export interface GenericResponseBody {
 
 // Edit Mode Data --------------------------------------------------------------
 
+// Field validity
+export interface EditFieldStatus {
+  [key: string]: boolean
+}
+
+// Investigation and study edit metadata
+export interface InvStudyEditMeta {
+  description: string
+  fileName: string
+  identifier: string
+  publicReleaseDate: string
+  submissionDate: string
+  title: string
+}
+
+// Assay edit metadata
+export interface AssayEditMeta {
+  fileName: string
+  measurementType: SheetOntologyRef
+  technologyType: SheetOntologyRef
+  technologyPlatform: string
+}
+
+// Unsaved row info
 export interface EditUnsavedRow {
   id: string
   tableUuid: string
@@ -576,7 +626,7 @@ export interface GridCellEditorParams extends
   ICellEditorParams, CellEditorParamInput {}
 
 // Override of SheetTableOntologyRef for OntologyEditModal
-export interface EditOntologyRef extends SheetTableOntologyRef {
+export interface EditOntologyRef extends SheetOntologyRef {
   editing?: boolean
   obsolete?: boolean
   unknown?: boolean
@@ -738,6 +788,48 @@ export interface RowSaveParams {
   rowNode: IRowNode
   saveData: RowSaveData
 }
+
+export interface InvStudyEditRequestMetadata {
+  description: string
+  file_name: string
+  identifier: string
+  public_release_date: string
+  submission_date: string
+  title: string
+}
+
+export interface IsaSectionEditRequestBody {
+  comments: SodarContextComments
+}
+
+export interface InvestigationEditRequestBody extends
+    IsaSectionEditRequestBody {
+  inv_meta: InvStudyEditRequestMetadata
+}
+
+export interface StudyEditRequestBody extends
+    IsaSectionEditRequestBody {
+  study_meta: InvStudyEditRequestMetadata
+}
+
+export interface AssayEditRequestMetadata {
+  file_name: string
+  measurement_type: SheetOntologyRef
+  technology_type: SheetOntologyRef
+  technology_platform: string
+}
+
+export interface AssayEditRequestBody extends
+    IsaSectionEditRequestBody {
+  assay_meta: AssayEditRequestMetadata
+}
+
+export interface EditFinishRequestBody {
+  data_updated: boolean
+  update_cache: boolean
+  version_saved: boolean
+}
+
 
 // Function Callbacks ----------------------------------------------------------
 

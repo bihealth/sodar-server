@@ -15,8 +15,8 @@ import { type ColDef, type GridApi } from 'ag-grid-community'
 import { useClipboard } from '@vueuse/core'
 
 import InfoIcon from '@/components/InfoIcon.vue'
-import ModalHeader from '@/components/modals/ModalHeader.vue'
-import ColumnConfigModalSeparator from '@/components/modals/ColumnConfigModalSeparator.vue'
+import ModalHeader from '@/components/modals/include/ModalHeader.vue'
+import ModalTableSeparator from '@/components/modals/include/ModalTableSeparator.vue'
 
 import { useAppStore } from '@/stores/appStore.ts'
 import { useEditStore } from '@/stores/editStore.ts'
@@ -29,8 +29,8 @@ import {
   type EditConfigRequestBody,
   type GenericResponseBody,
   type HeaderEditRendererParams,
+  type SheetOntologyRef,
   type SheetTableCellDataValue,
-  type SheetTableOntologyRef,
   type StudyEditConfigNodeField
 } from '@/types.ts'
 import {
@@ -321,7 +321,7 @@ function onConfigPaste () {
 function onOntologyDefaultInput () {
   // Empty input = nothing to do
   if (!ontologyDefaultInput.value) return
-  let p: Array<SheetTableOntologyRef> = []
+  let p: Array<SheetOntologyRef> = []
   let valid: boolean = true
   // Parse input
   try {
@@ -337,7 +337,7 @@ function onOntologyDefaultInput () {
   if (valid) {
     if (!Array.isArray(p)) p = [p]
     for (let i = 0; i < p.length; i++) {
-      const t = p[i] as SheetTableOntologyRef
+      const t = p[i] as SheetOntologyRef
       if (!('name' in t) ||
           t.name.length === 0 ||
           !('ontology_name' in t) ||
@@ -788,7 +788,11 @@ function hide (update: boolean) {
       ref="columnConfigModal"
       v-model="showModal"
       size="md"
-      centered no-footer no-animation teleport-disabled>
+      centered
+      no-animation
+      no-footer
+      no-close-on-backdrop
+      teleport-disabled>
     <template #header>
       <ModalHeader
           :modal-ref="modalRef"
@@ -897,7 +901,7 @@ function hide (update: boolean) {
         <tbody
             v-else-if="colType === EDIT_COL_TYPE_CONTACT"
             id="sodar-ss-col-config-tbody-contact">
-          <ColumnConfigModalSeparator />
+          <ModalTableSeparator />
           <tr>
             <td colspan="2" class="sodar-ss-td-info">
               Enter the contact info as <code>Name &lt;email@domain.com&gt;</code>
@@ -909,7 +913,7 @@ function hide (update: boolean) {
         <tbody
             v-else-if="colType === EDIT_COL_TYPE_DATE"
             id="sodar-ss-col-config-tbody-date">
-          <ColumnConfigModalSeparator />
+          <ModalTableSeparator />
           <tr>
             <td colspan="2" class="sodar-ss-td-info">
               Enter the date as <code>YYYY-MM-DD</code>.
@@ -961,7 +965,7 @@ function hide (update: boolean) {
         <tbody
             v-else-if="colType === EDIT_COL_TYPE_EXT_LINKS"
             id="sodar-ss-col-config-tbody-ext">
-          <ColumnConfigModalSeparator />
+          <ModalTableSeparator />
           <tr>
             <td colspan="2" class="sodar-ss-td-info">
               Enter IDs as <code>id-type:id</code> separated by <code>;</code>
@@ -994,7 +998,7 @@ function hide (update: boolean) {
               </BFormSelect>
             </td>
           </tr>
-          <ColumnConfigModalSeparator />
+          <ModalTableSeparator />
           <!-- Select controls -->
           <tr v-if="config.format === EDIT_FORMAT_SELECT"
               id="sodar-ss-col-config-tr-select">
@@ -1258,9 +1262,9 @@ function hide (update: boolean) {
               :key="tIdx"
               class="sodar-ss-col-config-tr-ontology-default">
             <td>
-              <a :href="(term as SheetTableOntologyRef).accession"
+              <a :href="(term as SheetOntologyRef).accession!"
                  target="_blank">
-                {{ (term as SheetTableOntologyRef).name }}
+                {{ (term as SheetOntologyRef).name }}
               </a>
             </td>
           </tr>

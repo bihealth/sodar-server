@@ -33,7 +33,8 @@ from django.utils.http import urlencode
 from django.utils.text import slugify
 
 # Projectroles dependency
-from projectroles.models import Project, SODAR_CONSTANTS
+from projectroles.app_settings import AppSettingAPI
+from projectroles.models import Project, SODARUser, SODAR_CONSTANTS
 
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ ACCEPTED_PATH_TYPES = [
     'Project',
     'Investigation',
     'Study',
+    'SharedDataSet',
 ]
 NAME_LIKE_OVERHEAD = 23  # Magic number for query overhead for name filtering
 NAME_LIKE_MAX_LEN = 2200  # Magic number for maximum length of name filters
@@ -392,6 +394,23 @@ class IrodsAPI:
         return ret
 
     @classmethod
+    def get_root_path(cls) -> str:
+        """
+        Return the SODAR root path in iRODS.
+
+        :return: String
+        """
+        irods_zone = settings.IRODS_ZONE
+        root_path = ''
+        if settings.IRODS_ROOT_PATH:
+            root_path = cls.sanitize_path(settings.IRODS_ROOT_PATH)
+            if root_path.startswith('/' + irods_zone):
+                raise ValueError(
+                    'iRODS zone must not be included in IRODS_ROOT_PATH'
+                )
+        return iRODSPath(irods_zone, root_path)
+
+    @classmethod
     def get_path(cls, obj: Model) -> str:
         """
         Return the iRODS path for for a SODAR database object.
@@ -408,6 +427,18 @@ class IrodsAPI:
                     obj_class, ', '.join(ACCEPTED_PATH_TYPES)
                 )
             )
+        if obj_class == 'LandingZone' and obj.irods_path:
+            return obj.irods_path  # Return full LandingZone path if set
+
+        root_path = cls.get_root_path()
+        if obj_class == 'SharedDataSet':
+            return iRODSPath(
+                root_path,
+                settings.IRODS_SHARED_DATA_COLL,
+                str(obj.sodar_uuid)[:2],
+                str(obj.sodar_uuid),
+            )
+
         if obj_class == 'Project':
             project = obj
         else:
@@ -417,7 +448,7 @@ class IrodsAPI:
 
         # Base path (project)
         path = iRODSPath(
-            cls.get_root_path(),
+            root_path,
             PROJECTS_COLL,
             str(project.sodar_uuid)[:2],
             str(project.sodar_uuid),
@@ -474,22 +505,18 @@ class IrodsAPI:
         )
 
     @classmethod
-    def get_root_path(cls) -> str:
-        """Return the SODAR root path in iRODS"""
-        irods_zone = settings.IRODS_ZONE
-        root_path = ''
-        if settings.IRODS_ROOT_PATH:
-            root_path = cls.sanitize_path(settings.IRODS_ROOT_PATH)
-            if root_path.startswith('/' + irods_zone):
-                raise ValueError(
-                    'iRODS zone must not be included in IRODS_ROOT_PATH'
-                )
-        return iRODSPath(irods_zone, root_path)
-
-    @classmethod
     def get_projects_path(cls) -> str:
         """Return the SODAR projects collection path"""
         return iRODSPath(cls.get_root_path(), PROJECTS_COLL)
+
+    @classmethod
+    def get_shared_data_path(cls) -> str:
+        """
+        Return the shared data root path in iRODS.
+
+        :return: String
+        """
+        return iRODSPath(cls.get_root_path(), settings.IRODS_SHARED_DATA_COLL)
 
     @classmethod
     def get_trash_path(cls) -> str:
@@ -581,6 +608,62 @@ class IrodsAPI:
         if absolute and request:
             return request.build_absolute_uri(rev_url)
         return rev_url
+
+    @classmethod
+    def get_webdav_url(
+        cls, project: Optional[Project] = None, user: Optional[SODARUser] = None
+    ) -> Optional[str]:
+        """
+        Return the WebDAV URL for accessing iRODS data, either under a specific
+        project or in a site-wide context. If the project has public guest
+        access with anonymous users enabled, return read-only ticket access URL.
+        If WebDAV is not enabled, return None.
+
+        :param project: Project object (if None, site-wide context is assumed)
+        :param user: User object for user requesting the URL
+        :return: String or None
+        :raise: ValueError if path is invalid
+        """
+        if not settings.IRODS_WEBDAV_ENABLED:
+            return None
+        if not project:
+            return settings.IRODS_WEBDAV_URL.rstrip('/')
+        if user and user.is_authenticated:
+            return settings.IRODS_WEBDAV_URL.rstrip('/')
+        # TODO: Update for viewer role
+        if (
+            (not user or user.is_anonymous)
+            and settings.PROJECTROLES_ALLOW_ANONYMOUS
+            and project
+            and project.public_access
+        ):
+            app_settings = AppSettingAPI()
+            ticket = app_settings.get(
+                'samplesheets', 'public_access_ticket', project=project
+            )
+            if not ticket:
+                return None
+            return settings.IRODS_WEBDAV_URL_ANON_TMPL.format(
+                user=settings.IRODS_WEBDAV_USER_ANON, ticket=ticket, path=''
+            )
+
+    @classmethod
+    def get_mango_url(cls, user: Optional[SODARUser] = None) -> Optional[str]:
+        """
+        Return the ManGO URL for accessing sample data under a specific project.
+        Public guest access with anonymous users is currently not supported, but
+        planned for the future.
+
+        :param project: Project object (currently ignored)
+        :param user: User object for user requesting the URL
+        :return: String or None
+        """
+        if not settings.MANGO_ENABLE:
+            return None
+        if user and user.is_authenticated:
+            return settings.MANGO_URL.rstrip('/')
+        # TODO: Enable public guest access with iRODS tickets
+        return None
 
     @classmethod
     def get_checksum_file_suffix(cls) -> str:

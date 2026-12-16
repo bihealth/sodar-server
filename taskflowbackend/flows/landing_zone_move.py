@@ -238,7 +238,7 @@ class Flow(BaseLinearFlow):
                 inject={
                     'file_paths': zone_objects_no_chk,
                     'chk_paths': zone_objects_chk,
-                    'zone_path': zone_path,
+                    'root_path': zone_path,
                     'chk_suffix': chk_suffix,
                 },
             )
@@ -284,13 +284,13 @@ class Flow(BaseLinearFlow):
             )
         )
         self.add_task(
-            irods_tasks.BatchValidateZoneChecksumsTask(
+            irods_tasks.BatchValidateChecksumsTask(
                 name=f'Batch validate checksums of {file_count} data objects',
                 irods=self.irods,
                 inject={
                     'landing_zone': zone,
                     'file_paths': zone_objects_no_chk,
-                    'zone_path': zone_path,
+                    'root_path': zone_path,
                     'irods_backend': self.irods_backend,
                 },
             )

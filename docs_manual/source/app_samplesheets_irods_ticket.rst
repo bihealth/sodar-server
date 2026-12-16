@@ -30,7 +30,7 @@ of tickets created in the project.
 
 .. figure:: _static/app_samplesheets/irods_ticket_list.png
     :align: center
-    :scale: 60%
+    :scale: 55%
 
     iRODS access ticket list
 
@@ -136,9 +136,9 @@ the landing zone, the collection will be displayed in the GUI.
 
     Track hub in assay shortcuts
 
-Once you create an access ticket for the track hub collection, a button for
+Once you create an access ticket for the track hub collection, a link for
 accessing the collection with the ticket link is automatically added to the
-assay shortcut. The URL can also be copied into the clipboard from this link.
+iRODS dropdown in the assay shortcut.
 
 
 .. figure:: _static/app_samplesheets/irods_ticket_hub_link.png
@@ -148,6 +148,5 @@ assay shortcut. The URL can also be copied into the clipboard from this link.
 
 .. note::
 
-    GUI links for access tickets for collections other than track hubs will be
-    introduced in a later SODAR release. For now, the tickets can be viewed in
-    the access ticket list.
+    GUI links for other iRODS access tickets can be viewed in the access ticket
+    list.

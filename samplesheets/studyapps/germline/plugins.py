@@ -9,7 +9,7 @@ from django.contrib import auth
 from django.urls import reverse
 
 # Projectroles dependency
-from projectroles.models import Project, SODARUser, SODAR_CONSTANTS
+from projectroles.models import Project, SODAR_CONSTANTS
 from projectroles.plugins import PluginAPI
 
 from samplesheets.models import Investigation, Study, GenericMaterial
@@ -300,7 +300,7 @@ class SampleSheetStudyPlugin(SampleSheetStudyPluginPoint):
     def _update_study_cache(
         cls,
         study: Study,
-        user: Optional[SODARUser],
+        user: Optional[User],
         cache_backend: Any,
         irods_backend: Any,
     ):
@@ -315,28 +315,12 @@ class SampleSheetStudyPlugin(SampleSheetStudyPluginPoint):
         item_name = f'irods/{study.sodar_uuid}'
         bam_paths = {}
         vcf_paths = {}
+
         # Get/build render tables
         study_tables = table_builder.get_study_tables(study)
-
         # Pre-fetch study objects to eliminate redundant queries
-        obj_len = 0
-        study_objs = None
-        try:
-            logger.debug('Querying for study objects in iRODS..')
-            with irods_backend.get_session() as irods:
-                study_objs = irods_backend.get_objects(
-                    irods, irods_backend.get_path(study)
-                )
-            obj_len = len(study_objs)
-            logger.debug(
-                'Query returned {} data object{}'.format(
-                    obj_len, 's' if obj_len != 1 else ''
-                )
-            )
-        except FileNotFoundError:
-            logger.debug('No data objects found')
-        except Exception as ex:
-            logger.error(f'Error querying for study objects: {ex}')
+        study_objs = cls.get_study_objects(study, irods_backend)
+        obj_len = len(study_objs)
 
         project = study.get_project()
         bam_omit_list = get_igv_omit_list(project, 'bam')
@@ -427,8 +411,8 @@ class SampleSheetStudyPlugin(SampleSheetStudyPluginPoint):
     def update_cache(
         self,
         name: Optional[str] = None,
-        project: Optional[str] = None,
-        user: Optional[SODARUser] = None,
+        project: Optional[Project] = None,
+        user: Optional[User] = None,
     ):
         """
         Update cached data for this app, limitable to item ID and/or project.

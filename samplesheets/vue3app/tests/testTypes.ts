@@ -2,12 +2,18 @@ import { type TemplateRef } from 'vue'
 import { type Mock } from 'vitest'
 import {
   type NotifyCb,
+  type SheetOntologyRef,
   type SodarContextAssay,
+  type SodarContextComments,
   type SodarContextStudy
 } from '@/types.ts'
 
-export interface IrodsButtonsProps {
-  editMode: boolean
+export interface IsaCommentEditSectionProps {
+  comments: SodarContextComments
+  mandatory?: Array<string>
+}
+
+export interface IrodsDropdownProps {
   enabled: boolean
   extraLinks: Array<object> // TODO: Improve
   irodsBackendEnabled: boolean
@@ -15,6 +21,8 @@ export interface IrodsButtonsProps {
   irodsPath: string
   irodsStatus: boolean
   irodsWebdavUrl: string
+  mangoEnable: boolean
+  mangoUrl: string
   notifyCb?: NotifyCb
   showFileList: boolean
 }
@@ -32,6 +40,7 @@ export interface IrodsStatsResponseBody {
 
 export interface SheetTableHeaderProps {
   assayMode: boolean
+  editModalRef?: TemplateRef
   tableUuid: string
 }
 
@@ -57,5 +66,5 @@ export interface TableDetailListRowProps {
   notifyCb?: NotifyCb
   rowClass: string
   title: string
-  value: string
+  value: boolean | string | SheetOntologyRef
 }

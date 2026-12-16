@@ -1,39 +1,41 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { BButton } from 'bootstrap-vue-next'
-import IrodsButtons from '@/components/IrodsButtons.vue'
+
+import IrodsDropdown from '@/components/IrodsDropdown.vue'
 import IrodsStatsBadge from '@/components/IrodsStatsBadge.vue'
 import TableDetailModal from '@/components/modals/TableDetailModal.vue'
+
 import { useAppStore } from '@/stores/appStore.ts'
+
+import { type SodarContextAssay, type SodarContextStudy } from '@/types.ts'
 
 // External Data ---------------------------------------------------------------
 
 const appStore = useAppStore()
-const props = defineProps(['assayMode', 'tableUuid'])
+const props = defineProps(['assayMode', 'editModalRef', 'tableUuid'])
 
 // Refs ------------------------------------------------------------------------
 
 const tableDetailModalComponent = ref<typeof TableDetailModal | null>(null)
-
-// Internal Vars ---------------------------------------------------------------
-
-let tableType
-let tableTitle
-let tableContext
+const tableContext = ref<SodarContextAssay | SodarContextStudy | null>(null)
+const tableType = ref<string>('')
+const tableTitle = ref<string>('')
 
 // Setup -----------------------------------------------------------------------
 
 if (!props.assayMode) {
-  tableType = 'study'
-  tableTitle = 'Study'
-  tableContext = appStore.sodarContext!.studies[props.tableUuid]
+  tableContext.value = appStore.sodarContext!.studies[
+    props.tableUuid] as SodarContextStudy
+  tableTitle.value = 'Study'
+  tableType.value = 'study'
 } else {
-  tableType = 'assay'
-  tableTitle = 'Assay'
-  tableContext = appStore.sodarContext!.studies[
-    appStore.currentStudyUuid]!.assays[props.tableUuid]
+  tableContext.value = appStore.sodarContext!.studies[
+    appStore.currentStudyUuid]!.assays[props.tableUuid] as SodarContextAssay
+  tableTitle.value = 'Assay'
+  tableType.value = 'assay'
 }
-const tableIdSuffix = tableType + '-' + props.tableUuid
+const tableIdSuffix = tableType.value + '-' + props.tableUuid
 
 // Helpers ---------------------------------------------------------------------
 
@@ -95,32 +97,44 @@ function getTitleTextClass (): string {
           </span>
         </span>
       </span>
-      <!-- Buttons -->
+      <!-- Buttons and dropdown -->
       <span class="text-nowrap">
         <!-- Table detail modal button -->
         <BButton
+            v-if="!appStore.editMode"
             class="sodar-list-btn btn-info sodar-ss-btn-table-detail mr-1"
             :title="tableTitle + ' details'"
             @click="tableDetailModalComponent!.show(tableUuid, tableContext)">
           <i class="iconify" data-icon="mdi:information-slab-circle">
           </i>
         </BButton>
-        <IrodsButtons
-            :edit-mode="appStore.editMode"
+        <IrodsDropdown
+            v-if="!appStore.editMode"
             :irods-backend-enabled="appStore.sodarContext!.irods_backend_enabled"
             :irods-path="tableContext!.irods_path"
             :irods-status="appStore.sodarContext!.irods_status"
             :irods-webdav-url="appStore.sodarContext!.irods_webdav_url"
+            :mango-enable="appStore.sodarContext!.mango_enable"
+            :mango-url="appStore.sodarContext!.mango_url"
             :notify-cb="appStore.notifyCb"
             :show-file-list="false">
-        </IrodsButtons>
+        </IrodsDropdown>
+        <BButton
+            v-if="appStore.editMode"
+            variant="primary"
+            :class="'sodar-ss-table-header-btn sodar-ss-btn-edit-' + tableType"
+            :title="'Update ' + tableType + ' metadata and properties'"
+            @click="editModalRef!.show(tableUuid)">
+          <i class="iconify" data-icon="mdi:lead-pencil"></i>
+          Update {{ tableTitle }}
+        </BButton>
       </span>
     </div>
   </div>
   <!-- Modals -->
   <TableDetailModal
-      ref="tableDetailModalComponent"
-      id="sodar-ss-table-detail-modal-component">
+      class="sodar-ss-table-detail-modal-component"
+      ref="tableDetailModalComponent">
   </TableDetailModal>
 </template>
 
@@ -128,5 +142,11 @@ function getTitleTextClass (): string {
 h4 {
   margin-left: 30px;
   text-indent: -30px;
+}
+.sodar-ss-table-header-btn {
+  height: 30px;
+  line-height: 25px;
+  padding-top: 2px;
+  margin-top: -2px;
 }
 </style>

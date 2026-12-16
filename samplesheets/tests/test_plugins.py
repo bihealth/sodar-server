@@ -98,10 +98,10 @@ class SamplesheetsPluginTestBase(
             self.project, self.user_owner, self.role_owner
         )
         # Import investigation (DNA sequencing plugin)
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.investigation.irods_status = True
-        self.investigation.save()
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv.irods_status = True
+        self.inv.save()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.tb = SampleSheetTableBuilder()
         self.ret_data = dict(study={'display_name': self.study.get_name()})
@@ -136,8 +136,8 @@ class TestGetProjectListValue(SamplesheetsPluginTestBase):
 
     def test_get_project_list_value_sheets_no_inv(self):
         """Test sheets column with no investigation and edit_sheet perm"""
-        self.investigation.active = False
-        self.investigation.save()
+        self.inv.active = False
+        self.inv.save()
         self.assertTrue(
             self.user_owner.has_perm('samplesheets.edit_sheet', self.project)
         )
@@ -151,8 +151,8 @@ class TestGetProjectListValue(SamplesheetsPluginTestBase):
         """Test sheets column with no investigation and no perm"""
         user_new = self.make_user('user_new')
         self.make_assignment(self.project, user_new, self.role_guest)
-        self.investigation.active = False
-        self.investigation.save()
+        self.inv.active = False
+        self.inv.save()
         self.assertFalse(
             user_new.has_perm('samplesheets.edit_sheet', self.project)
         )
@@ -166,8 +166,8 @@ class TestGetProjectListValue(SamplesheetsPluginTestBase):
         app_settings.set(
             APP_NAME, 'sheet_sync_enable', True, project=self.project
         )
-        self.investigation.active = False
-        self.investigation.save()
+        self.inv.active = False
+        self.inv.save()
         res = self.plugin.get_project_list_value(
             SHEET_COL_ID, self.project, self.user_owner
         )
@@ -203,8 +203,8 @@ class TestGetProjectListValue(SamplesheetsPluginTestBase):
 
     def test_get_project_list_value_files_irods_status_false(self):
         """Test files column with irods_status=False"""
-        self.investigation.irods_status = False
-        self.investigation.save()
+        self.inv.irods_status = False
+        self.inv.save()
         res = self.plugin.get_project_list_value(
             FILE_COL_ID, self.project, self.user_owner
         )
@@ -278,7 +278,7 @@ class TestGetCategoryStats(SamplesheetsPluginTestBase):
 
     def test_get_category_stats_no_inv(self):
         """Test get_category_stats() with no investigation"""
-        self.investigation.delete()
+        self.inv.delete()
         res = self.plugin.get_category_stats(self.category)
         self.assertEqual(res[0].value, 0)
 
@@ -287,7 +287,7 @@ class TestGetCategoryStats(SamplesheetsPluginTestBase):
         new_project = self.make_project(
             'NewProject', PROJECT_TYPE_PROJECT, self.category
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, new_project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, new_project)
         res = self.plugin.get_category_stats(self.category)
         self.assertEqual(res[0].value, 2)
 
@@ -333,7 +333,7 @@ class TestGetIrodsContent(SamplesheetsPluginTestBase):
         """Test get_irods_content()"""
         self.ret_data['tables'] = self.tb.build_study_tables(self.study)
         ret_data = get_irods_content(
-            self.investigation, self.study, self.irods_backend, self.ret_data
+            self.inv, self.study, self.irods_backend, self.ret_data
         )
         assay_data = ret_data['tables']['assays'][str(self.assay.sodar_uuid)]
         self.assertEqual(len(assay_data['irods_paths']), 1)
@@ -356,7 +356,7 @@ class TestGetIrodsContent(SamplesheetsPluginTestBase):
         )
         self.ret_data['tables'] = self.tb.build_study_tables(self.study)
         ret_data = get_irods_content(
-            self.investigation, self.study, self.irods_backend, self.ret_data
+            self.inv, self.study, self.irods_backend, self.ret_data
         )
         assay_data = ret_data['tables']['assays'][str(self.assay.sodar_uuid)]
         # Cache item with file_count==0: should not be enabled
@@ -373,7 +373,7 @@ class TestGetIrodsContent(SamplesheetsPluginTestBase):
         )
         self.ret_data['tables'] = self.tb.build_study_tables(self.study)
         ret_data = get_irods_content(
-            self.investigation, self.study, self.irods_backend, self.ret_data
+            self.inv, self.study, self.irods_backend, self.ret_data
         )
         assay_data = ret_data['tables']['assays'][str(self.assay.sodar_uuid)]
         # Cache item with file_count>0: should be enabled
@@ -389,7 +389,7 @@ class TestGetIrodsContent(SamplesheetsPluginTestBase):
         self.ret_data['tables'] = self.tb.build_study_tables(self.study)
         with self.assertRaises(ValueError):
             get_irods_content(
-                self.investigation,
+                self.inv,
                 self.study,
                 self.irods_backend,
                 self.ret_data,
@@ -461,12 +461,12 @@ class TestSearch(SamplesheetsPluginTestBase):
         self.project2 = self.make_project(
             'TestProject2', PROJECT_TYPE_PROJECT, self.category
         )
-        self.investigation2 = self.import_isa_from_file(
+        self.inv2 = self.import_isa_from_file(
             SHEET_DIR + 'bih_cancer.zip', self.project2
         )
-        self.investigation2.irods_status = True
-        self.investigation2.save()
-        self.study2 = self.investigation2.studies.first()
+        self.inv2.irods_status = True
+        self.inv2.save()
+        self.study2 = self.inv2.studies.first()
         self.assay2 = self.study2.assays.first()
         # Create the same sample in the project2
         GenericMaterial.objects.create(

@@ -28,8 +28,8 @@ import {
   type HeaderEditRendererParamInput,
   type NotifyCb,
   type RowEditRendererParamInput,
+  type SheetOntologyRef,
   type SheetTableCellData,
-  type SheetTableOntologyRef,
   type SheetTableRowData,
   type SheetTableTopHeader,
   type SodarContext,
@@ -150,27 +150,30 @@ export function getAssayIrodsHeaderGroup (
           'sodar-ss-data-no-focus'
         ],
         cellDataType: 'text',
-        cellRenderer: 'IrodsButtonsRenderer',
+        cellRenderer: 'IrodsDropdownRenderer',
         cellRendererParams: {
           assayIrodsPath: assayContext.irods_path,
           irodsStatus: sodarContext.irods_status,
           irodsBackendEnabled: sodarContext.irods_backend_enabled,
           irodsWebdavUrl: sodarContext.irods_webdav_url,
+          mangoEnable: sodarContext.mango_enable,
+          mangoUrl: sodarContext.mango_url,
           modalRef: modalRef,
           notifyCb: notifyCb,
+          teleportTarget: '.card',
         },
         editable: false,
         field: 'irodsLinks',
         headerClass: ['sodar-ss-data-header', 'sodar-ss-data-links-header'],
-        headerName: 'Links',
-        minWidth: 136,
+        headerName: 'Files',
+        minWidth: 75,
         pinned: 'right',
         resizable: true,
         sortable: false,
         suppressAutoSize: true,
         suppressNavigable: true,
         suppressSizeToFit: true,
-        width: 136
+        width: 75
       } as ColDef
     ]
   }
@@ -460,8 +463,13 @@ export function buildColDef (params: ColDefBuildParams): Array<ColGroupDef> {
     // NOTE: ColGroupDef no longer has cellRendererParams, set headers in
     //       headerGroupComponentParams instead
     // TODO: Only add headers if editMode is enabled
+    let name: string = topHeader!.value
+    // Omit redundant "name" values from top header
+    if (name.toLowerCase().endsWith(' name')) {
+      name = name.substring(0, name.lastIndexOf(' '))
+    }
     let headerGroup: ColGroupDef = {
-      headerName: topHeader?.value,
+      headerName: name,
       headerClass: ['text-white', 'bg-' + topHeader.colour],
       headerGroupComponentParams: { headers: topHeader.headers },
       children: []
@@ -674,11 +682,11 @@ export function buildRowData (
       if (appStore.sodarContext!.ontology_url_template &&
           !appStore.editMode &&
           table.field_header[j]?.col_type === 'ONTOLOGY') {
-        for (const term of (cellData.value as Array<SheetTableOntologyRef>)) {
+        for (const term of (cellData.value as Array<SheetOntologyRef>)) {
           if (term.accession &&
             (!appStore.sodarContext!.ontology_url_skip ||
               !appStore.sodarContext!.ontology_url_skip.some(
-                x => term.accession.includes(x)))) {
+                x => term.accession?.includes(x)))) {
             let ontologyName = term.ontology_name
             // HACK for mislabeled HP terms
             if (ontologyName === 'HPO') ontologyName = 'HP'

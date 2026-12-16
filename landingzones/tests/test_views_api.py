@@ -58,8 +58,8 @@ class LandingZoneAPIViewTestBase(
             self.project, self.user_contributor, self.role_contributor
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create LandingZone
         self.zone = self.make_landing_zone(
@@ -241,6 +241,15 @@ class TestZoneRetrieveAPIView(LandingZoneAPIViewTestBase):
             'sodar_uuid': str(self.zone.sodar_uuid),
         }
         self.assertEqual(json.loads(response.content), expected)
+
+    def test_get_irods_path(self):
+        """Test GET with preset iRODS path"""
+        path = '/sodarZone/preset/zone/path'
+        self.zone.irods_path = path
+        self.zone.save()
+        response = self.request_knox(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)['irods_path'], path)
 
     def test_get_locked(self):
         """Test GET with locked landing zone status"""

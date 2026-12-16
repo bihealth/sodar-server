@@ -45,7 +45,7 @@ TEST_OBJ_NAME = 'test1.txt'
 TEST_COLL_NAME = 'test_coll'
 MODAL_CONTAINER_ID = 'sodar-lz-obj-list-container'
 MODAL_EMPTY_ID = 'sodar-lz-obj-list-empty'
-MODAL_BTN_CLASS = 'sodar-lz-list-modal-btn'
+MODAL_ITEM_CLASS = 'sodar-lz-list-modal-item'
 MODAL_HEADER_TITLE_ID = 'sodar-lz-obj-list-title'
 MODAL_HEADER_PAGE_ID = 'sodar-lz-obj-list-title-page'
 MODAL_HEADER_TOGGLE_BTN_ID = 'sodar-lz-obj-list-coll-toggle-btn'
@@ -74,13 +74,20 @@ class TestZoneFileListModal(
         container.
 
         :param wait_by: Locator for element waiting
-        :param wait_selector: Selcetor for element waiting
+        :param wait_selector: Selector for element waiting
         :return: Modal content container element
         """
-        WebDriverWait(self.selenium, self.wait_time).until(
-            ec.element_to_be_clickable((By.CLASS_NAME, MODAL_BTN_CLASS))
+        dropdown_btn = self.selenium.find_element(
+            By.CSS_SELECTOR, '.sodar-irods-dropdown button'
         )
-        btn_elem = self.selenium.find_element(By.CLASS_NAME, MODAL_BTN_CLASS)
+        dropdown_btn.click()
+        WebDriverWait(self.selenium, self.wait_time).until(
+            ec.element_to_be_clickable((By.CLASS_NAME, MODAL_ITEM_CLASS))
+        )
+        WebDriverWait(self.selenium, self.wait_time).until(
+            ec.element_to_be_clickable((By.CLASS_NAME, MODAL_ITEM_CLASS))
+        )
+        btn_elem = self.selenium.find_element(By.CLASS_NAME, MODAL_ITEM_CLASS)
         btn_elem.click()
         WebDriverWait(self.selenium, self.wait_time).until(
             ec.presence_of_element_located((By.ID, MODAL_CONTAINER_ID))
@@ -102,10 +109,10 @@ class TestZoneFileListModal(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -320,7 +327,7 @@ class TestZoneFileListModal(
         self.assertEqual(empty_elem.text, 'No files in this landing zone.')
 
     def test_render_disable_colls_obj(self):
-        """Test rendering  modal with disabled collection display and data object"""
+        """Test rendering modal with disabled collection display and data object"""
         app_settings.set(
             APP_NAME, 'zone_file_list_colls', False, user=self.user_owner
         )

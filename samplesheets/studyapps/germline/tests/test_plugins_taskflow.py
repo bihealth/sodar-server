@@ -15,7 +15,8 @@ from projectroles.plugins import PluginAPI
 # Taskflowbackend dependency
 from taskflowbackend.tests.base import TaskflowViewTestBase
 
-from samplesheets.models import GenericMaterial, ISA_META_STUDY_PLUGIN
+from samplesheets.constants import ISA_META_STUDY_PLUGIN
+from samplesheets.models import GenericMaterial
 from samplesheets.plugins import SampleSheetStudyPluginPoint
 from samplesheets.rendering import SampleSheetTableBuilder
 from samplesheets.studyapps.germline.utils import get_pedigree_file_path
@@ -69,10 +70,10 @@ class TestGermlinePlugin(
         )
 
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
         # Set up plugin and helpers
         self.plugin = SampleSheetStudyPluginPoint.get_plugin(
@@ -556,8 +557,8 @@ class TestGermlinePlugin(
     def test_update_cache_no_config(self):
         """Test update_cache() without config"""
         # Clear investigation configuration comments
-        self.investigation.comments = {}
-        self.investigation.save()
+        self.inv.comments = {}
+        self.inv.save()
         self.plugin.update_cache(self.cache_name, self.project)
         self.assertIsNone(
             self.cache_backend.get_cache_item(
@@ -583,8 +584,8 @@ class TestGermlinePlugin(
     def test_update_cache_files_override(self):
         """Test update_cache() with files in iRODS and study override"""
         # Clear investigation configuration comments and set study override
-        self.investigation.comments = {}
-        self.investigation.save()
+        self.inv.comments = {}
+        self.inv.save()
         self.study.comments = {
             ISA_META_STUDY_PLUGIN: 'samplesheets_study_germline'
         }

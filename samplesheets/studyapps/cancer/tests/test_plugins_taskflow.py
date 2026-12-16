@@ -13,7 +13,7 @@ from projectroles.plugins import PluginAPI
 # Taskflowbackend dependency
 from taskflowbackend.tests.base import TaskflowViewTestBase
 
-from samplesheets.models import ISA_META_STUDY_PLUGIN
+from samplesheets.constants import ISA_META_STUDY_PLUGIN
 from samplesheets.plugins import SampleSheetStudyPluginPoint
 from samplesheets.rendering import SampleSheetTableBuilder
 from samplesheets.studyapps.cancer.utils import get_library_file_path
@@ -73,10 +73,10 @@ class TestCancerPlugin(
         )
 
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
         # Set up plugin and helpers
         self.plugin = SampleSheetStudyPluginPoint.get_plugin(PLUGIN_NAME_CANCER)
@@ -200,6 +200,7 @@ class TestCancerPlugin(
         sl = self.plugin.get_shortcut_links(
             self.study, study_tables, case=[SOURCE_ID_NORMAL]
         )
+        s_objs = self.plugin.get_study_objects(self.study, self.irods_backend)
 
         self.assertEqual(len(sl['data']['session']['files']), 1)
         self.assertEqual(len(sl['data']['bam']['files']), 1)
@@ -215,22 +216,14 @@ class TestCancerPlugin(
             sl['data']['bam']['files'][0]['url'],
             settings.IRODS_WEBDAV_URL
             + get_library_file_path(
-                self.assay,
-                LIBRARY_ID_NORMAL,
-                'bam',
-                self.irods_backend,
-                self.irods,
+                self.assay, LIBRARY_ID_NORMAL, 'bam', self.irods_backend, s_objs
             ),
         )
         self.assertEqual(
             sl['data']['vcf']['files'][0]['url'],
             settings.IRODS_WEBDAV_URL
             + get_library_file_path(
-                self.assay,
-                LIBRARY_ID_NORMAL,
-                'vcf',
-                self.irods_backend,
-                self.irods,
+                self.assay, LIBRARY_ID_NORMAL, 'vcf', self.irods_backend, s_objs
             ),
         )
 
@@ -249,6 +242,7 @@ class TestCancerPlugin(
         sl = self.plugin.get_shortcut_links(
             self.study, study_tables, case=[SOURCE_ID_NORMAL]
         )
+        s_objs = self.plugin.get_study_objects(self.study, self.irods_backend)
 
         self.assertEqual(len(sl['data']['session']['files']), 1)
         self.assertEqual(len(sl['data']['bam']['files']), 1)
@@ -264,22 +258,14 @@ class TestCancerPlugin(
             sl['data']['bam']['files'][0]['url'],
             settings.IRODS_WEBDAV_URL
             + get_library_file_path(
-                self.assay,
-                LIBRARY_ID_NORMAL,
-                'bam',
-                self.irods_backend,
-                self.irods,
+                self.assay, LIBRARY_ID_NORMAL, 'bam', self.irods_backend, s_objs
             ),
         )
         self.assertEqual(
             sl['data']['vcf']['files'][0]['url'],
             settings.IRODS_WEBDAV_URL
             + get_library_file_path(
-                self.assay,
-                LIBRARY_ID_NORMAL,
-                'vcf',
-                self.irods_backend,
-                self.irods,
+                self.assay, LIBRARY_ID_NORMAL, 'vcf', self.irods_backend, s_objs
             ),
         )
 
@@ -402,6 +388,7 @@ class TestCancerPlugin(
         sl = self.plugin.get_shortcut_links(
             self.study, study_tables, case=[SOURCE_ID_NORMAL]
         )
+        s_objs = self.plugin.get_study_objects(self.study, self.irods_backend)
 
         self.assertEqual(len(sl['data']['session']['files']), 1)
         self.assertEqual(len(sl['data']['bam']['files']), 1)
@@ -417,22 +404,14 @@ class TestCancerPlugin(
             sl['data']['bam']['files'][0]['url'],
             settings.IRODS_WEBDAV_URL
             + get_library_file_path(
-                self.assay,
-                LIBRARY_ID_NORMAL,
-                'bam',
-                self.irods_backend,
-                self.irods,
+                self.assay, LIBRARY_ID_NORMAL, 'bam', self.irods_backend, s_objs
             ),
         )
         self.assertEqual(
             sl['data']['vcf']['files'][0]['url'],
             settings.IRODS_WEBDAV_URL
             + get_library_file_path(
-                self.assay,
-                LIBRARY_ID_NORMAL,
-                'vcf',
-                self.irods_backend,
-                self.irods,
+                self.assay, LIBRARY_ID_NORMAL, 'vcf', self.irods_backend, s_objs
             ),
         )
 
@@ -546,8 +525,8 @@ class TestCancerPlugin(
     def test_update_cache_no_config(self):
         """Test update_cache() without config"""
         # Clear investigation configuration comments
-        self.investigation.comments = {}
-        self.investigation.save()
+        self.inv.comments = {}
+        self.inv.save()
         self.plugin.update_cache(self.cache_name, self.project)
         self.assertIsNone(
             self.cache_backend.get_cache_item(
@@ -577,8 +556,8 @@ class TestCancerPlugin(
     def test_update_cache_files_override(self):
         """Test update_cache() with files in iRODS and study override"""
         # Clear investigation configuration comments and set study override
-        self.investigation.comments = {}
-        self.investigation.save()
+        self.inv.comments = {}
+        self.inv.save()
         self.study.comments = {
             ISA_META_STUDY_PLUGIN: 'samplesheets_study_cancer'
         }

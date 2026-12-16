@@ -22,8 +22,10 @@ Supported templates:
 
 ``_footer.html``
     Custom page footer.
+``login.html``
+    Template for replacing the entire login view.
 ``_login_extend.html``
-    Extra content displayed in the login view.
+    Extra content displayed in the built-in login view.
 ``_titlebar_nav.html``
     Links permanently displayed in the site title bar.
 

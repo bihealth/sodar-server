@@ -3,12 +3,14 @@
 from irods.path import iRODSPath
 
 from django.conf import settings
+from django.contrib.auth.models import AnonymousUser
 from django.test import override_settings
 from django.utils.text import slugify
 
 from test_plus.test import TestCase
 
 # Projectroles dependency
+from projectroles.app_settings import AppSettingAPI
 from projectroles.models import SODAR_CONSTANTS
 from projectroles.tests.test_models import (
     ProjectMixin,
@@ -16,11 +18,16 @@ from projectroles.tests.test_models import (
     RoleAssignmentMixin,
 )
 
+# Landingzones dependency
+from landingzones.tests.test_models import LandingZoneMixin
+
 # Samplesheets dependency
 from samplesheets.tests.test_io import SampleSheetIOMixin, SHEET_DIR
 
-# Landingzones dependency
-from landingzones.tests.test_models import LandingZoneMixin
+# Shareddata dependency
+from shareddata.constants import DATA_CAT_MISC
+from shareddata.tests.test_models import SharedDataSetMixin
+
 
 from irodsbackend.api import (
     IrodsAPI,
@@ -30,6 +37,9 @@ from irodsbackend.api import (
     ERROR_PATH_PARENT,
     ERROR_PATH_UNSET,
 )
+
+
+app_settings = AppSettingAPI()
 
 
 # SODAR constants
@@ -58,11 +68,13 @@ CHECKSUM_SHA256_HEX = (
     '49abd65bbf7f7e40c7055093ed2e3fd75f2f602f2c5fcf955c213e3135eb03f7'
 )
 CHECKSUM_SHA256_BASE64 = 'SavWW79/fkDHBVCT7S4/118vYC8sX8+VXCE+MTXrA/c='
+IRODS_TICKET_STR = 'ooChaa1t'
 
 
 class TestIrodsAPI(
     SampleSheetIOMixin,
     LandingZoneMixin,
+    SharedDataSetMixin,
     ProjectMixin,
     RoleMixin,
     RoleAssignmentMixin,
@@ -74,6 +86,7 @@ class TestIrodsAPI(
         # Init user
         self.user = self.make_user('user')
         self.user.save()
+        self.user_anon = AnonymousUser()
         # Init roles
         self.init_roles()
         # Init project with owner
@@ -84,8 +97,8 @@ class TestIrodsAPI(
             self.project, self.user, self.role_owner
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create LandingZone
         self.landing_zone = self.make_landing_zone(
@@ -188,7 +201,7 @@ class TestIrodsAPI(
         )
 
     def test_get_path_project(self):
-        """Test get_irods_path() with Project object"""
+        """Test get_path() with Project object"""
         expected = '/{zone}/projects/{uuid_prefix}/{uuid}'.format(
             zone=IRODS_ZONE,
             uuid_prefix=str(self.project.sodar_uuid)[:2],
@@ -199,7 +212,7 @@ class TestIrodsAPI(
 
     @override_settings(IRODS_ROOT_PATH=IRODS_ROOT_PATH)
     def test_get_path_project_root(self):
-        """Test get_irods_path() with Project object and root path"""
+        """Test get_path() with Project object and root path"""
         expected = '/{zone}/{root_path}/projects/{uuid_prefix}/{uuid}'.format(
             zone=IRODS_ZONE,
             root_path=IRODS_ROOT_PATH,
@@ -210,7 +223,7 @@ class TestIrodsAPI(
         self.assertEqual(expected, path)
 
     def test_get_path_study(self):
-        """Test get_irods_path() with Study object"""
+        """Test get_path() with Study object"""
         expected = (
             '/{zone}/projects/{uuid_prefix}/{uuid}/{sample_coll}'
             '/{study}'.format(
@@ -225,7 +238,7 @@ class TestIrodsAPI(
         self.assertEqual(expected, path)
 
     def test_get_path_assay(self):
-        """Test get_irods_path() with Assay object"""
+        """Test get_path() with Assay object"""
         expected = (
             '/{zone}/projects/{uuid_prefix}/{uuid}/{sample_coll}'
             '/{study}/{assay}'.format(
@@ -241,7 +254,8 @@ class TestIrodsAPI(
         self.assertEqual(expected, path)
 
     def test_get_path_zone(self):
-        """Test get_irods_path() with LandingZone object"""
+        """Test get_path() with LandingZone object"""
+        self.assertEqual(self.landing_zone.irods_path, '')
         expected = (
             '/{zone}/projects/{uuid_prefix}/{uuid}/{zone_dir}'
             '/{user}/{study_assay}/{zone_title}'.format(
@@ -258,6 +272,23 @@ class TestIrodsAPI(
         )
         path = self.irods_backend.get_path(self.landing_zone)
         self.assertEqual(expected, path)
+
+    def test_get_path_zone_existing(self):
+        """Test get_path() with LandingZone object and existing path"""
+        path = '/sodarZone/preset/zone/path'
+        self.landing_zone.irods_path = path
+        self.assertEqual(self.irods_backend.get_path(self.landing_zone), path)
+
+    def test_get_path_shared_data_set(self):
+        """Test get_path() with SharedDataSet object"""
+        data_set = self.make_data_set('Title', DATA_CAT_MISC, self.user)
+        expected = '/{zone}/{shared_coll}/{uuid_prefix}/{uuid}'.format(
+            zone=IRODS_ZONE,
+            shared_coll=settings.IRODS_SHARED_DATA_COLL,
+            uuid_prefix=str(data_set.sodar_uuid)[:2],
+            uuid=str(data_set.sodar_uuid),
+        )
+        self.assertEqual(self.irods_backend.get_path(data_set), expected)
 
     def test_get_sample_path(self):
         """Test get_sample_path() with Project object"""
@@ -308,6 +339,11 @@ class TestIrodsAPI(
         """Test get_projects_path() with default settings"""
         expected = f'/{IRODS_ZONE}/projects'
         self.assertEqual(self.irods_backend.get_projects_path(), expected)
+
+    def test_get_shared_data_path(self):
+        """Test get_shared_data_path()"""
+        expected = f'/{IRODS_ZONE}/{settings.IRODS_SHARED_DATA_COLL}'
+        self.assertEqual(self.irods_backend.get_shared_data_path(), expected)
 
     @override_settings(IRODS_ROOT_PATH=IRODS_ROOT_PATH)
     def test_get_projects_path_with_root_path(self):
@@ -379,6 +415,91 @@ class TestIrodsAPI(
             self.irods_backend.get_group_name(self.project, owner=True),
             OWNER_GROUP_TEMPLATE.format(uuid=self.project.sodar_uuid),
         )
+
+    def test_get_webdav_url_project_user(self):
+        """Test get_webdav_url() with a project user"""
+        expected = settings.IRODS_WEBDAV_URL
+        self.assertEqual(
+            self.irods_backend.get_webdav_url(self.project, self.user),
+            expected,
+        )
+
+    @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_webdav_url_anon(self):
+        """Test get_webdav_url() with anonymous user for a public project"""
+        # Mock public project update
+        self.project.set_public_access(self.role_guest)
+        app_settings.set(
+            'samplesheets',
+            'public_access_ticket',
+            IRODS_TICKET_STR,
+            project=self.project,
+        )
+        expected = settings.IRODS_WEBDAV_URL_ANON_TMPL.format(
+            user=settings.IRODS_WEBDAV_USER_ANON,
+            ticket=IRODS_TICKET_STR,
+            path='',
+        )
+        self.assertEqual(
+            self.irods_backend.get_webdav_url(self.project, self.user_anon),
+            expected,
+        )
+
+    def test_get_webdav_url_anon_not_allowed(self):
+        """Test get_webdav_url() with anonymous user without anon access"""
+        # Mock public project update
+        self.project.set_public_access(self.role_guest)
+        app_settings.set(
+            'samplesheets',
+            'public_access_ticket',
+            IRODS_TICKET_STR,
+            project=self.project,
+        )
+        self.assertIsNone(
+            self.irods_backend.get_webdav_url(self.project, self.user_anon)
+        )
+
+    @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_webdav_url_anon_private_project(self):
+        """Test get_webdav_url() with anonymous user and non-public project"""
+        self.assertIsNone(
+            self.irods_backend.get_webdav_url(self.project, self.user_anon)
+        )
+
+    @override_settings(IRODS_WEBDAV_ENABLED=False)
+    def test_get_webdav_url_disabled(self):
+        """Test get_webdav_url() with disabled WebDAV"""
+        self.assertIsNone(
+            self.irods_backend.get_webdav_url(self.project, self.user)
+        )
+
+    @override_settings(MANGO_ENABLE=True)
+    def test_get_mango_url_project_user(self):
+        """Test get_mango_url() with a project user"""
+        expected = settings.MANGO_URL
+        self.assertEqual(self.irods_backend.get_mango_url(self.user), expected)
+
+    @override_settings(MANGO_ENABLE=True, PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_mango_url_anon(self):
+        """Test get_mango_url() with anonymous user for a public project"""
+        # Mock public project update
+        self.project.set_public_access(self.role_guest)
+        app_settings.set(
+            'samplesheets',
+            'public_access_ticket',
+            IRODS_TICKET_STR,
+            project=self.project,
+        )
+        self.assertIsNone(self.irods_backend.get_mango_url(self.user_anon))
+
+    @override_settings(MANGO_ENABLE=True, PROJECTROLES_ALLOW_ANONYMOUS=True)
+    def test_get_mango_url_anon_private_project(self):
+        """Test get_mango_url() with anonymous user and non-public project"""
+        self.assertIsNone(self.irods_backend.get_mango_url(self.user_anon))
+
+    def test_get_mango_url_disabled(self):
+        """Test get_mango_url() with disabled ManGO"""
+        self.assertIsNone(self.irods_backend.get_mango_url(self.user))
 
     def test_get_checksum_file_suffix(self):
         """Test get_checksum_file_suffix() with default MD5 setting"""

@@ -102,11 +102,11 @@ class ZoneAPIViewTaskflowTestBase(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create collections in iRODS
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Set up helpers
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.owner_group = self.irods_backend.get_group_name(self.project, True)
@@ -144,6 +144,8 @@ class TestZoneCreateAPIView(ZoneAPIViewTaskflowTestBase):
         # Assert status after taskflow has finished
         zone = LandingZone.objects.first()
         self.assert_zone_status(zone, lc.ZONE_STATUS_ACTIVE)
+        # Assert immutable iRODS path has been created
+        self.assertEqual(zone.irods_path, self.irods_backend.get_path(zone))
 
         # NOTE: date_modified will be changend async, can't test
         response_data = json.loads(response.content)
@@ -354,7 +356,7 @@ class TestZoneCreateAPIView(ZoneAPIViewTaskflowTestBase):
 
     def test_post_no_investigation(self):
         """Test POST with no investigation"""
-        self.investigation.delete()
+        self.inv.delete()
         self.assertEqual(LandingZone.objects.count(), 0)
         response = self.request_knox(
             self.url, method='POST', data=self.post_data
@@ -365,8 +367,8 @@ class TestZoneCreateAPIView(ZoneAPIViewTaskflowTestBase):
 
     def test_post_no_irods_collections(self):
         """Test POST with no iRODS collections"""
-        self.investigation.irods_status = False
-        self.investigation.save()
+        self.inv.irods_status = False
+        self.inv.save()
         self.assertEqual(LandingZone.objects.count(), 0)
         response = self.request_knox(
             self.url, method='POST', data=self.post_data

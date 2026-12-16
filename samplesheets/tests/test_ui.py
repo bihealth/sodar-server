@@ -9,6 +9,8 @@ from typing import Optional
 
 from irods.path import iRODSPath
 
+from django.conf import settings
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import urlencode
@@ -55,7 +57,7 @@ plugin_api = PluginAPI()
 # Local constants
 APP_NAME = 'samplesheets'
 SHEET_PATH = SHEET_DIR + 'i_small.zip'
-DEFAULT_WAIT_ID = 'sodar-ss-vue-content'
+DEFAULT_WAIT_ID = 'sodar-ss-vue-study-view-container'
 IRODS_REQUEST_PATH = '/some/path/to/a/file'
 
 with open(CONFIG_PATH_DEFAULT) as fp:
@@ -71,17 +73,17 @@ class SamplesheetsUITestBase(
 
     def setup_investigation(self, config_data: Optional[dict] = None):
         """Setup Investigation, Study and Assay"""
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         if config_data:
             # Set up UUIDs and default config
-            self.update_uuids(self.investigation, config_data)
+            self.update_uuids(self.inv, config_data)
             app_settings.set(
                 'samplesheets',
                 'sheet_config',
                 config_data,
                 project=self.project,
             )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
     def tearDown(self):
@@ -101,8 +103,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_contributor(self):
         """Test rendering samplesheets detail card as contributor"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.login_and_redirect(self.user_contributor, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -123,8 +125,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_guest(self):
         """Test rendering samplesheets detail card as guest"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.login_and_redirect(self.user_guest, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -145,8 +147,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_viewer(self):
         """Test rendering samplesheets detail card as viewer"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.login_and_redirect(self.user_viewer, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -165,7 +167,7 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_irods_status_false(self):
         """Test rendering samplesheets detail card with irods_status=False"""
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         self.login_and_redirect(self.user_contributor, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -177,7 +179,7 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_no_investigation(self):
         """Test rendering samplesheets detail card with no investigation"""
-        self.investigation.delete()
+        self.inv.delete()
         self.login_and_redirect(self.user_contributor, self.url)
         self.assertIsNotNone(
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -186,6 +188,27 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-irods')
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-table')
+
+    @override_settings(MANGO_ENABLE=True)
+    def test_render_mango(self):
+        """Test rendering ManGO link in samplesheets detail card"""
+        self.inv.irods_status = True
+        self.inv.save()
+        self.login_and_redirect(self.user_contributor, self.url)
+        mango_link = self.selenium.find_element(
+            By.CLASS_NAME, 'sodar-irods-mango-item'
+        )
+        self.assertTrue(
+            mango_link.get_attribute('href').startswith(settings.MANGO_URL)
+        )
+
+    def test_render_mango_disabled(self):
+        """Test rendering ManGO link when ManGO is disabled"""
+        self.inv.irods_status = True
+        self.inv.save()
+        self.login_and_redirect(self.user_contributor, self.url)
+        with self.assertRaises(NoSuchElementException):
+            self.selenium.find_element(By.CLASS_NAME, 'sodar-irods-mango-item')
 
 
 class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):
@@ -225,37 +248,23 @@ class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):
             self.user_guest,
         ]
         for user in users:
-            self._login_and_render(user=user, wait_elem='sodar-ss-grid-study')
+            self._login_and_render(
+                user=user, wait_elem='sodar-ss-table-grid-study'
+            )
             # Ensure assay grid is found (we already know study is there)
             self.assertIsNotNone(
                 self.selenium.find_element(
                     By.ID,
-                    f'sodar-ss-grid-assay-{self.assay.sodar_uuid}',
+                    f'sodar-ss-table-grid-assay-{self.assay.sodar_uuid}',
                 )
             )
-            # Ensure error alert is not generated
+            # Ensure alert is not generated
             with self.assertRaises(NoSuchElementException):
-                self.selenium.find_element(By.ID, 'sodar-ss-alert-error')
-
-    def test_render_vue3(self):
-        """Test rendering view with Vue3 app"""
-        app_settings.set(APP_NAME, 'use_vue3_app', True, user=self.user_owner)
-        self._login_and_render(
-            user=self.user_owner, wait_elem='sodar-ss-table-grid-study'
-        )
-        self.assertIsNotNone(
-            self.selenium.find_element(
-                By.ID,
-                f'sodar-ss-table-grid-assay-{self.assay.sodar_uuid}',
-            )
-        )
-        with self.assertRaises(NoSuchElementException):
-            # Old ID from Vue2 app, should not be present
-            self.selenium.find_element(By.ID, 'sodar-ss-grid-study')
+                self.selenium.find_element(By.ID, 'sodar-ss-server-alert')
 
     def test_render_no_sheet(self):
         """Test rendering view with no sheet"""
-        self.investigation.delete()
+        self.inv.delete()
         users = [
             self.superuser,
             self.user_owner_cat,
@@ -268,7 +277,7 @@ class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):
             self.user_guest,
         ]
         for user in users:
-            self._login_and_render(user)
+            self._login_and_render(user, wait_elem='sodar-ss-alert-empty')
             # Ensure alert is shown
             self.assertIsNotNone(
                 self.selenium.find_element(By.ID, 'sodar-ss-alert-empty')
@@ -277,15 +286,15 @@ class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):
             with self.assertRaises(NoSuchElementException):
                 self.selenium.find_element(
                     By.ID,
-                    f'sodar-ss-grid-assay-{self.assay.sodar_uuid}',
+                    f'sodar-ss-table-grid-assay-{self.assay.sodar_uuid}',
                 )
 
     def test_render_alert(self):
         """Test rendering alert retrieved from SODAR context"""
         # NOTE: Testing here as we don't (yet) have vue tests for entire app
         irods_backend = plugin_api.get_backend_api('omics_irods')
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.make_irods_request(
             project=self.project,
             action=IRODS_REQUEST_ACTION_DELETE,
@@ -307,7 +316,9 @@ class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):
             self.user_guest,
         ]
         for user in users:
-            self._login_and_render(user=user, wait_elem='sodar-ss-grid-study')
+            self._login_and_render(
+                user=user, wait_elem='sodar-ss-table-grid-study'
+            )
             if user in [
                 self.superuser,
                 self.user_owner_cat,
@@ -316,25 +327,29 @@ class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):
                 self.user_delegate,
             ]:
                 self.assertIsNotNone(
-                    self.selenium.find_element(By.CLASS_NAME, 'sodar-ss-alert')
-                )
-                self.assertEqual(
                     self.selenium.find_element(
-                        By.CLASS_NAME, 'sodar-ss-alert'
-                    ).get_attribute('innerHTML'),
+                        By.CLASS_NAME, 'sodar-ss-server-alert'
+                    )
+                )
+                self.assertIn(
                     ACTIVE_REQ_ALERT.format(
                         url=reverse(
                             'samplesheets:irods_requests',
                             kwargs={'project': self.project.sodar_uuid},
                         )
                     ),
+                    self.selenium.find_element(
+                        By.CLASS_NAME, 'sodar-ss-server-alert'
+                    ).get_attribute('innerHTML'),
                     msg=user.username,
                 )
             else:
                 with self.assertRaises(NoSuchElementException):
-                    self.selenium.find_element(By.CLASS_NAME, 'sodar-ss-alert')
+                    self.selenium.find_element(
+                        By.CLASS_NAME, 'sodar-ss-server-alert'
+                    )
 
-    # NOTE: For further vue app tests, see samplesheets/vueapp/tests
+    # NOTE: For vue3app unit tests, see samplesheets/vue3app/tests
 
 
 class TestSheetTemplateCreateView(SamplesheetsUITestBase):
@@ -457,9 +472,7 @@ class TestSheetVersionListView(SamplesheetsUITestBase):
 
     def test_render_no_versions(self):
         """Test UI rendering for list items with no versions"""
-        ISATab.objects.filter(
-            investigation_uuid=self.investigation.sodar_uuid
-        ).delete()
+        ISATab.objects.filter(investigation_uuid=self.inv.sodar_uuid).delete()
         self.assert_element_exists(
             [self.user_contributor], self.url, 'sodar-ss-version-list', True
         )

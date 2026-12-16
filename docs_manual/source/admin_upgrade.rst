@@ -32,6 +32,53 @@ All instructions assume you are running the previous major release of SODAR
 before performing the upgrade.
 
 
+.. _admin_upgrade_v1.4:
+
+v1.4
+====
+
+Dependencies
+------------
+
+This release supports the following minimum versions of SODAR environment
+components:
+
+- `sodar-docker-compose <https://github.com/bihealth/sodar-docker-compose>`_ ``v1.4-1``
+- `irods-docker <https://github.com/bihealth/irods-docker>`_ ``4.3.5-3``
+- `davrods-docker <https://github.com/bihealth/davrods-docker>`_ ``4.3.5_1.5.2-2``
+- `mango-sodar <https://github.com/bihealth/mango-sodar>`_ ``v0.29.1-2``
+
+Project Title Slug Update
+-------------------------
+
+SODAR Core v1.5 introduces project title slugs, which are used to create
+human-readable redirect URLs for categories and projects. If you want to
+generate title slugs for existing projects created before the upgrade, run the
+``updatetitleslugs`` management command. Example:
+
+.. code-block:: bash
+
+    $ ./manage.py updatetitleslugs
+
+Legacy Landing Zone Update
+--------------------------
+
+For updating active legacy landing zones to correctly support study and assay
+renaming, we strongly recommend running the ``setzonepaths`` management command
+upon upgrading your deployment. Example:
+
+.. code-block:: bash
+
+    $ ./manage.py setzonepaths
+
+License Change
+--------------
+
+The software license for SODAR has been changed in this version. It is strongly
+recommended to review the current license in the ``LICENSE`` file and see how it
+affects your use or deployment of the software.
+
+
 .. _admin_upgrade_v1.3:
 
 v1.3
@@ -43,7 +90,7 @@ Dependencies
 This release requires at least the following versions of SODAR
 environment components:
 
-- `sodar-docker-compose <https://github.com/bihealth/sodar-docker-compose>`_ ``v4.3.5-1``
+- `sodar-docker-compose <https://github.com/bihealth/sodar-docker-compose>`_ ``v1.3-1``
 - `irods-docker <https://github.com/bihealth/irods-docker>`_ ``4.3.5-1``
 - `davrods-docker <https://github.com/bihealth/davrods-docker>`_ ``4.3.5_1.5.2-1``
 

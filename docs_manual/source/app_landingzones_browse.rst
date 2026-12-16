@@ -62,8 +62,11 @@ Status
     A coloured representation of the current zone status. If the zone is
     currently locked for read-only access due to an ongoing operation, a lock
     icon is also displayed.
-iRODS Links
-    Four buttons with iRODS links for the zone are presented here.
+iRODS Dropdown
+    A dropdown menu for iRODS-related actions. Here, you can find links to list
+    the iRODS files, copy the zone's path to clipboard, copy the WebDAV URL to
+    clipboard, or open the zone in an external viewer (currently, WebDAV and
+    ManGO are supported).
 Zone Dropdown
     For each active zone, there is a dropdown menu for zone specific operations.
 
@@ -110,18 +113,24 @@ DELETED
 iRODS Links
 ===========
 
-The buttons for iRODS linking for the landing zone are identical to the ones
+The items in the iRODS dropdown for the landing zone are identical to the ones
 seen in the :ref:`Sample Sheets <app_samplesheets>` application:
 
-|btn_assay_list| List Files
+Open File List
     Opens a modal with a flat iRODS file list of the landing zone.
-|btn_assay_path| Copy iRODS Path into Clipboard
+Copy iRODS Path
     Copies the iRODS path of the landing zone, to be used with iRODS iCommands.
-|btn_assay_url| Copy WebDAV URL into Clipboard
+Copy WebDAV URL
     Copies the entire WebDAV URL for the landing zone path.
-|btn_assay_webdav| Browse Files in WebDAV
+Browse Files in WebDAV
     Opens a new browser tab with the Davrods web interface for browsing the
     landing zone collection through WebDAV.
+
+If ManGO is enabled in your SODAR instance, an additional item will be present:
+
+Open in ManGO
+    Opens a new browser tab with the :ref:`ManGO <ext_tool_mango>` web interface
+    for browsing the landing zone collection, and possibly upload files to it.
 
 
 .. _app_landingzones_browse_file_list:
@@ -163,9 +172,3 @@ pages of results, you will find pagination controls in the bottom of the modal.
     :scale: 60%
 
     iRODS file list modal for a landing zone
-
-
-.. |btn_assay_list| image:: _static/app_samplesheets/btn_assay_list.png
-.. |btn_assay_path| image:: _static/app_samplesheets/btn_assay_path.png
-.. |btn_assay_url| image:: _static/app_samplesheets/btn_assay_url.png
-.. |btn_assay_webdav| image:: _static/app_samplesheets/btn_assay_webdav.png

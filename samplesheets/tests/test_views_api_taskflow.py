@@ -42,6 +42,8 @@ from samplesheets.models import (
     IRODS_REQUEST_STATUS_REJECTED,
     IRODS_REQUEST_ACTION_DELETE,
 )
+from samplesheets.plugins import IRODS_STATS_CACHE_NAME
+from samplesheets.sheet_config import SheetConfigAPI
 from samplesheets.tests.test_io import SampleSheetIOMixin, SHEET_DIR
 from samplesheets.tests.test_models import (
     IrodsAccessTicketMixin,
@@ -61,6 +63,9 @@ from samplesheets.views import (
     IRODS_REQUEST_EVENT_REJECT as REJECT_ALERT,
 )
 from samplesheets.views_api import (
+    CACHE_DISABLE_MSG,
+    CACHE_NO_IRODS_MSG,
+    CACHE_NO_SHEETS_MSG,
     IRODS_QUERY_ERROR_MSG,
     SAMPLESHEETS_API_MEDIA_TYPE,
     SAMPLESHEETS_API_DEFAULT_VERSION,
@@ -69,6 +74,7 @@ from samplesheets.views_api import (
 
 
 app_settings = AppSettingAPI()
+conf_api = SheetConfigAPI()
 plugin_api = PluginAPI()
 
 
@@ -115,8 +121,8 @@ class SampleSheetAPITaskflowTestBase(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
 
@@ -143,10 +149,10 @@ class IrodsAccessTicketAPIViewTestBase(
             owner=self.user,
         )
         # Set up investigation and collections
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Init users (owner = user_cat, superuser = user)
         self.user_delegate = self.make_user('user_delegate')
         self.user_contributor = self.make_user('user_contributor')
@@ -201,11 +207,11 @@ class IrodsDataRequestAPIViewTestBase(
         )
 
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up iRODS data
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.obj_path = iRODSPath(self.assay_path, IRODS_FILE_NAME)
         self.file_obj = self.irods.data_objects.create(self.obj_path)
@@ -232,8 +238,8 @@ class TestInvestigationRetrieveAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get(self):
         """Test InvestigationRetrieveAPIView GET"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
 
         url = reverse(
             'samplesheets:api_investigation_retrieve',
@@ -243,16 +249,16 @@ class TestInvestigationRetrieveAPIView(SampleSheetAPITaskflowTestBase):
 
         self.assertEqual(response.status_code, 200)
         expected = {
-            'sodar_uuid': str(self.investigation.sodar_uuid),
-            'identifier': self.investigation.identifier,
-            'file_name': self.investigation.file_name,
+            'sodar_uuid': str(self.inv.sodar_uuid),
+            'identifier': self.inv.identifier,
+            'file_name': self.inv.file_name,
             'project': str(self.project.sodar_uuid),
-            'title': self.investigation.title,
-            'description': self.investigation.description,
+            'title': self.inv.title,
+            'description': self.inv.description,
             'irods_status': True,
-            'parser_version': self.investigation.parser_version,
-            'archive_name': self.investigation.archive_name,
-            'comments': self.investigation.comments,
+            'parser_version': self.inv.parser_version,
+            'archive_name': self.inv.archive_name,
+            'comments': self.inv.comments,
             'studies': {
                 str(self.study.sodar_uuid): {
                     'identifier': self.study.identifier,
@@ -293,11 +299,11 @@ class TestIrodsCollsCreateAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_post(self):
         """Test IrodsCollsCreateAPIView POST"""
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         response = self.request_knox(self.url, method='POST')
         self.assertEqual(response.status_code, 200)
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, True)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, True)
         self.assert_irods_coll(self.irods_backend.get_sample_path(self.project))
         self.assert_irods_coll(self.study)
         self.assert_irods_coll(self.assay)
@@ -305,19 +311,75 @@ class TestIrodsCollsCreateAPIView(SampleSheetAPITaskflowTestBase):
     def test_post_created(self):
         """Test POST with already created collections (should fail)"""
         # Set up iRODS collections
-        self.make_irods_colls(self.investigation)
-        self.assertEqual(self.investigation.irods_status, True)
+        self.make_irods_colls(self.inv)
+        self.assertEqual(self.inv.irods_status, True)
         response = self.request_knox(self.url, method='POST')
         self.assertEqual(response.status_code, 400)
 
     def test_post_locked(self):
         """Test POST with locked project (should fail)"""
         self.lock_project(self.project)
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         response = self.request_knox(self.url, method='POST')
         self.assertEqual(response.status_code, 503)
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, False)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, False)
+
+
+class TestSheetImportAPIView(SampleSheetAPITaskflowTestBase):
+    """Tests for SheetImportAPIView"""
+
+    def setUp(self):
+        super().setUp()
+        app_settings.set(
+            APP_NAME,
+            'sheet_config',
+            conf_api.get_sheet_config(self.inv),
+            project=self.project,
+        )
+        self.make_irods_colls(self.inv)
+
+        self.cache_backend = plugin_api.get_backend_api('sodar_cache')
+        self.cache_model = self.cache_backend.get_model()
+        self.cache_name = IRODS_STATS_CACHE_NAME.format(
+            uuid=self.project.sodar_uuid
+        )
+        self.url = reverse(
+            'samplesheets:api_import',
+            kwargs={'project': self.project.sodar_uuid},
+        )
+
+    @override_settings(SHEETS_ENABLE_CACHE=True)
+    def test_post_irods_cache(self):
+        """Test SheetImportAPIView POST with iRODS cache update"""
+        self.assertIsNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )
+        with open(SHEET_PATH, 'rb') as file:
+            post_data = {'file': file}
+            response = self.request_knox(
+                self.url, method='POST', format='multipart', data=post_data
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNotNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )  # Cache should be updated
+
+    @override_settings(SHEETS_ENABLE_CACHE=True)
+    def test_post_irods_cache_disable(self):
+        """Test SheetImportAPIView POST with disabled iRODS cache update"""
+        self.assertIsNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )
+        with open(SHEET_PATH, 'rb') as file:
+            post_data = {'file': file, 'update_cache': '0'}
+            response = self.request_knox(
+                self.url, method='POST', format='multipart', data=post_data
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )  # No cache item
 
 
 # NOTE: For TestIrodsAccessTicketListAPIView, see test_views_api
@@ -442,7 +504,7 @@ class TestIrodsAccessTicketCreateAPIView(IrodsAccessTicketAPIViewTestBase):
         self.assertEqual(host_res, ['127.0.0.1', '192.168.0.1'])
 
     def test_post_hosts_v1_0(self):
-        """Test POST with allowed hosts and API version 1.0 (should fail)"""
+        """Test POST with allowed hosts and API v1.0 (should fail)"""
         self.post_data['allowed_hosts'] = ['127.0.0.1', '192.168.0.1']
         self.assertEqual(IrodsAccessTicket.objects.count(), 0)
         response = self.request_knox(
@@ -452,7 +514,7 @@ class TestIrodsAccessTicketCreateAPIView(IrodsAccessTicketAPIViewTestBase):
         self.assertEqual(IrodsAccessTicket.objects.count(), 0)
 
     def test_post_hosts_v1_0_default(self):
-        """Test POST with default allowed hosts and API version 1.0"""
+        """Test POST with default allowed hosts and API v1.0"""
         app_settings.set(
             APP_NAME,
             'irods_ticket_hosts',
@@ -675,7 +737,7 @@ class TestIrodsAccessTicketUpdateAPIView(IrodsAccessTicketAPIViewTestBase):
         self.assertEqual(host_res, ['127.0.0.1', '192.168.0.1', '2.22.231.13'])
 
     def test_put_v1_0(self):
-        """Test PUT with API version 1.0"""
+        """Test PUT with API v1.0"""
         put_data = {
             'path': self.coll.path,
             'label': LABEL_UPDATE,
@@ -696,7 +758,7 @@ class TestIrodsAccessTicketUpdateAPIView(IrodsAccessTicketAPIViewTestBase):
         self.assertEqual(host_res, ['127.0.0.1', '192.168.0.1'])
 
     def test_put_v1_0_hosts(self):
-        """Test PUT with API version 1.0 and hosts param (should fail)"""
+        """Test PUT with API v1.0 and hosts param (should fail)"""
         put_data = {
             'path': self.coll.path,
             'label': LABEL_UPDATE,
@@ -1142,6 +1204,11 @@ class TestIrodsDataRequestAcceptAPIView(
             description=IRODS_REQUEST_DESC,
             user=self.user_contributor,
         )
+        self.cache_backend = plugin_api.get_backend_api('sodar_cache')
+        self.cache_model = self.cache_backend.get_model()
+        self.cache_name = IRODS_STATS_CACHE_NAME.format(
+            uuid=self.project.sodar_uuid
+        )
         self.url = reverse(
             'samplesheets:api_irods_request_accept',
             kwargs={'irodsdatarequest': self.irods_req.sodar_uuid},
@@ -1161,6 +1228,40 @@ class TestIrodsDataRequestAcceptAPIView(
         self.assert_app_alert_count(ACCEPT_ALERT, 0, user=self.user_delegate)
         self.assert_app_alert_count(ACCEPT_ALERT, 1, user=self.user_contributor)
         self.assert_irods_obj(self.obj_path, False)
+
+    @override_settings(SHEETS_ENABLE_CACHE=True)
+    def test_post_cache(self):
+        """Test POST with cache enabled"""
+        self.assertEqual(IrodsDataRequest.objects.count(), 1)
+        self.assertIsNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )
+        response = self.request_knox(self.url, 'POST')
+        self.assertEqual(response.status_code, 200)
+        self.irods_req.refresh_from_db()
+        self.assertEqual(self.irods_req.status, IRODS_REQUEST_STATUS_ACCEPTED)
+        self.assert_irods_obj(self.obj_path, False)
+        self.assertIsNotNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )  # Cache should be updated
+
+    @override_settings(SHEETS_ENABLE_CACHE=True)
+    def test_post_cache_false(self):
+        """Test POST with cache enabled and update_cache=False"""
+        self.assertEqual(IrodsDataRequest.objects.count(), 1)
+        self.assertIsNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )
+        response = self.request_knox(
+            self.url, 'POST', data={'update_cache': '0'}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.irods_req.refresh_from_db()
+        self.assertEqual(self.irods_req.status, IRODS_REQUEST_STATUS_ACCEPTED)
+        self.assert_irods_obj(self.obj_path, False)
+        self.assertIsNone(
+            self.cache_model.objects.filter(name=self.cache_name).first()
+        )  # Cache item should not exist
 
     def test_post_no_request(self):
         """Test POST to accept non-existing request"""
@@ -1232,7 +1333,7 @@ class TestIrodsDataRequestAcceptAPIView(
         self.assert_app_alert_count(ACCEPT_ALERT, 0, user=self.user_contributor)
 
     def test_post_accepted(self):
-        """Test acceptining previously accepted request (should fail)"""
+        """Test acceptiing previously accepted request (should fail)"""
         self.assertEqual(self.irods_req.status, IRODS_REQUEST_STATUS_ACTIVE)
         response = self.request_knox(self.url, 'POST')
         self.assertEqual(response.status_code, 200)
@@ -1251,6 +1352,26 @@ class TestIrodsDataRequestAcceptAPIView(
         self.assertEqual(response.status_code, 400)
         self.irods_req.refresh_from_db()
         self.assertEqual(self.irods_req.status, IRODS_REQUEST_STATUS_REJECTED)
+        self.assert_irods_obj(self.obj_path, True)
+
+    def test_post_v1_2(self):
+        """Test POST with API v1.2"""
+        self.assertEqual(IrodsDataRequest.objects.count(), 1)
+        response = self.request_knox(self.url, 'POST', version='1.2')
+        self.assertEqual(response.status_code, 200)
+        self.irods_req.refresh_from_db()
+        self.assertEqual(self.irods_req.status, IRODS_REQUEST_STATUS_ACCEPTED)
+        self.assert_irods_obj(self.obj_path, False)
+
+    def test_post_v1_2_update_cache(self):
+        """Test POST with API v1.2 with update_cache parameter"""
+        self.assertEqual(IrodsDataRequest.objects.count(), 1)
+        response = self.request_knox(
+            self.url, 'POST', data={'update_cache': '1'}, version='1.2'
+        )
+        self.assertEqual(response.status_code, 406)  # Request not acceptable
+        self.irods_req.refresh_from_db()
+        self.assertEqual(self.irods_req.status, IRODS_REQUEST_STATUS_ACTIVE)
         self.assert_irods_obj(self.obj_path, True)
 
 
@@ -1332,7 +1453,7 @@ class TestSampleDataFileExistsAPIView(SampleSheetAPITaskflowTestBase):
 
     def setUp(self):
         super().setUp()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.coll_path = self.irods_backend.get_sample_path(self.project)
         self.coll = self.irods.collections.get(self.coll_path)
         self.url = reverse('samplesheets:api_file_exists')
@@ -1419,8 +1540,8 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.url = reverse(
             'samplesheets:api_file_list',
@@ -1441,14 +1562,14 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
     def test_get_empty(self):
         """Test GET with empty collections"""
         # Set up iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         response = self.request_knox(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, [])
 
     def test_get_empty_include_colls(self):
         """Test GET with empty collections and include_colls=True"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         response = self.request_knox(self.url + '?include_colls=1')
         self.assertEqual(response.status_code, 200)
         expected = [
@@ -1467,7 +1588,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get_files(self):
         """Test GET with files"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         data_obj = self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1487,7 +1608,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get_files_include_colls(self):
         """Test GET with files and include_colls=True"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         data_obj = self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1517,7 +1638,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get_paginate(self):
         """Test GET with files and pagination"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         data_obj = self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1543,7 +1664,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
     @override_settings(SODAR_API_PAGE_SIZE=2)
     def test_get_paginate_include_colls(self):
         """Test GET with files, pagination and include_colls=True"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1571,7 +1692,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
     @override_settings(SODAR_API_PAGE_SIZE=5)
     def test_get_paginate_multi(self):
         """Test GET with pagination and multiple pages"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         for i in range(0, 11):
@@ -1620,8 +1741,8 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
         self.assertEqual(response.data['results'][0]['name'], 'test10.txt')
 
     def test_get_files_v1_0(self):
-        """Test GET with files and API version 1.0"""
-        self.make_irods_colls(self.investigation)
+        """Test GET with files and API v1.0"""
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         data_obj = self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1638,9 +1759,69 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
         self.assertEqual(response.data[0], expected)
 
     def test_get_include_colls_v1_1(self):
-        """Test GET with include_colls=True and API version 1.1"""
-        self.make_irods_colls(self.investigation)
+        """Test GET with include_colls=True and API v1.1"""
+        self.make_irods_colls(self.inv)
         response = self.request_knox(
             self.url + '?include_colls=1', version='1.1'
         )
         self.assertEqual(response.status_code, 406)
+
+
+@override_settings(SHEETS_ENABLE_CACHE=True)
+class TestSheetCacheUpdateAPIView(SampleSheetAPITaskflowTestBase):
+    """Tests for SheetCacheUpdateAPIView"""
+
+    def _assert_cache_item_count(self, count: int):
+        """Assert count of project cache items"""
+        self.assertEqual(
+            self.cache_model.objects.filter(
+                name=self.cache_name, project=self.project
+            ).count(),
+            count,
+        )
+
+    def setUp(self):
+        super().setUp()
+        self.cache_backend = plugin_api.get_backend_api('sodar_cache')
+        self.cache_model = self.cache_backend.get_model()
+        self.cache_name = IRODS_STATS_CACHE_NAME.format(
+            uuid=self.project.sodar_uuid
+        )
+        self.url = reverse(
+            'samplesheets:api_cache_update',
+            kwargs={'project': self.project.sodar_uuid},
+        )
+
+    def test_post(self):
+        """Test SheetCacheUpdateAPIView POST"""
+        self.make_irods_colls(self.inv)
+        self._assert_cache_item_count(0)
+        response = self.request_knox(self.url, 'POST')
+        self.assertEqual(response.status_code, 200)
+        self._assert_cache_item_count(1)
+
+    def test_post_no_colls(self):
+        """Test POST with no iRODS colls"""
+        response = self.request_knox(self.url, 'POST')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.data['detail'], CACHE_NO_IRODS_MSG)
+        self._assert_cache_item_count(0)
+
+    def test_post_no_inv(self):
+        """Test POST with no investigation"""
+        self.inv.delete()
+        response = self.request_knox(self.url, 'POST')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.data['detail'], CACHE_NO_SHEETS_MSG)
+        self._assert_cache_item_count(0)
+
+    @override_settings(SHEETS_ENABLE_CACHE=False)
+    def test_post_disabled(self):
+        """Test POST with cache updating disabled"""
+        self.make_irods_colls(self.inv)
+        response = self.request_knox(self.url, 'POST')
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.data['detail'], CACHE_DISABLE_MSG)
+        self._assert_cache_item_count(0)
+
+    # TODO: Test with mocked existing celery task

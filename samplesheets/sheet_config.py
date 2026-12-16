@@ -2,6 +2,7 @@
 
 import logging
 
+from importlib import import_module
 from packaging import version
 from typing import Optional
 
@@ -16,6 +17,7 @@ from samplesheets.rendering import SampleSheetTableBuilder
 
 app_settings = AppSettingAPI()
 logger = logging.getLogger(__name__)
+site = import_module(settings.SITE_PACKAGE)
 table_builder = SampleSheetTableBuilder()
 
 
@@ -26,6 +28,7 @@ ONTOLOGY_COLS = {
     'omim disease': {'allow_list': False, 'ontologies': ['OMIM']},
     'orphanet disease': {'allow_list': False, 'ontologies': ['ORDO']},
 }
+SHEET_CONFIG_MIN_VERSION = '0.8.0'
 
 
 class SheetConfigAPI:
@@ -146,7 +149,7 @@ class SheetConfigAPI:
         :return: Dict
         """
         ret = {
-            'version': settings.SHEETS_CONFIG_VERSION,
+            'version': site.__version__,
             'investigation': {},
             'studies': {},
         }
@@ -227,7 +230,7 @@ class SheetConfigAPI:
         if not config.get('version'):
             raise ValueError('Unknown configuration version')
         cfg_version = version.parse(config['version'])
-        min_version = version.parse(settings.SHEETS_CONFIG_VERSION)
+        min_version = version.parse(SHEET_CONFIG_MIN_VERSION)
         if cfg_version < min_version:
             raise ValueError(
                 f'Version "{cfg_version}" is below minimum version '

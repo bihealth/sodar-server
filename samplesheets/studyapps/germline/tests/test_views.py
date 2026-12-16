@@ -38,8 +38,8 @@ class IGVSessionFileRenderViewTestBase(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.source = GenericMaterial.objects.get(
             study=self.study, name=SOURCE_ID

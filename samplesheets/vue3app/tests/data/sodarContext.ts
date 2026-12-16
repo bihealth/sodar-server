@@ -7,6 +7,7 @@ import {
 import {
   ASSAY_PATH,
   ASSAY_UUID,
+  INV_UUID,
   PROJECT_SAMPLE_PATH,
   PROJECT_UUID,
   STUDY_PATH,
@@ -18,15 +19,80 @@ export const sodarContextInvestigation: SodarContextInvestigation = {
   identifier: 'i_small',
   title: 'Small Investigation',
   description: '',
-  comments: null
+  public_release_date: '',
+  submission_date: '2026-10-15',
+  comments: null,
+  ontology_source_refs: [
+    {
+      'file': 'http://data.bioontology.org/ontologies/ORDO',
+      'name': 'ORDO',
+      'headers': [
+        'Term Source Name',
+        'Term Source File',
+        'Term Source Version',
+        'Term Source Description'
+      ],
+      'version': '12',
+      'comments': [],
+      'description': 'Orphanet Rare Disease Ontology'
+    },
+    {
+      'file': 'http://data.bioontology.org/ontologies/OBI',
+      'name': 'OBI',
+      'headers': [
+        'Term Source Name',
+        'Term Source File',
+        'Term Source Version',
+        'Term Source Description'
+      ],
+      'version': '35',
+      'comments': [],
+      'description': 'Ontology for Biomedical Investigations'
+    },
+    {
+      'file': 'http://data.bioontology.org/ontologies/HP',
+      'name': 'HP',
+      'headers': [
+        'Term Source Name',
+        'Term Source File',
+        'Term Source Version',
+        'Term Source Description'
+      ],
+      'version': '570',
+      'comments': [],
+      'description': 'Human Phenotype Ontology'
+    },
+    {
+      'file': 'BIOPORTAL',
+      'name': 'NCBITAXON',
+      'headers': [
+        'Term Source Name',
+        'Term Source File',
+        'Term Source Version',
+        'Term Source Description'
+      ],
+      'version': '10',
+      'comments': [],
+      'description': 'National Center for Biotechnology Information (NCBI) Organismal Classification'
+    }
+  ],
+  sodar_uuid: INV_UUID,
 }
 
 export const sodarContextAssay: SodarContextAssay = {
   name: 'small',
   display_name: 'Small',
   file_name: 'a_small.txt',
-  measurement_type: 'exome sequencing assay',
-  technology_type: 'nucleotide sequencing',
+  measurement_type: {
+    accession: 'http://purl.obolibrary.org/obo/OBI_0002118',
+    name: 'exome sequencing assay',
+    ontology_name: 'OBI',
+  },
+  technology_type: {
+    accession: 'http://purl.obolibrary.org/obo/OBI_0000626',
+    name: 'nucleotide sequencing',
+    ontology_name: 'OBI',
+  },
   technology_platform: '',
   comments: null,
   irods_path: ASSAY_PATH,
@@ -41,6 +107,8 @@ export const sodarContextStudy: SodarContextStudy = {
   identifier: 's_small',
   title: 'Small Germline Study',
   description: '',
+  public_release_date: '',
+  submission_date: '2026-10-15',
   comments: {
     'Study Grant Number': '',
     'Study Funding Agency': ''
@@ -62,6 +130,8 @@ export const sodarContext: SodarContext = {
   parser_warnings: true,
   irods_webdav_enabled: true,
   irods_webdav_url: 'https://davrods.local',
+  mango_enable: true,
+  mango_url: 'https://mango.local/mango/collection/browse',
   external_link_labels: {
     'x-generic-remote': 'External ID',
     'x-sodar-example': {

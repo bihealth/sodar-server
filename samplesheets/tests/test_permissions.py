@@ -43,8 +43,8 @@ class SamplesheetsPermissionTestBase(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Default users for read views
         self.good_users_read = [
@@ -241,7 +241,7 @@ class TestSheetTemplateSelectView(SamplesheetsPermissionTestBase):
 
     def test_get(self):
         """Test SheetTemplateSelectView GET"""
-        self.investigation.delete()
+        self.inv.delete()
         self.assert_response(self.url, self.good_users_write, 200)
         self.assert_response(self.url, self.bad_users_write, 302)
         for role in self.guest_roles:
@@ -258,7 +258,7 @@ class TestSheetTemplateSelectView(SamplesheetsPermissionTestBase):
     def test_get_archive(self):
         """Test GET with archived project"""
         self.project.set_archive()
-        self.investigation.delete()
+        self.inv.delete()
         self.assert_response(self.url, self.superuser, 200)
         self.assert_response(self.url, self.non_superusers, 302)
         for role in self.guest_roles:
@@ -268,13 +268,13 @@ class TestSheetTemplateSelectView(SamplesheetsPermissionTestBase):
     def test_get_block(self):
         """Test GET with project access block"""
         self.set_access_block(self.project)
-        self.investigation.delete()
+        self.inv.delete()
         self.assert_response(self.url, self.superuser, 200)
         self.assert_response(self.url, self.non_superusers, 302)
 
     def test_get_read_only(self):
         """Test GET with site read-only mode"""
-        self.investigation.delete()
+        self.inv.delete()
         self.set_site_read_only()
         self.assert_response(self.url, self.superuser, 200)
         self.assert_response(self.url, self.non_superusers, 302)
@@ -715,7 +715,7 @@ class TestSheetVersionRestoreView(SamplesheetsPermissionTestBase):
     def setUp(self):
         super().setUp()
         self.isa_version = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
+            investigation_uuid=self.inv.sodar_uuid
         )
         self.url = reverse(
             'samplesheets:version_restore',
@@ -765,7 +765,7 @@ class TestSheetVersionUpdateView(SamplesheetsPermissionTestBase):
     def setUp(self):
         super().setUp()
         self.isa_version = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
+            investigation_uuid=self.inv.sodar_uuid
         )
         self.url = reverse(
             'samplesheets:version_update',
@@ -815,7 +815,7 @@ class TestSheetVersionDeleteView(SamplesheetsPermissionTestBase):
     def setUp(self):
         super().setUp()
         self.isa_version = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
+            investigation_uuid=self.inv.sodar_uuid
         )
         self.url = reverse(
             'samplesheets:version_delete',
@@ -865,7 +865,7 @@ class TestSheetVersionDeleteBatchView(SamplesheetsPermissionTestBase):
     def setUp(self):
         super().setUp()
         self.isa_version = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
+            investigation_uuid=self.inv.sodar_uuid
         )
         self.url = reverse(
             'samplesheets:version_delete_batch',

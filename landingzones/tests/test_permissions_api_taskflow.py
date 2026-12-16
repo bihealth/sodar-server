@@ -51,10 +51,10 @@ class ZoneAPIPermissionTaskflowTestBase(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
 
 class TestZoneCreateAPIView(ZoneAPIPermissionTaskflowTestBase):

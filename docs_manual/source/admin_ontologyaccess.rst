@@ -3,8 +3,8 @@
 Ontology Access Application
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-For :ref:`ontology term lookup <app_samplesheets_edit_ontology>`, SODAR uses a
-local database of imported ontologies which are queried from the
+For :ref:`ontology term lookup <app_samplesheets_edit_config_ontology>`, SODAR
+uses a local database of imported ontologies which are queried from the
 :ref:`Sample Sheets <app_samplesheets>` UI. Manual entry of ontology terms is
 also supported, but for searching the terms the related ontologies must be
 imported into SODAR.
