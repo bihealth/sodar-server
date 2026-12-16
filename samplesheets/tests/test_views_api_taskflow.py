@@ -121,8 +121,8 @@ class SampleSheetAPITaskflowTestBase(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
 
@@ -149,10 +149,10 @@ class IrodsAccessTicketAPIViewTestBase(
             owner=self.user,
         )
         # Set up investigation and collections
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Init users (owner = user_cat, superuser = user)
         self.user_delegate = self.make_user('user_delegate')
         self.user_contributor = self.make_user('user_contributor')
@@ -207,11 +207,11 @@ class IrodsDataRequestAPIViewTestBase(
         )
 
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up iRODS data
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.obj_path = iRODSPath(self.assay_path, IRODS_FILE_NAME)
         self.file_obj = self.irods.data_objects.create(self.obj_path)
@@ -238,8 +238,8 @@ class TestInvestigationRetrieveAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get(self):
         """Test InvestigationRetrieveAPIView GET"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
 
         url = reverse(
             'samplesheets:api_investigation_retrieve',
@@ -249,16 +249,16 @@ class TestInvestigationRetrieveAPIView(SampleSheetAPITaskflowTestBase):
 
         self.assertEqual(response.status_code, 200)
         expected = {
-            'sodar_uuid': str(self.investigation.sodar_uuid),
-            'identifier': self.investigation.identifier,
-            'file_name': self.investigation.file_name,
+            'sodar_uuid': str(self.inv.sodar_uuid),
+            'identifier': self.inv.identifier,
+            'file_name': self.inv.file_name,
             'project': str(self.project.sodar_uuid),
-            'title': self.investigation.title,
-            'description': self.investigation.description,
+            'title': self.inv.title,
+            'description': self.inv.description,
             'irods_status': True,
-            'parser_version': self.investigation.parser_version,
-            'archive_name': self.investigation.archive_name,
-            'comments': self.investigation.comments,
+            'parser_version': self.inv.parser_version,
+            'archive_name': self.inv.archive_name,
+            'comments': self.inv.comments,
             'studies': {
                 str(self.study.sodar_uuid): {
                     'identifier': self.study.identifier,
@@ -299,11 +299,11 @@ class TestIrodsCollsCreateAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_post(self):
         """Test IrodsCollsCreateAPIView POST"""
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         response = self.request_knox(self.url, method='POST')
         self.assertEqual(response.status_code, 200)
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, True)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, True)
         self.assert_irods_coll(self.irods_backend.get_sample_path(self.project))
         self.assert_irods_coll(self.study)
         self.assert_irods_coll(self.assay)
@@ -311,19 +311,19 @@ class TestIrodsCollsCreateAPIView(SampleSheetAPITaskflowTestBase):
     def test_post_created(self):
         """Test POST with already created collections (should fail)"""
         # Set up iRODS collections
-        self.make_irods_colls(self.investigation)
-        self.assertEqual(self.investigation.irods_status, True)
+        self.make_irods_colls(self.inv)
+        self.assertEqual(self.inv.irods_status, True)
         response = self.request_knox(self.url, method='POST')
         self.assertEqual(response.status_code, 400)
 
     def test_post_locked(self):
         """Test POST with locked project (should fail)"""
         self.lock_project(self.project)
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         response = self.request_knox(self.url, method='POST')
         self.assertEqual(response.status_code, 503)
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, False)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, False)
 
 
 class TestSheetImportAPIView(SampleSheetAPITaskflowTestBase):
@@ -334,10 +334,10 @@ class TestSheetImportAPIView(SampleSheetAPITaskflowTestBase):
         app_settings.set(
             APP_NAME,
             'sheet_config',
-            conf_api.get_sheet_config(self.investigation),
+            conf_api.get_sheet_config(self.inv),
             project=self.project,
         )
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
         self.cache_backend = plugin_api.get_backend_api('sodar_cache')
         self.cache_model = self.cache_backend.get_model()
@@ -1453,7 +1453,7 @@ class TestSampleDataFileExistsAPIView(SampleSheetAPITaskflowTestBase):
 
     def setUp(self):
         super().setUp()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.coll_path = self.irods_backend.get_sample_path(self.project)
         self.coll = self.irods.collections.get(self.coll_path)
         self.url = reverse('samplesheets:api_file_exists')
@@ -1540,8 +1540,8 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.url = reverse(
             'samplesheets:api_file_list',
@@ -1562,14 +1562,14 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
     def test_get_empty(self):
         """Test GET with empty collections"""
         # Set up iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         response = self.request_knox(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, [])
 
     def test_get_empty_include_colls(self):
         """Test GET with empty collections and include_colls=True"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         response = self.request_knox(self.url + '?include_colls=1')
         self.assertEqual(response.status_code, 200)
         expected = [
@@ -1588,7 +1588,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get_files(self):
         """Test GET with files"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         data_obj = self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1608,7 +1608,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get_files_include_colls(self):
         """Test GET with files and include_colls=True"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         data_obj = self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1638,7 +1638,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get_paginate(self):
         """Test GET with files and pagination"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         data_obj = self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1664,7 +1664,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
     @override_settings(SODAR_API_PAGE_SIZE=2)
     def test_get_paginate_include_colls(self):
         """Test GET with files, pagination and include_colls=True"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1692,7 +1692,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
     @override_settings(SODAR_API_PAGE_SIZE=5)
     def test_get_paginate_multi(self):
         """Test GET with pagination and multiple pages"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         for i in range(0, 11):
@@ -1742,7 +1742,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get_files_v1_0(self):
         """Test GET with files and API v1.0"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         coll_path = self.irods_backend.get_sample_path(self.project)
         coll = self.irods.collections.get(coll_path)
         data_obj = self.make_irods_object(coll, IRODS_FILE_NAME)
@@ -1760,7 +1760,7 @@ class TestProjectIrodsFileListAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_get_include_colls_v1_1(self):
         """Test GET with include_colls=True and API v1.1"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         response = self.request_knox(
             self.url + '?include_colls=1', version='1.1'
         )
@@ -1794,7 +1794,7 @@ class TestSheetCacheUpdateAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_post(self):
         """Test SheetCacheUpdateAPIView POST"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self._assert_cache_item_count(0)
         response = self.request_knox(self.url, 'POST')
         self.assertEqual(response.status_code, 200)
@@ -1809,7 +1809,7 @@ class TestSheetCacheUpdateAPIView(SampleSheetAPITaskflowTestBase):
 
     def test_post_no_inv(self):
         """Test POST with no investigation"""
-        self.investigation.delete()
+        self.inv.delete()
         response = self.request_knox(self.url, 'POST')
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data['detail'], CACHE_NO_SHEETS_MSG)
@@ -1818,7 +1818,7 @@ class TestSheetCacheUpdateAPIView(SampleSheetAPITaskflowTestBase):
     @override_settings(SHEETS_ENABLE_CACHE=False)
     def test_post_disabled(self):
         """Test POST with cache updating disabled"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         response = self.request_knox(self.url, 'POST')
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.data['detail'], CACHE_DISABLE_MSG)

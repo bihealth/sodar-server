@@ -25,7 +25,7 @@ they will appear as tabs in the navigation section.
 
 .. figure:: _static/app_samplesheets/sheet_ui.png
     :align: center
-    :scale: 50%
+    :scale: 45%
 
     Sample Sheets browsing UI
 
@@ -66,14 +66,14 @@ Study and Assay Detail Modal
 
 The study and assay title bar buttons include a button to open a details modal
 for the related study or assay table. This button is located to the left of the
-study or assay specific iRODS dropdown. Example of the button on an assay title
-row:
+study or assay specific iRODS dropdown. Example of the button on an assay
+header section:
 
 .. figure:: _static/app_samplesheets/table_detail_buttons.png
     :align: center
     :scale: 70%
 
-    Assay title row with table detail modal button highlighted
+    Assay header with table detail modal button highlighted
 
 Once opened, the modal displays study or assay metadata not visible in the
 table itself. This includes e.g. table file information, ISA-Tab comments and
@@ -81,7 +81,7 @@ SODAR plugin information. Example for a demo project assay table:
 
 .. figure:: _static/app_samplesheets/table_detail_assay.png
     :align: center
-    :scale: 65%
+    :scale: 55%
 
     Assay table details modal
 
@@ -357,7 +357,7 @@ In addition to sheet metadata, statistics on study contents are listed.
 
 .. figure:: _static/app_samplesheets/sheet_overview.png
     :align: center
-    :scale: 50%
+    :scale: 45%
 
     Sample sheet overview
 

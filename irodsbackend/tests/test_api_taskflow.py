@@ -80,8 +80,8 @@ class IrodsAPITaskflowTestBase(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
 
@@ -126,7 +126,7 @@ class TestIrodsAPIGetStats(IrodsAPITaskflowTestBase):
     def setUp(self):
         super().setUp()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create subcollection
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.subcoll_path = iRODSPath(self.assay_path, SUBCOLL_NAME)
@@ -230,7 +230,7 @@ class TestIrodsAPIGetObjects(IrodsAPITaskflowTestBase):
     def setUp(self):
         super().setUp()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.coll = self.irods.collections.get(self.assay_path)
 
@@ -752,7 +752,7 @@ class TestIrodsAPITickets(IrodsAPITaskflowTestBase):
     def setUp(self):
         super().setUp()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
     def test_issue_ticket_read(self):
         """Test issue_ticket() in read mode"""

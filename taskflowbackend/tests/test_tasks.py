@@ -1272,8 +1272,8 @@ class TestBatchCheckFileExistTask(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create zone without taskflow
         self.zone = self.make_landing_zone(
@@ -1405,8 +1405,8 @@ class TestBatchValidateChecksumsTask(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create zone without taskflow
         self.zone = self.make_landing_zone(
@@ -1505,10 +1505,10 @@ class TestBatchVerifySampleChecksumsTask(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.misc_path = iRODSPath(self.assay_path, MISC_FILES_COLL)
         self.misc_coll = self.irods.collections.create(self.misc_path)
@@ -1806,8 +1806,8 @@ class TestBatchCheckFileSuffixTask(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -2147,8 +2147,8 @@ class TestBatchMoveDataObjectsTask(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create zone without taskflow
         self.zone = self.make_landing_zone(
@@ -2305,8 +2305,8 @@ class TestBatchCalculateChecksumTask(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create zone without taskflow
         self.zone = self.make_landing_zone(
@@ -2409,7 +2409,7 @@ class TestBatchCalculateChecksumTask(
 
     def test_calculate_sample_data(self):
         """Test calculating in sample data collection without zone"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         assay_coll = self.irods.collections.get(
             self.irods_backend.get_path(self.assay)
         )

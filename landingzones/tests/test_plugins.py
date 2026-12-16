@@ -86,12 +86,10 @@ class LandingzonesPluginTestBase(
             self.project, self.user_contributor, self.role_contributor
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(
-            SHEET_PATH_SMALL2, self.project
-        )
-        self.investigation.irods_status = True
-        self.investigation.save()
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH_SMALL2, self.project)
+        self.inv.irods_status = True
+        self.inv.save()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Get plugin
         self.plugin = ProjectAppPluginPoint.get_plugin('landingzones')
@@ -451,8 +449,8 @@ class TestGetProjectListValue(LandingzonesPluginTestBase):
 
     def test_get_project_list_value_irods_status_false(self):
         """Test get_project_list_value() with irods_status=False"""
-        self.investigation.irods_status = False
-        self.investigation.save()
+        self.inv.irods_status = False
+        self.inv.save()
         res = self.plugin.get_project_list_value(
             ZONE_COL_ID, self.project, self.user_owner
         )
@@ -460,8 +458,8 @@ class TestGetProjectListValue(LandingzonesPluginTestBase):
 
     def test_get_project_list_value_inactive_investigation(self):
         """Test get_project_list_value() with inactive investigation"""
-        self.investigation.active = False
-        self.investigation.save()
+        self.inv.active = False
+        self.inv.save()
         res = self.plugin.get_project_list_value(
             ZONE_COL_ID, self.project, self.user_owner
         )
@@ -469,7 +467,7 @@ class TestGetProjectListValue(LandingzonesPluginTestBase):
 
     def test_get_project_list_value_no_investigation(self):
         """Test get_project_list_value() with no investigation"""
-        self.investigation.delete()
+        self.inv.delete()
         res = self.plugin.get_project_list_value(
             ZONE_COL_ID, self.project, self.user_owner
         )

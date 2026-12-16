@@ -73,17 +73,17 @@ class SamplesheetsUITestBase(
 
     def setup_investigation(self, config_data: Optional[dict] = None):
         """Setup Investigation, Study and Assay"""
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         if config_data:
             # Set up UUIDs and default config
-            self.update_uuids(self.investigation, config_data)
+            self.update_uuids(self.inv, config_data)
             app_settings.set(
                 'samplesheets',
                 'sheet_config',
                 config_data,
                 project=self.project,
             )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
     def tearDown(self):
@@ -103,8 +103,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_contributor(self):
         """Test rendering samplesheets detail card as contributor"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.login_and_redirect(self.user_contributor, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -125,8 +125,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_guest(self):
         """Test rendering samplesheets detail card as guest"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.login_and_redirect(self.user_guest, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -147,8 +147,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_viewer(self):
         """Test rendering samplesheets detail card as viewer"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.login_and_redirect(self.user_viewer, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -167,7 +167,7 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_irods_status_false(self):
         """Test rendering samplesheets detail card with irods_status=False"""
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         self.login_and_redirect(self.user_contributor, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -179,7 +179,7 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_no_investigation(self):
         """Test rendering samplesheets detail card with no investigation"""
-        self.investigation.delete()
+        self.inv.delete()
         self.login_and_redirect(self.user_contributor, self.url)
         self.assertIsNotNone(
             self.selenium.find_element(By.ID, 'sodar-ss-details-card-no-sheets')
@@ -192,8 +192,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
     @override_settings(MANGO_ENABLE=True)
     def test_render_mango(self):
         """Test rendering ManGO link in samplesheets detail card"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.login_and_redirect(self.user_contributor, self.url)
         mango_link = self.selenium.find_element(
             By.CLASS_NAME, 'sodar-irods-mango-item'
@@ -204,8 +204,8 @@ class TestProjectDetailView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_mango_disabled(self):
         """Test rendering ManGO link when ManGO is disabled"""
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.login_and_redirect(self.user_contributor, self.url)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.CLASS_NAME, 'sodar-irods-mango-item')
@@ -264,7 +264,7 @@ class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):
 
     def test_render_no_sheet(self):
         """Test rendering view with no sheet"""
-        self.investigation.delete()
+        self.inv.delete()
         users = [
             self.superuser,
             self.user_owner_cat,
@@ -293,8 +293,8 @@ class TestProjectSheetsView(IrodsDataRequestMixin, SamplesheetsUITestBase):
         """Test rendering alert retrieved from SODAR context"""
         # NOTE: Testing here as we don't (yet) have vue tests for entire app
         irods_backend = plugin_api.get_backend_api('omics_irods')
-        self.investigation.irods_status = True
-        self.investigation.save()
+        self.inv.irods_status = True
+        self.inv.save()
         self.make_irods_request(
             project=self.project,
             action=IRODS_REQUEST_ACTION_DELETE,
@@ -472,9 +472,7 @@ class TestSheetVersionListView(SamplesheetsUITestBase):
 
     def test_render_no_versions(self):
         """Test UI rendering for list items with no versions"""
-        ISATab.objects.filter(
-            investigation_uuid=self.investigation.sodar_uuid
-        ).delete()
+        ISATab.objects.filter(investigation_uuid=self.inv.sodar_uuid).delete()
         self.assert_element_exists(
             [self.user_contributor], self.url, 'sodar-ss-version-list', True
         )

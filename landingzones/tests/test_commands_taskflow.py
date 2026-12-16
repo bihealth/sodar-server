@@ -62,11 +62,11 @@ class TestResetZone(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -163,12 +163,12 @@ class TestVerifyZone(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.assay_path = self.irods_backend.get_path(self.assay)
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,

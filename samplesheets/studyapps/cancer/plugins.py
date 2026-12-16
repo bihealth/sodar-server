@@ -313,8 +313,8 @@ class SampleSheetStudyPlugin(SampleSheetStudyPluginPoint):
     def update_cache(
         self,
         name: Optional[str] = None,
-        project: Optional[str] = None,
-        user: Optional[SODARUser] = None,
+        project: Optional[Project] = None,
+        user: Optional[User] = None,
     ):
         """
         Update cached data for this app, limitable to item ID and/or project.

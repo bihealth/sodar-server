@@ -8,12 +8,6 @@ dropdown and select :guilabel:`Delete Sheets`. If iRODS collections have been
 created for the project, this dropdown item will appear as
 :guilabel:`Delete Sheets and Data`.
 
-.. figure:: _static/app_samplesheets/sheet_ops_no_irods.png
-    :align: center
-    :scale: 80%
-
-    Sheet Operations dropdown
-
 
 Deletion Without iRODS Data
 ===========================
@@ -25,7 +19,7 @@ SODAR instance you are working on to initiate deletion.
 
 .. figure:: _static/app_samplesheets/sheet_delete.png
     :align: center
-    :scale: 75%
+    :scale: 70%
 
     Sheet deletion confirmation form
 
@@ -46,7 +40,7 @@ deletion of iRODS files along with the sample sheets.
 
 .. figure:: _static/app_samplesheets/sheet_delete_data.png
     :align: center
-    :scale: 75%
+    :scale: 70%
 
     Sheet deletion confirmation form with iRODS data
 

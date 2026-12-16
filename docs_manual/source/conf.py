@@ -26,7 +26,7 @@ copyright = '2017-2026, Berlin Institute of Health at Charité, AG Beule'
 author = 'Berlin Institute of Health at Charité, AG Beule'
 
 # The full version, including alpha/beta/rc tags
-release = '1.4.0-WIP'
+release = '1.4.0'
 
 
 # -- General configuration ---------------------------------------------------

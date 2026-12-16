@@ -60,12 +60,12 @@ class LandingZoneUITestBase(
 
         :param irods_status: Set investigation irods_status if True (bool)
         """
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         if irods_status:
-            self.investigation.irods_status = True
-            self.investigation.save()
+            self.inv.irods_status = True
+            self.inv.save()
 
     def assert_element(self, by: str, element: str, expected: bool = True):
         """Assert element existence for an already logged in user"""
@@ -173,7 +173,7 @@ class TestProjectZoneView(ProjectLockMixin, LandingZoneUITestBase):
     def test_render_no_colls(self):
         """Test ProjectZoneView with investigation but no colls"""
         self.setup_investigation()
-        self.assertIsNotNone(self.investigation)
+        self.assertIsNotNone(self.inv)
         self.login_and_redirect(self.user_owner, self.url)
         self.assert_element(By.ID, 'sodar-lz-alert-disable', False)
         self.assert_element(By.ID, 'sodar-lz-alert-restrict', False)

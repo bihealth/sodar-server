@@ -175,10 +175,10 @@ class TestZoneCreateView(LandingzonesPermissionTestBase):
 
     def _setup_investigation(self, colls: bool = False):
         """set up investigation and optional iRODS colls"""
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         if colls:
-            self.investigation.irods_status = True
-            self.investigation.save()
+            self.inv.irods_status = True
+            self.inv.save()
 
     def setUp(self):
         super().setUp()
@@ -281,8 +281,8 @@ class TestZoneUpdateView(LandingzonesPermissionTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -440,8 +440,8 @@ class TestZoneDeleteView(LandingzonesPermissionTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         zone = self.make_landing_zone(
             title=ZONE_TITLE,

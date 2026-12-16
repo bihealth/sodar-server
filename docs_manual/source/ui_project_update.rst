@@ -47,8 +47,9 @@ Public access
 Title slug
     Unique slugified string for the project title, generated on project
     creation. Used to build a human-readable redirect URL for the project,
-    accessible in the project dropdown. The slug can be customized, but note
-    that doing so breaks any existing human-readable links for the project.
+    accessible in the project shortcuts dropdown. The slug can be customized,
+    but note that doing so breaks any existing human-readable links for the
+    project.
 Enable project on {target remote site}
     Enable access to project for project members on the selected target site.
     Target sites for which project owner/delegation modifying is enabled by an

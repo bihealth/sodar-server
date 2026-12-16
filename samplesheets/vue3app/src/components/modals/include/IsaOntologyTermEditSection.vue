@@ -8,13 +8,13 @@ import {
   type SheetOntologyRef,
   type SodarContextInvestigation
 } from '@/types.ts'
+import { FORM_CLASS_INVALID } from '@/constants.ts'
 
 // Constants -------------------------------------------------------------------
 
 const ACC_FIELD_SUFFIX = 'Accession'
 const NAME_FIELD_SUFFIX = 'Name'
 const OBO_FIELD_SUFFIX = 'Ontology'
-const INVALID_CLASS = 'text-danger'
 
 // External Data ---------------------------------------------------------------
 
@@ -52,8 +52,8 @@ function onRefInput (ontology: boolean) {
   if (!sourceValid || !refValid) {
     editStore.modalEditStatus[accFieldName] = false
     editStore.modalEditStatus[oboFieldName] = false
-    accExtraClass.value = INVALID_CLASS
-    oboExtraClass.value = INVALID_CLASS
+    accExtraClass.value = FORM_CLASS_INVALID
+    oboExtraClass.value = FORM_CLASS_INVALID
   } else {
     editStore.modalEditStatus[accFieldName] = true
     editStore.modalEditStatus[oboFieldName] = true

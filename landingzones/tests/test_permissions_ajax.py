@@ -19,8 +19,8 @@ class TestZoneStatusRetrieveAjaxView(LandingzonesPermissionTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.make_landing_zone(
             title=ZONE_TITLE,
@@ -104,8 +104,8 @@ class TestZoneStatusInfoRetrieveAjaxView(LandingzonesPermissionTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -182,8 +182,8 @@ class TestZoneChecksumStatusRetrieveAjaxView(LandingzonesPermissionTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         zone = self.make_landing_zone(
             title=ZONE_TITLE,

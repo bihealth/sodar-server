@@ -26,6 +26,9 @@ App Alerts
 iRODS Info
     Display the status of the iRODS file storage and generate user configuration
     files for connecting.
+Shared Data
+    Access :ref:`shared data sets <app_shareddata>` made available to all users
+    by administrators.
 Site-Wide Events
     Display a list of site-wide (non-project specific) timeline events.
 API Tokens

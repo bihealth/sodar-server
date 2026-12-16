@@ -70,11 +70,11 @@ class TestUpdateProjectCacheTask(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.app_alerts = plugin_api.get_backend_api('appalerts_backend')
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
     def test_update_cache(self):
         """Test cache update"""

@@ -16,6 +16,7 @@ import {
 } from '@/types.ts'
 import {
   AJAX_RES_OK,
+  FORM_CLASS_INVALID,
   ASSAY_UPDATE_FAIL_PREFIX,
   ASSAY_UPDATE_OK_MSG,
   SODAR_ISA_ASSAY_DISPLAY_NAME,
@@ -75,8 +76,6 @@ const commInsValSel = '.sodar-ss-isa-comment-insert-value'
 const commInsBtnSel = '.sodar-ss-isa-comment-insert-btn'
 const commDelBtnSel = '.sodar-ss-isa-comment-delete-btn'
 const updateBtnSel = '#sodar-ss-assay-edit-btn-update'
-
-const INVALID_CLASS = 'text-danger'
 
 // Global Setup ----------------------------------------------------------------
 
@@ -482,7 +481,7 @@ describe('AssayEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('a_new_name.txt')
-    expect(input.classes()).not.toContain(INVALID_CLASS)
+    expect(input.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -490,7 +489,7 @@ describe('AssayEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('s_new_name.txt') // Not starting with "a_"
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -498,7 +497,7 @@ describe('AssayEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('a_new_name.tsv') // Not ending with ".txt"
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -513,7 +512,7 @@ describe('AssayEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('a_new name.txt')
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -521,7 +520,7 @@ describe('AssayEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('a_(new)_name.txt')
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -535,7 +534,7 @@ describe('AssayEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue(metaFileUp)
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -596,8 +595,8 @@ describe('AssayEditModal.vue', () => {
     await inputObo.setValue('')
     await inputAcc.setValue('')
     // Both reference values can be empty
-    expect(inputObo.classes()).not.toContain(INVALID_CLASS)
-    expect(inputAcc.classes()).not.toContain(INVALID_CLASS)
+    expect(inputObo.classes()).not.toContain(FORM_CLASS_INVALID)
+    expect(inputAcc.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -607,8 +606,8 @@ describe('AssayEditModal.vue', () => {
     const inputAcc = wrapper.find(techTypeAccSel)
     await inputObo.setValue('')
     // Only one reference field filled is not allowed
-    expect(inputObo.classes()).toContain(INVALID_CLASS)
-    expect(inputAcc.classes()).toContain(INVALID_CLASS)
+    expect(inputObo.classes()).toContain(FORM_CLASS_INVALID)
+    expect(inputAcc.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -617,8 +616,8 @@ describe('AssayEditModal.vue', () => {
     const inputObo = wrapper.find(techTypeOboSel)
     const inputAcc = wrapper.find(techTypeAccSel)
     await inputAcc.setValue('')
-    expect(inputObo.classes()).toContain(INVALID_CLASS)
-    expect(inputAcc.classes()).toContain(INVALID_CLASS)
+    expect(inputObo.classes()).toContain(FORM_CLASS_INVALID)
+    expect(inputAcc.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -676,8 +675,8 @@ describe('AssayEditModal.vue', () => {
     const inputAcc = wrapper.find(measureTypeAccSel)
     await inputObo.setValue('')
     await inputAcc.setValue('')
-    expect(inputObo.classes()).not.toContain(INVALID_CLASS)
-    expect(inputAcc.classes()).not.toContain(INVALID_CLASS)
+    expect(inputObo.classes()).not.toContain(FORM_CLASS_INVALID)
+    expect(inputAcc.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -686,8 +685,8 @@ describe('AssayEditModal.vue', () => {
     const inputObo = wrapper.find(measureTypeOboSel)
     const inputAcc = wrapper.find(measureTypeAccSel)
     await inputObo.setValue('')
-    expect(inputObo.classes()).toContain(INVALID_CLASS)
-    expect(inputAcc.classes()).toContain(INVALID_CLASS)
+    expect(inputObo.classes()).toContain(FORM_CLASS_INVALID)
+    expect(inputAcc.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -696,8 +695,8 @@ describe('AssayEditModal.vue', () => {
     const inputObo = wrapper.find(measureTypeOboSel)
     const inputAcc = wrapper.find(measureTypeAccSel)
     await inputAcc.setValue('')
-    expect(inputObo.classes()).toContain(INVALID_CLASS)
-    expect(inputAcc.classes()).toContain(INVALID_CLASS)
+    expect(inputObo.classes()).toContain(FORM_CLASS_INVALID)
+    expect(inputAcc.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 })

@@ -255,3 +255,6 @@ export const SODAR_ISA_ASSAY_MISC = 'SODAR Assay Link MiscFiles'
 export const SODAR_ISA_ASSAY_RESULTS = 'SODAR Assay Link ResultsReports'
 export const SODAR_ISA_ASSAY_PATH_PREFIX = 'SODAR Assay Row Path'
 export const SODAR_ISA_ASSAY_LINK_ROW = 'SODAR Assay Link Row'
+
+// General styling
+export const FORM_CLASS_INVALID = 'text-danger'

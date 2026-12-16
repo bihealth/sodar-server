@@ -97,8 +97,8 @@ class TestIrodsAPI(
             self.project, self.user, self.role_owner
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create LandingZone
         self.landing_zone = self.make_landing_zone(

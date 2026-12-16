@@ -109,10 +109,10 @@ class TestZoneFileListModal(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -327,7 +327,7 @@ class TestZoneFileListModal(
         self.assertEqual(empty_elem.text, 'No files in this landing zone.')
 
     def test_render_disable_colls_obj(self):
-        """Test rendering  modal with disabled collection display and data object"""
+        """Test rendering modal with disabled collection display and data object"""
         app_settings.set(
             APP_NAME, 'zone_file_list_colls', False, user=self.user_owner
         )

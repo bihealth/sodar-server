@@ -23,6 +23,7 @@ import {
   ASSAY_UPDATE_OK_MSG,
   ASSAY_UPDATE_FAIL_PREFIX,
   EDIT_REGEX_FILE_NAME,
+  FORM_CLASS_INVALID,
   REQ_POST,
   SODAR_ISA_ASSAY_DISPLAY_NAME,
   SODAR_ISA_ASSAY_MISC,
@@ -39,7 +40,6 @@ import {
 
 const FIELD_PREFIX = 'assay'
 const FILE_NAME_FIELD = FIELD_PREFIX + 'FileName'
-const INVALID_CLASS = 'text-danger'
 const MANDATORY_COMMENTS = [SODAR_ISA_ASSAY_DISPLAY_NAME]
 const CACHE_UPDATE_COMMENTS = [
   SODAR_ISA_ASSAY_MISC,
@@ -109,7 +109,9 @@ function enableSubmit (): boolean {
 }
 
 function getFileNameClass (): string {
-  if (editStore.modalEditStatus[FILE_NAME_FIELD] === false) return INVALID_CLASS
+  if (editStore.modalEditStatus[FILE_NAME_FIELD] === false) {
+    return FORM_CLASS_INVALID
+  }
   return ''
 }
 

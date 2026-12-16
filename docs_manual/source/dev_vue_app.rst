@@ -228,7 +228,11 @@ As the file name suffix implies, tests are also to be written in TypeScript.
 Basic Component Test Template
 -----------------------------
 
-This example sets up a barebones unit test file for a Vue3 app component.
+This example sets up a barebones unit test file for a Vue3 app component. Also
+displayed are the section dividers for test data and setup, making it easier to
+structure and locate different parts of each test module. Feel free to omit
+these sections when not used, except for ``Tests`` which should always be
+present.
 
 .. code-block:: typescript
 
@@ -236,6 +240,11 @@ This example sets up a barebones unit test file for a Vue3 app component.
     import { mount } from '@vue/test-utils'
 
     import YourComponent from '@/components/YourComponent.vue'
+
+    // Interfaces ------------------------------------------------------------------
+    // Test Data -------------------------------------------------------------------
+    // Global Setup ----------------------------------------------------------------
+    // Tests -----------------------------------------------------------------------
 
     describe('YourComponent.vue', () => {
       beforeEach(() => {})

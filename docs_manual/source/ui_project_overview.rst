@@ -12,7 +12,7 @@ project header, which displays the project title and project-specific shortcuts.
 
 .. figure:: _static/sodar_ui/project_detail.png
     :align: center
-    :scale: 50%
+    :scale: 45%
 
     Project overview
 
@@ -31,7 +31,7 @@ and a dropdown menu with project-specific shortcuts.
 The starring link can be used to toggle the project in your favourites. Once
 set, project lists can be filtered to only display your starred projects.
 
-The project dropdown contains the following links to project-specific shortcuts:
+The project shortcuts dropdown contains the following project-specific links:
 
 View Description
     Open a modal to display a textual description for the project.
@@ -50,7 +50,7 @@ Copy Human-Readable URL
     :align: center
     :scale: 65%
 
-    Project header and the project dropdown
+    Project header and the project shortcuts dropdown
 
 
 Overview Section
@@ -86,7 +86,7 @@ category.
 
 .. figure:: _static/sodar_ui/category_stats.png
     :align: center
-    :scale: 55%
+    :scale: 50%
 
     Category overview with statistics
 

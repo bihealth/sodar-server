@@ -24,16 +24,16 @@ from projectroles.plugins import PluginAPI
 # Irodsbackend dependency
 from irodsbackend.api import IrodsAPI
 
+# Ontologyaccess dependency
+from ontologyaccess.io import OBOFormatOntologyIO
+from ontologyaccess.models import DEFAULT_TERM_URL
+from ontologyaccess.tests.test_io import OBO_PATH, OBO_NAME
+
 # Sodarcache dependency
 from sodarcache.models import JSONCacheItem
 
 # Timeline dependency
 from timeline.models import TimelineEvent
-
-# Ontologyaccess dependency
-from ontologyaccess.io import OBOFormatOntologyIO
-from ontologyaccess.models import DEFAULT_TERM_URL
-from ontologyaccess.tests.test_io import OBO_PATH, OBO_NAME
 
 import samplesheets.constants as sc
 from samplesheets.models import (
@@ -165,19 +165,17 @@ POST_KW = {'content_type': 'application/json'}
 CONFIG_DATA_DEFAULT['version'] = site.__version__
 
 
-class OtherProjectSetupMixin:
-    """Helpers for second project setup"""
+class AltProjectMixin:
+    """Helpers for alternative project setup for multi-project testing"""
 
-    def setup_other_project(self):
-        """Set up another project with similar sample sheets"""
+    def setup_alt_project(self):
+        """Set up alternative project with similar sample sheets"""
         self.project2 = self.make_project(
             'TestProject2', PROJECT_TYPE_PROJECT, self.category
         )
         self.make_assignment(self.project2, self.user_owner, self.role_owner)
-        self.investigation2 = self.import_isa_from_file(
-            SHEET_PATH, self.project2
-        )
-        self.study2 = self.investigation2.studies.first()
+        self.inv2 = self.import_isa_from_file(SHEET_PATH, self.project2)
+        self.study2 = self.inv2.studies.first()
         self.assay2 = self.study2.assays.first()
 
 
@@ -300,7 +298,6 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
 
     def test_get(self):
         """Test SheetContextAjaxView GET"""
-        # TODO: Split into multiple tests
         self._import_investigation()
         with self.login(self.user):
             response = self.client.get(self.url)
@@ -308,7 +305,12 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
 
         rd = json.loads(response.data)
         rd.pop('csrf_token')  # HACK
-        expected = {
+        # Strip nested data tested in further test cases
+        rd.pop('investigation', None)
+        rd.pop('studies', None)
+        rd.pop('perms', None)
+        rd.pop('sheet_stats', None)
+        exp = {
             'configuration': self.inv.get_configuration(),
             'inv_file_name': self.inv.file_name.split('/')[-1],
             'irods_status': False,
@@ -335,89 +337,113 @@ class TestSheetContextAjaxView(IrodsDataRequestMixin, SamplesheetsViewTestBase):
             'alerts': [],
             'project_uuid': str(self.project.sodar_uuid),
             'user_uuid': str(self.user.sodar_uuid),
-            'investigation': {
-                'identifier': self.inv.identifier,
-                'title': self.inv.title,
-                'description': None,
+        }
+        self.assertEqual(rd, exp)
+
+    def test_get_investigation(self):
+        """Test GET for investigation return data"""
+        self._import_investigation()
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        exp = {
+            'identifier': self.inv.identifier,
+            'title': self.inv.title,
+            'description': None,
+            'public_release_date': '',
+            'submission_date': '',
+            'comments': None,
+            'ontology_source_refs': self.inv.ontology_source_refs,
+            'sodar_uuid': str(self.inv.sodar_uuid),
+        }
+        self.assertEqual(json.loads(response.data)['investigation'], exp)
+
+    def test_get_studies(self):
+        """Test GET for study return data"""
+        self._import_investigation()
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        exp = {
+            self.study_uuid: {
+                'display_name': self.study.get_name(),
+                'file_name': 's_small.txt',
+                'identifier': 's_small',
+                'title': 'Small Germline Study',
+                'description': '',
                 'public_release_date': '',
                 'submission_date': '',
-                'comments': None,
-                'ontology_source_refs': self.inv.ontology_source_refs,
-                'sodar_uuid': str(self.inv.sodar_uuid),
-            },
-            'studies': {
-                self.study_uuid: {
-                    'display_name': self.study.get_name(),
-                    'file_name': 's_small.txt',
-                    'identifier': 's_small',
-                    'title': 'Small Germline Study',
-                    'description': '',
-                    'public_release_date': '',
-                    'submission_date': '',
-                    'comments': {
-                        'Study Funding Agency': '',
-                        'Study Grant Number': '',
-                    },
-                    'irods_path': self.irods_backend.get_path(self.study),
-                    'table_url': response.wsgi_request.build_absolute_uri(
-                        reverse(
-                            'samplesheets:ajax_study_tables',
-                            kwargs={'study': self.study_uuid},
-                        )
-                    ),
-                    'plugin_name': None,
-                    'plugin_title': None,
-                    'assays': {
-                        self.assay_uuid: {
-                            'name': self.assay.get_name(),
-                            'display_name': self.assay.get_display_name(),
-                            'file_name': 'a_small.txt',
-                            'measurement_type': ASSAY_MEASURE_TYPE,
-                            'technology_type': ASSAY_TECH_TYPE,
-                            'technology_platform': '',
-                            'comments': None,
-                            'irods_path': self.irods_backend.get_path(
-                                self.assay
-                            ),
-                            'plugin_name': None,
-                            'plugin_title': None,
-                            'display_row_links': False,  # No links w/o plugin
-                        }
-                    },
-                }
-            },
-            'perms': {
-                'edit_sheet': True,
-                'manage_sheet': True,
-                'create_colls': True,
-                'export_sheet': True,
-                'delete_sheet': True,
-                'view_versions': True,
-                'update_cache': True,
-                'view_tickets': True,
-                'view_files': True,
-                'is_superuser': True,
-            },
-            'sheet_stats': {
-                'study_count': Study.objects.filter(
-                    investigation=self.inv
-                ).count(),
-                'assay_count': Assay.objects.filter(
-                    study__investigation=self.inv
-                ).count(),
-                'protocol_count': Protocol.objects.filter(
-                    study__investigation=self.inv
-                ).count(),
-                'process_count': Process.objects.filter(
-                    protocol__study__investigation=self.inv
-                ).count(),
-                'source_count': self.inv.get_material_count('SOURCE'),
-                'material_count': self.inv.get_material_count('MATERIAL'),
-                'sample_count': self.inv.get_material_count('SAMPLE'),
-                'data_count': self.inv.get_material_count('DATA'),
-            },
+                'comments': {
+                    'Study Funding Agency': '',
+                    'Study Grant Number': '',
+                },
+                'irods_path': self.irods_backend.get_path(self.study),
+                'table_url': response.wsgi_request.build_absolute_uri(
+                    reverse(
+                        'samplesheets:ajax_study_tables',
+                        kwargs={'study': self.study_uuid},
+                    )
+                ),
+                'plugin_name': None,
+                'plugin_title': None,
+                'assays': {
+                    self.assay_uuid: {
+                        'name': self.assay.get_name(),
+                        'display_name': self.assay.get_display_name(),
+                        'file_name': 'a_small.txt',
+                        'measurement_type': ASSAY_MEASURE_TYPE,
+                        'technology_type': ASSAY_TECH_TYPE,
+                        'technology_platform': '',
+                        'comments': None,
+                        'irods_path': self.irods_backend.get_path(self.assay),
+                        'plugin_name': None,
+                        'plugin_title': None,
+                        'display_row_links': False,  # No links w/o plugin
+                    }
+                },
+            }
         }
-        self.assertEqual(rd, expected)
+        self.assertEqual(json.loads(response.data)['studies'], exp)
+
+    def test_get_perms(self):
+        """Test GET for permission return data"""
+        self._import_investigation()
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        exp = {
+            'edit_sheet': True,
+            'manage_sheet': True,
+            'create_colls': True,
+            'export_sheet': True,
+            'delete_sheet': True,
+            'view_versions': True,
+            'update_cache': True,
+            'view_tickets': True,
+            'view_files': True,
+            'is_superuser': True,
+        }
+        self.assertEqual(json.loads(response.data)['perms'], exp)
+
+    def test_get_sheet_stats(self):
+        """Test GET for sheet statistics return data"""
+        self._import_investigation()
+        with self.login(self.user):
+            response = self.client.get(self.url)
+        exp = {
+            'study_count': Study.objects.filter(investigation=self.inv).count(),
+            'assay_count': Assay.objects.filter(
+                study__investigation=self.inv
+            ).count(),
+            'protocol_count': Protocol.objects.filter(
+                study__investigation=self.inv
+            ).count(),
+            'process_count': Process.objects.filter(
+                protocol__study__investigation=self.inv
+            ).count(),
+            'source_count': self.inv.get_material_count('SOURCE'),
+            'material_count': self.inv.get_material_count('MATERIAL'),
+            'sample_count': self.inv.get_material_count('SAMPLE'),
+            'data_count': self.inv.get_material_count('DATA'),
+        }
+        self.assertEqual(json.loads(response.data)['sheet_stats'], exp)
 
     def test_get_study_plugin(self):
         """Test GET with study plugin"""
@@ -755,8 +781,8 @@ class TestStudyTablesAjaxView(IrodsAccessTicketMixin, SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Allow sample sheet editing in project
         app_settings.set(APP_NAME, 'allow_editing', True, project=self.project)
@@ -883,8 +909,8 @@ class TestStudyLinksAjaxView(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
     def test_get_plugin_not_found(self):
@@ -908,7 +934,7 @@ class TestSheetWarningsAjaxView(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
 
     def test_get(self):
         """Test SheetWarningsAjaxView GET"""
@@ -920,9 +946,7 @@ class TestSheetWarningsAjaxView(SamplesheetsViewTestBase):
                 )
             )
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.data['warnings'], self.investigation.parser_warnings
-        )
+        self.assertEqual(response.data['warnings'], self.inv.parser_warnings)
 
 
 class TestInvestigationUpdateAjaxView(
@@ -1721,9 +1745,7 @@ class TestAssayUpdateAjaxView(SampleSheetModelMixin, SamplesheetsViewTestBase):
         self.assertNotIn(comm_key, self.assay.comments)
 
 
-class TestSheetCellEditAjaxView(
-    OtherProjectSetupMixin, SamplesheetsViewTestBase
-):
+class TestSheetCellEditAjaxView(AltProjectMixin, SamplesheetsViewTestBase):
     """Tests for SheetCellEditAjaxView"""
 
     @classmethod
@@ -1743,8 +1765,8 @@ class TestSheetCellEditAjaxView(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         # Set up POST data
         self.post_data = {'updated_cells': []}
         # Set up helpers
@@ -2197,7 +2219,7 @@ class TestSheetCellEditAjaxView(
             },
         ]
         self.assertEqual(obj.characteristics[name], EMPTY_ONTOLOGY_VAL)
-        self.assertEqual(len(self.investigation.ontology_source_refs), 4)
+        self.assertEqual(len(self.inv.ontology_source_refs), 4)
 
         self.post_data['updated_cells'].append(
             {
@@ -2217,14 +2239,14 @@ class TestSheetCellEditAjaxView(
 
         self.assertEqual(response.status_code, 200)
         obj.refresh_from_db()
-        self.investigation.refresh_from_db()
+        self.inv.refresh_from_db()
         self.assertEqual(
             obj.characteristics[name], self._convert_ontology_value(value)
         )
-        self.assertEqual(len(self.investigation.ontology_source_refs), 5)
+        self.assertEqual(len(self.inv.ontology_source_refs), 5)
         ref = next(
             r
-            for r in self.investigation.ontology_source_refs
+            for r in self.inv.ontology_source_refs
             if r['name'] == ontology.name
         )
         expected = {
@@ -2282,7 +2304,7 @@ class TestSheetCellEditAjaxView(
 
     def test_post_other_project_material(self):
         """Test POST with material in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         obj = GenericMaterial.objects.get(study=self.study2, name='0816')
         new_name = '0816aaa'
         self.post_data['updated_cells'].append(
@@ -2313,7 +2335,7 @@ class TestSheetCellEditAjaxView(
 
     def test_post_other_project_process(self):
         """Test POST with process in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         obj = Process.objects.filter(study=self.study2, assay=None).first()
         self.post_data['updated_cells'].append(
             {
@@ -2336,7 +2358,7 @@ class TestSheetCellEditAjaxView(
 
     def test_post_other_project_protocol(self):
         """Test POST with protocol in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         obj = Process.objects.filter(
             study=self.study, unique_name__icontains='sample collection'
         ).first()
@@ -2370,10 +2392,8 @@ class TestSheetCellEditAjaxViewSpecial(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(
-            SHEET_PATH_SMALL2, self.project
-        )
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH_SMALL2, self.project)
+        self.study = self.inv.studies.first()
         self.post_data = {'updated_cells': []}
         self.url = reverse(
             'samplesheets:ajax_edit_cell',
@@ -2459,7 +2479,7 @@ class TestSheetCellEditAjaxViewSpecial(SamplesheetsViewTestBase):
 
 
 class TestSheetRowInsertAjaxView(
-    OtherProjectSetupMixin,
+    AltProjectMixin,
     RowEditMixin,
     SheetConfigMixin,
     SamplesheetsViewTestBase,
@@ -2480,16 +2500,16 @@ class TestSheetRowInsertAjaxView(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         # Set up UUIDs and default config
-        self.update_uuids(self.investigation, CONFIG_DATA_DEFAULT)
+        self.update_uuids(self.inv, CONFIG_DATA_DEFAULT)
         app_settings.set(
             APP_NAME,
             'sheet_config',
-            self.build_sheet_config(self.investigation),
+            self.build_sheet_config(self.inv),
             project=self.project,
         )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up helpers
         self.cache_backend = plugin_api.get_backend_api('sodar_cache')
@@ -2699,7 +2719,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_study(self):
         """Test POST with study in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(STUDY_INSERT_PATH) as fp:
             row = json.load(fp)
         row['study'] = str(self.study2.sodar_uuid)
@@ -2712,7 +2732,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_assay(self):
         """Test POST with assay in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_INSERT_PATH) as fp:
             row = json.load(fp)
         row['assay'] = str(self.assay2.sodar_uuid)
@@ -2725,7 +2745,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_material(self):
         """Test POST with material in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_INSERT_POOL_MATERIAL_PATH) as fp:
             row = json.load(fp)
         obj = GenericMaterial.objects.filter(
@@ -2742,7 +2762,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_process(self):
         """Test POST with process in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         self._insert_study_row()
         with open(ASSAY_INSERT_PATH) as fp:
             row = json.load(fp)
@@ -2758,7 +2778,7 @@ class TestSheetRowInsertAjaxView(
 
     def test_post_other_project_protocol(self):
         """Test POST with protocol in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(STUDY_INSERT_PATH) as fp:
             row = json.load(fp)
         obj = Protocol.objects.filter(study=self.study2).first()
@@ -2773,7 +2793,7 @@ class TestSheetRowInsertAjaxView(
 
 
 class TestSheetRowDeleteAjaxView(
-    OtherProjectSetupMixin,
+    AltProjectMixin,
     RowEditMixin,
     SheetConfigMixin,
     SamplesheetsViewTestBase,
@@ -2783,18 +2803,16 @@ class TestSheetRowDeleteAjaxView(
     def setUp(self):
         super().setUp()
         # Import investigation where extra rows have been inserted
-        self.investigation = self.import_isa_from_file(
-            SHEET_PATH_INSERTED, self.project
-        )
+        self.inv = self.import_isa_from_file(SHEET_PATH_INSERTED, self.project)
         # Set up UUIDs and default config
-        self.update_uuids(self.investigation, CONFIG_DATA_DEFAULT)
+        self.update_uuids(self.inv, CONFIG_DATA_DEFAULT)
         app_settings.set(
             APP_NAME,
             'sheet_config',
-            self.build_sheet_config(self.investigation),
+            self.build_sheet_config(self.inv),
             project=self.project,
         )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
         # Update UUIDs in study
@@ -2904,7 +2922,7 @@ class TestSheetRowDeleteAjaxView(
 
     def test_post_other_project_study(self):
         """Test POST with study in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_DELETE_PATH) as fp:
             row = json.load(fp)
         row['study'] = str(self.study2.sodar_uuid)
@@ -2917,7 +2935,7 @@ class TestSheetRowDeleteAjaxView(
 
     def test_post_other_project_assay(self):
         """Test POST with assay in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_DELETE_PATH) as fp:
             row = json.load(fp)
         row['assay'] = str(self.assay2.sodar_uuid)
@@ -2930,7 +2948,7 @@ class TestSheetRowDeleteAjaxView(
 
     def test_post_other_project_material(self):
         """Test POST with material in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_DELETE_PATH) as fp:
             row = json.load(fp)
         obj = GenericMaterial.objects.filter(study=self.study2).first()
@@ -2944,7 +2962,7 @@ class TestSheetRowDeleteAjaxView(
 
     def test_post_other_project_process(self):
         """Test POST with process in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         with open(ASSAY_DELETE_PATH) as fp:
             row = json.load(fp)
         obj = Process.objects.filter(study=self.study2).first()
@@ -2962,8 +2980,8 @@ class TestSheetVersionSaveAjaxView(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
 
     def test_post(self):
         """Test POST"""
@@ -2999,8 +3017,8 @@ class TestSheetEditFinishAjaxView(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.url = reverse(
             'samplesheets:ajax_edit_finish',
             kwargs={'project': self.project.sodar_uuid},
@@ -3094,7 +3112,7 @@ class TestSheetEditFinishAjaxView(SamplesheetsViewTestBase):
 
 
 class TestSheetEditConfigUpdateAjaxView(
-    OtherProjectSetupMixin, SheetConfigMixin, SamplesheetsViewTestBase
+    AltProjectMixin, SheetConfigMixin, SamplesheetsViewTestBase
 ):
     """Tests for SheetEditConfigUpdateAjaxView"""
 
@@ -3107,17 +3125,17 @@ class TestSheetEditConfigUpdateAjaxView(
         self.user_cat = self.make_user('user_cat')
         self.make_assignment(self.category, self.user_cat, self.role_owner)
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
 
         # Set up UUIDs and default config
-        self.update_uuids(self.investigation, CONFIG_DATA_DEFAULT)
+        self.update_uuids(self.inv, CONFIG_DATA_DEFAULT)
         app_settings.set(
             APP_NAME,
             'sheet_config',
-            self.build_sheet_config(self.investigation),
+            self.build_sheet_config(self.inv),
             project=self.project,
         )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
         self.post_data = {
@@ -3232,7 +3250,7 @@ class TestSheetEditConfigUpdateAjaxView(
 
     def test_post_other_project_study(self):
         """Test POST with study in other project"""
-        self.setup_other_project()
+        self.setup_alt_project()
         self.post_data['fields'][0]['study'] = str(self.study2.sodar_uuid)
         with self.login(self.user):
             response = self.client.post(
@@ -3248,16 +3266,14 @@ class TestStudyDisplayConfigUpdateAjaxView(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
-        self.s_uuid = str(self.investigation.studies.first().sodar_uuid)
-        self.a_uuid = str(
-            self.investigation.studies.first().assays.first().sodar_uuid
-        )
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.s_uuid = str(self.inv.studies.first().sodar_uuid)
+        self.a_uuid = str(self.inv.studies.first().assays.first().sodar_uuid)
 
         # Build sheet config and default display config
-        inv_tables = table_builder.build_inv_tables(self.investigation)
-        self.sheet_config = self.build_sheet_config(self.investigation)
+        inv_tables = table_builder.build_inv_tables(self.inv)
+        self.sheet_config = self.build_sheet_config(self.inv)
         self.display_config = conf_api.build_display_config(
             inv_tables, self.sheet_config
         )
@@ -3370,8 +3386,8 @@ class TestPluginSearchResultsAjaxView(SamplesheetsViewTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.source = self.study.materials.filter(item_type='SOURCE').first()
         self.sample = (
             self.study.materials.filter(item_type='SAMPLE')

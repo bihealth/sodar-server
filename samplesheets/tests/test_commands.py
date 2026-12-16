@@ -104,8 +104,8 @@ class TestNormalizeSheets(
             self.project, self.user_owner, self.role_owner
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up study tables in cache
         self.tb = SampleSheetTableBuilder()
@@ -199,8 +199,8 @@ class TestSyncNames(
             self.project, self.user_owner, self.role_owner
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         # Clear alt names from imported materials
         for m in GenericMaterial.objects.all():
             m.alt_names = ALT_NAMES_INVALID
@@ -232,8 +232,8 @@ class TestSyncStudyTables(
         self.owner_as = self.make_assignment(
             self.project, self.user_owner, self.role_owner
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
 
         # Init second project
         self.project2 = self.make_project(
@@ -242,10 +242,8 @@ class TestSyncStudyTables(
         self.owner_as2 = self.make_assignment(
             self.project2, self.user_owner, self.role_owner
         )
-        self.investigation2 = self.import_isa_from_file(
-            SHEET_PATH_ALT, self.project2
-        )
-        self.study2 = self.investigation2.studies.first()
+        self.inv2 = self.import_isa_from_file(SHEET_PATH_ALT, self.project2)
+        self.study2 = self.inv2.studies.first()
 
         # Init helpers
         self.cache_name = STUDY_TABLE_CACHE_ITEM.format(

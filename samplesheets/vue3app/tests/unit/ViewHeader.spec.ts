@@ -294,7 +294,7 @@ describe('ViewHeader.vue', () => {
     expect(badge.text()).toBe(EDIT_BADGE_UNSAVED_LABEL)
   })
 
-    test('show badge container with editMode and editDataUpdated', async() => {
+  test('show badge container with editMode and editDataUpdated', async() => {
     const appStore = useAppStore()
     appStore.editMode = true
     const editStore = useEditStore()

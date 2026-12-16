@@ -37,8 +37,8 @@ class SampleSheetsAjaxPermissionTestBase(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Default users for read views
         self.good_users_read = [
@@ -369,7 +369,7 @@ class TestInvestigationUpdateAjaxView(SampleSheetsAjaxPermissionTestBase):
         super().setUp()
         self.url = reverse(
             'samplesheets:ajax_inv_update',
-            kwargs={'investigation': self.investigation.sodar_uuid},
+            kwargs={'investigation': self.inv.sodar_uuid},
         )
 
     def test_post(self):

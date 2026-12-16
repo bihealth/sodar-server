@@ -4,14 +4,17 @@ import { BFormInput, BFormTextarea } from 'bootstrap-vue-next'
 
 import { useEditStore } from '@/stores/editStore.ts'
 import { type InvStudyEditMeta } from '@/types.ts'
-import { EDIT_REGEX, EDIT_REGEX_FILE_NAME } from '@/constants.ts'
+import {
+  EDIT_REGEX,
+  EDIT_REGEX_FILE_NAME,
+  FORM_CLASS_INVALID,
+} from '@/constants.ts'
 
 // Constants -------------------------------------------------------------------
 
 const FIELD_PREFIX = 'meta'
 const ID_FIELD = FIELD_PREFIX + 'Identifier'
 const FILE_NAME_FIELD = FIELD_PREFIX + 'FileName'
-const INVALID_CLASS = 'text-danger'
 
 // Interfaces ------------------------------------------------------------------
 
@@ -43,7 +46,7 @@ const fnPrefix = props.studyMode? 's' : 'i'
 
 function getFieldClass (fieldName: string): string {
   if (fieldsValid.value![fieldName]!) return ''
-  return INVALID_CLASS
+  return FORM_CLASS_INVALID
 }
 
 function onDateInput (fieldName: string) {

@@ -48,11 +48,11 @@ class TestIrodsDataRequest(
         )
 
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.obj_path = iRODSPath(self.assay_path, TEST_FILE_NAME)
         self.coll_path = iRODSPath(self.assay_path, TEST_COLL_NAME)

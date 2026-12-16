@@ -111,24 +111,15 @@ PROJECT_TYPE_PROJECT = SODAR_CONSTANTS['PROJECT_TYPE_PROJECT']
 
 # Local constants
 APP_NAME = 'samplesheets'
-# TODO: Cleanup name/path constants where applicable
-SHEET_NAME = 'i_small.zip'
-SHEET_PATH = SHEET_DIR + SHEET_NAME
+SHEET_PATH = SHEET_DIR + 'i_small.zip'
 SHEET_PATH_INSERTED = SHEET_DIR_SPECIAL + 'i_small_insert.zip'
-SHEET_NAME_SMALL2 = 'i_small2.zip'
-SHEET_PATH_SMALL2 = SHEET_DIR + SHEET_NAME_SMALL2
-SHEET_NAME_SMALL2_ALT = 'i_small2_alt.zip'
-SHEET_PATH_SMALL2_ALT = SHEET_DIR + SHEET_NAME_SMALL2_ALT
-SHEET_NAME_MINIMAL = 'i_minimal.zip'
-SHEET_PATH_MINIMAL = SHEET_DIR + SHEET_NAME_MINIMAL
-SHEET_NAME_MULTI = 'BII-I-1_edited.zip'
-SHEET_PATH_MULTI = SHEET_DIR + SHEET_NAME_MULTI
-SHEET_NAME_CRITICAL = 'BII-I-1_critical.zip'
-SHEET_PATH_CRITICAL = SHEET_DIR_SPECIAL + SHEET_NAME_CRITICAL
-SHEET_NAME_EMPTY_ASSAY = 'i_small_assay_empty.zip'
-SHEET_PATH_EMPTY_ASSAY = SHEET_DIR_SPECIAL + SHEET_NAME_EMPTY_ASSAY
-SHEET_NAME_NO_PLUGIN_ASSAY = 'i_small_assay_no_plugin.zip'
-SHEET_PATH_NO_PLUGIN_ASSAY = SHEET_DIR_SPECIAL + SHEET_NAME_NO_PLUGIN_ASSAY
+SHEET_PATH_SMALL2 = SHEET_DIR + 'i_small2.zip'
+SHEET_PATH_SMALL2_ALT = SHEET_DIR + 'i_small2_alt.zip'
+SHEET_PATH_MINIMAL = SHEET_DIR + 'i_minimal.zip'
+SHEET_PATH_MULTI = SHEET_DIR + 'BII-I-1_edited.zip'
+SHEET_PATH_CRITICAL = SHEET_DIR_SPECIAL + 'BII-I-1_critical.zip'
+SHEET_PATH_EMPTY_ASSAY = SHEET_DIR_SPECIAL + 'i_small_assay_empty.zip'
+SHEET_PATH_NO_PLUGIN_ASSAY = SHEET_DIR_SPECIAL + 'i_small_assay_no_plugin.zip'
 SHEET_PATH_RENAME = SHEET_DIR_SPECIAL + 'i_small2_renamed.zip'
 SHEET_PATH_META = SHEET_DIR_SPECIAL + 'i_small2_export_metadata.zip'
 SHEET_PATH_RENAME_META = SHEET_DIR_SPECIAL + 'i_small2_renamed_meta.zip'
@@ -266,8 +257,8 @@ class TestProjectSheetsView(SamplesheetsViewTestBase):
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.url = reverse(
             'samplesheets:project_sheets',
             kwargs={'project': self.project.sodar_uuid},
@@ -275,8 +266,8 @@ class TestProjectSheetsView(SamplesheetsViewTestBase):
 
     def test_get_no_investigation(self):
         """Test ProjectSheetsView GET with no investigation"""
-        self.investigation.delete()
-        self.investigation = None
+        self.inv.delete()
+        self.inv = None
         self.study = None
 
         with self.login(self.user):
@@ -1506,8 +1497,8 @@ class TestSheetExcelExportView(SamplesheetsViewTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.timeline = plugin_api.get_backend_api('timeline_backend')
 
@@ -1540,7 +1531,7 @@ class TestSheetISAExportView(SamplesheetsViewTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         self.timeline = plugin_api.get_backend_api('timeline_backend')
         self.url = reverse(
             'samplesheets:export_isa',
@@ -1555,7 +1546,7 @@ class TestSheetISAExportView(SamplesheetsViewTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.get('Content-Disposition'),
-            f'attachment; filename="{self.investigation.archive_name}"',
+            f'attachment; filename="{self.inv.archive_name}"',
         )
         # TODO: Assert no metadata
 
@@ -1566,24 +1557,22 @@ class TestSheetISAExportView(SamplesheetsViewTestBase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response.get('Content-Disposition'),
-            f'attachment; filename="{self.investigation.archive_name}"',
+            f'attachment; filename="{self.inv.archive_name}"',
         )
         # TODO: Assert metadata
 
     def test_get_no_investigation(self):
         """Test GET with no investigation"""
-        self.investigation.delete()
+        self.inv.delete()
         with self.login(self.user):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 302)
 
     def test_get_version(self):
         """Test GET with ISA-Tab version"""
-        isa_version = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
-        )
+        isa_version = ISATab.objects.get(investigation_uuid=self.inv.sodar_uuid)
         filename = (
-            self.investigation.archive_name.split('.zip')[0]
+            self.inv.archive_name.split('.zip')[0]
             + '_'
             + localtime(isa_version.date_created).strftime('%Y-%m-%d_%H%M%S')
             + '.zip'
@@ -1610,8 +1599,8 @@ class TestSheetDeleteView(SamplesheetsViewTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         # Set up helpers
         self.cache_backend = plugin_api.get_backend_api('sodar_cache')
         self.url = reverse(
@@ -1711,8 +1700,8 @@ class TestSheetVersionListView(SamplesheetsViewTestBase):
 
     def test_get(self):
         """Test SheetVersionListView GET"""
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         with self.login(self.user):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
@@ -1721,7 +1710,7 @@ class TestSheetVersionListView(SamplesheetsViewTestBase):
             response.context['current_version'],
             ISATab.objects.filter(
                 project=self.project,
-                investigation_uuid=self.investigation.sodar_uuid,
+                investigation_uuid=self.inv.sodar_uuid,
             )
             .order_by('-date_created')
             .first(),
@@ -2230,11 +2219,9 @@ class TestSheetVersionUpdateView(SamplesheetsViewTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
-        self.isatab = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
-        )
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.isatab = ISATab.objects.get(investigation_uuid=self.inv.sodar_uuid)
         self.url = reverse(
             'samplesheets:version_update',
             kwargs={'isatab': self.isatab.sodar_uuid},
@@ -2270,11 +2257,9 @@ class TestSheetVersionDeleteView(SamplesheetsViewTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
-        self.isatab = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
-        )
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.isatab = ISATab.objects.get(investigation_uuid=self.inv.sodar_uuid)
         self.url = reverse(
             'samplesheets:version_delete',
             kwargs={'isatab': self.isatab.sodar_uuid},
@@ -2304,16 +2289,14 @@ class TestSheetVersionDeleteBatchView(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
-        self.isatab = ISATab.objects.get(
-            investigation_uuid=self.investigation.sodar_uuid
-        )
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
+        self.isatab = ISATab.objects.get(investigation_uuid=self.inv.sodar_uuid)
         # Mock a second version
         self.isatab2 = self.make_isatab(
             project=self.project,
             data=self.isatab.data,
-            investigation_uuid=self.investigation.sodar_uuid,
+            investigation_uuid=self.inv.sodar_uuid,
             user=self.user,
         )
         self.url = reverse(

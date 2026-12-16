@@ -71,7 +71,7 @@ class TestSamplesheetsTemplateTags(
             self.project, self.user_owner, self.role_owner
         )
         # Set up Investigation
-        self.investigation = self.make_investigation(
+        self.inv = self.make_investigation(
             identifier=INV_IDENTIFIER,
             file_name=INV_FILE_NAME,
             project=self.project,
@@ -84,7 +84,7 @@ class TestSamplesheetsTemplateTags(
         self.study = self.make_study(
             identifier=STUDY_IDENTIFIER,
             file_name=STUDY_FILE_NAME,
-            investigation=self.investigation,
+            investigation=self.inv,
             title=STUDY_TITLE,
             description=DEFAULT_DESCRIPTION,
             comments=DEFAULT_COMMENTS,
@@ -104,18 +104,16 @@ class TestSamplesheetsTemplateTags(
 
     def test_get_investigation(self):
         """Test get_investigation()"""
-        self.assertEqual(
-            s_tags.get_investigation(self.project), self.investigation
-        )
+        self.assertEqual(s_tags.get_investigation(self.project), self.inv)
 
     def test_get_investigation_no_investigation(self):
         """Test get_investigation() without investigation"""
-        self.investigation.delete()
+        self.inv.delete()
         self.assertEqual(s_tags.get_investigation(self.project), None)
 
     def test_get_irods_tree(self):
         """Test get_irods_tree()"""
-        ret = s_tags.get_irods_tree(self.investigation)
+        ret = s_tags.get_irods_tree(self.inv)
         # Assert that IRODS_SAMPLE_COLL exists in the returned string
         self.assertIn(IRODS_SAMPLE_COLL, ret)
         # Assert that study path exists in the returned string

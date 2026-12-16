@@ -70,10 +70,8 @@ class SamplesheetsUtilsTestBase(
             self.project, self.user_owner, self.role_owner
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(
-            SHEET_PATH_SMALL2, self.project
-        )
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH_SMALL2, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.tb = SampleSheetTableBuilder()
 
@@ -106,7 +104,7 @@ class TestGetSampleColls(SamplesheetsUtilsTestBase):
             self.irods_backend.get_sub_path(self.study),
             self.irods_backend.get_sub_path(self.assay),
         ]
-        self.assertEqual(get_sample_colls(self.investigation), expected)
+        self.assertEqual(get_sample_colls(self.inv), expected)
 
 
 class TestGetIndexByHeader(SamplesheetsUtilsTestBase):

@@ -9,7 +9,7 @@ from django.contrib import auth
 from django.urls import reverse
 
 # Projectroles dependency
-from projectroles.models import Project, SODARUser, SODAR_CONSTANTS
+from projectroles.models import Project, SODAR_CONSTANTS
 from projectroles.plugins import PluginAPI
 
 from samplesheets.models import Investigation, Study, GenericMaterial
@@ -300,7 +300,7 @@ class SampleSheetStudyPlugin(SampleSheetStudyPluginPoint):
     def _update_study_cache(
         cls,
         study: Study,
-        user: Optional[SODARUser],
+        user: Optional[User],
         cache_backend: Any,
         irods_backend: Any,
     ):
@@ -411,8 +411,8 @@ class SampleSheetStudyPlugin(SampleSheetStudyPluginPoint):
     def update_cache(
         self,
         name: Optional[str] = None,
-        project: Optional[str] = None,
-        user: Optional[SODARUser] = None,
+        project: Optional[Project] = None,
+        user: Optional[User] = None,
     ):
         """
         Update cached data for this app, limitable to item ID and/or project.

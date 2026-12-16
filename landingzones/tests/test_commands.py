@@ -69,8 +69,8 @@ class LandingzonesCommandTestBase(
         self.owner_as = self.make_assignment(
             self.project, self.user, self.role_owner
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
 

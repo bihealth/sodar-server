@@ -119,8 +119,8 @@ class IrodsAccessTicketAPITestBase(
 
     def setUp(self):
         super().setUp()
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Init contributor user
         self.user_contributor = self.make_user('user_contributor')
@@ -139,8 +139,8 @@ class TestInvestigationRetrieveAPIView(SampleSheetAPIViewTestBase):
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
 
     def test_get(self):
@@ -153,16 +153,16 @@ class TestInvestigationRetrieveAPIView(SampleSheetAPIViewTestBase):
         self.assertEqual(response.status_code, 200)
 
         expected = {
-            'sodar_uuid': str(self.investigation.sodar_uuid),
-            'identifier': self.investigation.identifier,
-            'file_name': self.investigation.file_name,
+            'sodar_uuid': str(self.inv.sodar_uuid),
+            'identifier': self.inv.identifier,
+            'file_name': self.inv.file_name,
             'project': str(self.project.sodar_uuid),
-            'title': self.investigation.title,
-            'description': self.investigation.description,
+            'title': self.inv.title,
+            'description': self.inv.description,
             'irods_status': False,
-            'parser_version': self.investigation.parser_version,
-            'archive_name': self.investigation.archive_name,
-            'comments': self.investigation.comments,
+            'parser_version': self.inv.parser_version,
+            'archive_name': self.inv.archive_name,
+            'comments': self.inv.comments,
             'studies': {
                 str(self.study.sodar_uuid): {
                     'identifier': self.study.identifier,
@@ -462,21 +462,15 @@ class TestSheetImportAPIView(
         self.assertIsNotNone(
             GenericMaterial.objects.filter(name='0816').first()
         )
-        self.investigation = Investigation.objects.get(
-            project=self.project, active=True
-        )
+        self.inv = Investigation.objects.get(project=self.project, active=True)
         zone.refresh_from_db()
         self.assertEqual(
-            LandingZone.objects.get(
-                assay__study__investigation=self.investigation
-            ),
+            LandingZone.objects.get(assay__study__investigation=self.inv),
             zone,
         )
         self.assertEqual(
             zone.assay,
-            Assay.objects.filter(
-                study__investigation=self.investigation
-            ).first(),
+            Assay.objects.filter(study__investigation=self.inv).first(),
         )
 
     def test_post_replace_study_cache(self):
@@ -644,7 +638,7 @@ class TestSheetISAExportAPIView(SampleSheetAPIViewTestBase):
 
     def test_get_zip(self):
         """Test SheetISAExportAPIView GET with Zip export"""
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         response = self.request_knox(self.url_zip)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['content-type'], 'application/zip')
@@ -917,8 +911,8 @@ class TestIrodsDataRequestRetrieveAPIView(
         self.make_assignment(
             self.project, self.user_contributor, self.role_contributor
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up iRODS backend and paths
         self.irods_backend = plugin_api.get_backend_api('omics_irods')
@@ -967,8 +961,8 @@ class TestIrodsDataRequestListAPIView(
         self.make_assignment(
             self.project, self.user_contributor, self.role_contributor
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.irods_backend = plugin_api.get_backend_api('omics_irods')
         self.assay_path = self.irods_backend.get_path(self.assay)
@@ -1078,8 +1072,8 @@ class TestIrodsDataRequestDestroyAPIView(
     def setUp(self):
         super().setUp()
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up iRODS backend and paths
         self.irods_backend = plugin_api.get_backend_api('omics_irods')
@@ -1144,8 +1138,8 @@ class TestRemoteSheetGetAPIView(
             level=SODAR_CONSTANTS['REMOTE_LEVEL_READ_ROLES'],
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.url = reverse(
             'samplesheets:api_remote_get',
             kwargs={
@@ -1171,6 +1165,6 @@ class TestRemoteSheetGetAPIView(
         """Test GET as ISA-Tab"""
         response = self.client.get(self.url, {'isa': '1'})
         sheet_io = SampleSheetIO()
-        expected = sheet_io.export_isa(self.investigation)
+        expected = sheet_io.export_isa(self.inv)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, expected)

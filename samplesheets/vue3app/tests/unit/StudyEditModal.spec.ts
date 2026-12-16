@@ -15,6 +15,7 @@ import {
 } from '@/types.ts'
 import {
   AJAX_RES_OK,
+  FORM_CLASS_INVALID,
   SODAR_ISA_STUDY_PLUGIN,
   STUDY_UPDATE_FAIL_PREFIX,
   STUDY_UPDATE_OK_MSG,
@@ -69,7 +70,6 @@ const commInsBtnSel = '.sodar-ss-isa-comment-insert-btn'
 const commDelBtnSel = '.sodar-ss-isa-comment-delete-btn'
 const updateBtnSel = '#sodar-ss-study-edit-btn-update'
 
-const INVALID_CLASS = 'text-danger'
 
 // Global Setup ----------------------------------------------------------------
 
@@ -318,7 +318,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaIdSel)
     await input.setValue('new_identifier')
-    expect(input.classes()).not.toContain(INVALID_CLASS)
+    expect(input.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -339,7 +339,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaIdSel)
     await input.setValue(metaIdUp)
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -347,7 +347,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('s_new_name.txt')
-    expect(input.classes()).not.toContain(INVALID_CLASS)
+    expect(input.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -355,7 +355,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('a_new_name.txt') // Not starting with "s_"
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -363,7 +363,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('s_new_name.tsv') // Not ending with ".txt"
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -378,7 +378,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('s_new name.txt')
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -386,7 +386,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue('s_(new)_name.txt')
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -394,7 +394,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaSubDateSel)
     await input.setValue('1900-01-01')
-    expect(input.classes()).not.toContain(INVALID_CLASS)
+    expect(input.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -402,7 +402,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaSubDateSel)
     await input.setValue('')
-    expect(input.classes()).not.toContain(INVALID_CLASS)
+    expect(input.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -410,7 +410,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaSubDateSel)
     await input.setValue('123-5-99')
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -418,7 +418,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaPubDateSel)
     await input.setValue('1900-01-01')
-    expect(input.classes()).not.toContain(INVALID_CLASS)
+    expect(input.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -426,7 +426,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaPubDateSel)
     await input.setValue('')
-    expect(input.classes()).not.toContain(INVALID_CLASS)
+    expect(input.classes()).not.toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).not.toBeDefined()
   })
 
@@ -434,7 +434,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaPubDateSel)
     await input.setValue('123-5-99')
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 
@@ -448,7 +448,7 @@ describe('StudyEditModal.vue', () => {
     const wrapper = await showModal()
     const input = wrapper.find(metaFileSel)
     await input.setValue(metaFileUp)
-    expect(input.classes()).toContain(INVALID_CLASS)
+    expect(input.classes()).toContain(FORM_CLASS_INVALID)
     expect(wrapper.find(updateBtnSel).attributes().disabled).toBeDefined()
   })
 })

@@ -79,8 +79,8 @@ class SamplesheetsRenderingTestBase(
             self.project, self.user_owner, self.role_owner
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.tb = SampleSheetTableBuilder()
         # Set up helpers
@@ -108,7 +108,7 @@ class TestSampleSheetTableBuilder(
 
     def test_get_headers(self):
         """Test get_headers()"""
-        h = self.tb.get_headers(self.investigation)
+        h = self.tb.get_headers(self.inv)
         self.assertIsNotNone(h)
         self.assertEqual(len(h['studies'][0]['headers']), 15)
         self.assertEqual(len(h['studies'][0]['assays'][0]), 8)
@@ -118,7 +118,7 @@ class TestSampleSheetTableBuilder(
         investigation2 = self.import_isa_from_file(
             SHEET_PATH_INSERTED, self.project
         )
-        h1 = self.tb.get_headers(self.investigation)
+        h1 = self.tb.get_headers(self.inv)
         h2 = self.tb.get_headers(investigation2)
         self.assertIsNotNone(h2)
         self.assertEqual(h1, h2)
@@ -126,7 +126,7 @@ class TestSampleSheetTableBuilder(
     def test_get_headers_compare_col(self):
         """Test comparing get_headers() for different columns (should fail)"""
         investigation2 = self.import_isa_from_file(SHEET_PATH_ALT, self.project)
-        h1 = self.tb.get_headers(self.investigation)
+        h1 = self.tb.get_headers(self.inv)
         h2 = self.tb.get_headers(investigation2)
         self.assertIsNotNone(h2)
         self.assertNotEqual(h1, h2)
@@ -206,7 +206,7 @@ class TestSampleSheetTableBuilder(
         t_field = tables['study']['field_header'][4]
         self.assertEqual(t_field['col_type'], None)
 
-        sheet_config = self.build_sheet_config(self.investigation)
+        sheet_config = self.build_sheet_config(self.inv)
         c_field = sheet_config['studies'][str(self.study.sodar_uuid)]['nodes'][
             1
         ]['fields'][1]
@@ -225,7 +225,7 @@ class TestSampleSheetTableBuilder(
 
     def test_build_inv_tables(self):
         """Test build_inv_tables()"""
-        inv_tables = self.tb.build_inv_tables(self.investigation)
+        inv_tables = self.tb.build_inv_tables(self.inv)
         self.assertEqual(len(inv_tables.keys()), 1)
         for study, study_tables in inv_tables.items():
             self.assertEqual(
@@ -234,9 +234,7 @@ class TestSampleSheetTableBuilder(
 
     def test_build_inv_tables_no_config(self):
         """Test build_inv_tables() with use_config=False"""
-        inv_tables = self.tb.build_inv_tables(
-            self.investigation, use_config=False
-        )
+        inv_tables = self.tb.build_inv_tables(self.inv, use_config=False)
         self.assertEqual(len(inv_tables.keys()), 1)
         for study, study_tables in inv_tables.items():
             self.assertEqual(
@@ -276,7 +274,7 @@ class TestSampleSheetTableBuilder(
         tables = self.tb.get_study_tables(self.study)
         t_field = tables['study']['field_header'][2]
         self.assertEqual(t_field['value'], 'age')
-        self.sheet_config = self.build_sheet_config(self.investigation)
+        self.sheet_config = self.build_sheet_config(self.inv)
 
         # Change name in a model
         characteristics = (
@@ -299,7 +297,7 @@ class TestSampleSheetTableBuilder(
         tables = self.tb.get_study_tables(self.study)
         t_field = tables['study']['field_header'][2]
         self.assertEqual(t_field['value'], 'age')
-        self.build_sheet_config(self.investigation)
+        self.build_sheet_config(self.inv)
 
         # Change name in a model
         characteristics = (

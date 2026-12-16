@@ -179,13 +179,13 @@ class TestSheetConfig(
             self.project, self.user_owner, self.role_owner
         )
         # Build investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         # Update UUIDs to match JSON file
-        self.update_uuids(self.investigation, CONFIG_DATA_DEFAULT)
+        self.update_uuids(self.inv, CONFIG_DATA_DEFAULT)
 
     def test_build_sheet_config(self):
         """Test sheet building against the default i_small JSON config file"""
-        sheet_config = self.build_sheet_config(self.investigation)
+        sheet_config = self.build_sheet_config(self.inv)
         self.assertEqual(sheet_config, CONFIG_DATA_DEFAULT)
 
     # TODO: Test fields once we are finished with the notation
@@ -233,12 +233,12 @@ class TestSheetConfig(
 
     def test_validate_sheet_config(self):
         """Test validate_sheet_config() with a valid result"""
-        sheet_config = self.build_sheet_config(self.investigation)
+        sheet_config = self.build_sheet_config(self.inv)
         self.assertIsNone(conf_api.validate_sheet_config(sheet_config))
 
     def test_validate_sheet_config_newer(self):
         """Test validate_sheet_config() with a newer version"""
-        sheet_config = self.build_sheet_config(self.investigation)
+        sheet_config = self.build_sheet_config(self.inv)
         v = sheet_config['version'].split('.')
         v[1] = str(int(v[1]) + 1)
         sheet_config['version'] = '.'.join(v)
@@ -246,47 +246,41 @@ class TestSheetConfig(
 
     def test_validate_sheet_config_older(self):
         """Test validate_sheet_config() with an older version (should fail)"""
-        sheet_config = self.build_sheet_config(self.investigation)
+        sheet_config = self.build_sheet_config(self.inv)
         sheet_config['version'] = CONFIG_OLD_VERSION
         with self.assertRaises(ValueError):
             conf_api.validate_sheet_config(sheet_config)
 
     def test_get_sheet_config(self):
         """Test get_sheet_config() once it's been added"""
-        sheet_config = self.build_sheet_config(self.investigation)
-        self.assertEqual(
-            sheet_config, conf_api.get_sheet_config(self.investigation)
-        )
+        sheet_config = self.build_sheet_config(self.inv)
+        self.assertEqual(sheet_config, conf_api.get_sheet_config(self.inv))
 
     def test_get_sheet_config_new(self):
         """Test get_sheet_config() with no previously created config"""
-        self.update_uuids(self.investigation, CONFIG_DATA_DEFAULT)
-        sheet_config = conf_api.get_sheet_config(self.investigation)
+        self.update_uuids(self.inv, CONFIG_DATA_DEFAULT)
+        sheet_config = conf_api.get_sheet_config(self.inv)
         self.assertEqual(sheet_config, CONFIG_DATA_DEFAULT)
 
     def test_get_sheet_config_old(self):
         """Test get_sheet_config() with an old version of the config"""
-        sheet_config = self.build_sheet_config(self.investigation)
+        sheet_config = self.build_sheet_config(self.inv)
         sheet_config['version'] = CONFIG_OLD_VERSION
         app_settings.set(
             'samplesheets', 'sheet_config', sheet_config, project=self.project
         )
-        sheet_config = conf_api.get_sheet_config(self.investigation)
+        sheet_config = conf_api.get_sheet_config(self.inv)
         self.assertEqual(sheet_config['version'], site.__version__)
 
     def test_restore_sheet_config(self):
         """Test restore_sheet_config()"""
-        inv_tables = table_builder.build_inv_tables(
-            self.investigation, use_config=False
-        )
-        sheet_config = self.build_sheet_config(self.investigation, inv_tables)
+        inv_tables = table_builder.build_inv_tables(self.inv, use_config=False)
+        sheet_config = self.build_sheet_config(self.inv, inv_tables)
         # Set invalid protocol UUIDs
         self.randomize_protocol_uuids(sheet_config)
         self.assert_protocol_uuids(sheet_config, expected=False)
 
-        conf_api.restore_sheet_config(
-            self.investigation, inv_tables, sheet_config
-        )
+        conf_api.restore_sheet_config(self.inv, inv_tables, sheet_config)
         self.assert_protocol_uuids(sheet_config, expected=True)
 
 

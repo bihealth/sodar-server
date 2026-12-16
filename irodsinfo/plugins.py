@@ -23,7 +23,7 @@ class SiteAppPlugin(SiteAppPluginPoint):
     icon = 'mdi:lifebuoy'
 
     #: Description string
-    description = 'iRODS Information and Configuration'
+    description = 'iRODS information and client configuration'
 
     #: Entry point URL ID
     entry_point_url_id = 'irodsinfo:info'

@@ -93,11 +93,11 @@ class TestCheckSampleAccess(
             owner=self.user,
         )
         # Set up investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Set up iRODS data
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.sample_path = self.irods_backend.get_sample_path(self.project)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.misc_path = iRODSPath(self.assay_path, MISC_FILES_COLL)
@@ -246,13 +246,13 @@ class TestIrodsOrphans(
         :param template: IsaTabTemplate object or None. Overrides path if set.
         """
         if template:
-            self.investigation = self.make_sheets_from_cubi_tpl(template)
+            self.inv = self.make_sheets_from_cubi_tpl(template)
         else:
-            self.investigation = self.import_isa_from_file(path, self.project)
-        self.study = self.investigation.studies.first()
+            self.inv = self.import_isa_from_file(path, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.assay_path = self.irods_backend.get_path(self.assay)
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
     def _get_zone(self) -> LandingZone:
         """Create and return landing zone for project with taskflow"""

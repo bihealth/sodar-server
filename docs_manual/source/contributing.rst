@@ -132,6 +132,7 @@ note the following:
 - Pull requests containing obvious LLM slop in code, comments, documentation,
   pull request descriptions or commit messages will not be reviewed or merged.
 - Issues or pull requests generated using bots or "agents" will be deleted.
+- Chatbot-written "vulnerability disclosures" will not receive acknowledgement.
 - Repeat offenders will be blocked.
 
 

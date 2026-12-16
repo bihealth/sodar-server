@@ -111,8 +111,8 @@ class ViewTestBase(
         )
 
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create landing zone
         self.zone = self.make_landing_zone(
@@ -158,7 +158,7 @@ class TestProjectZoneView(ProjectLockMixin, ViewTestBase):
             response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         rc = response.context
-        self.assertEqual(rc['investigation'], self.investigation)
+        self.assertEqual(rc['investigation'], self.inv)
         self.assertEqual(rc['zones'].count(), 2)
         self.assertEqual(rc['zones'][0], self.zone)
         self.assertEqual(rc['zones'][1], self.zone_contrib)

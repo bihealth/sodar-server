@@ -3,10 +3,7 @@ import { ref } from 'vue'
 import { BButton, BFormInput } from 'bootstrap-vue-next'
 
 import { type SodarContextComments } from '@/types.ts'
-
-// Constants -------------------------------------------------------------------
-
-const INVALID_CLASS = 'text-danger'
+import { FORM_CLASS_INVALID } from '@/constants.ts'
 
 // External Data ---------------------------------------------------------------
 
@@ -62,7 +59,7 @@ function onInsertClick () {
 function onInsertKeyInput () {
   if (lcLookup.includes(insKey.value.trim().toLowerCase())) {
     valid.value = false
-    insKeyClass.value = INVALID_CLASS
+    insKeyClass.value = FORM_CLASS_INVALID
   } else {
     valid.value = true
     insKeyClass.value = ''

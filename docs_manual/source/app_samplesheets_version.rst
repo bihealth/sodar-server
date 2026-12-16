@@ -18,7 +18,7 @@ the project, with the most recent version on top.
 
 .. figure:: _static/app_samplesheets/version_list.png
     :align: center
-    :scale: 60%
+    :scale: 50%
 
     Sample sheet versions list
 

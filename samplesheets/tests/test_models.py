@@ -474,7 +474,7 @@ class SamplesheetsModelTestBase(
             self.project, self.user_owner, self.role_owner
         )
         # Set up Investigation
-        self.investigation = self.make_investigation(
+        self.inv = self.make_investigation(
             identifier=INV_IDENTIFIER,
             file_name=INV_FILE_NAME,
             project=self.project,
@@ -487,7 +487,7 @@ class SamplesheetsModelTestBase(
         self.study = self.make_study(
             identifier=STUDY_IDENTIFIER,
             file_name=STUDY_FILE_NAME,
-            investigation=self.investigation,
+            investigation=self.inv,
             title=STUDY_TITLE,
             description=DEFAULT_DESCRIPTION,
             comments=DEFAULT_COMMENTS,
@@ -510,7 +510,7 @@ class TestInvestigation(SamplesheetsModelTestBase):
     def test_initialization(self):
         """Test Investigation initialization"""
         expected = {
-            'id': self.investigation.pk,
+            'id': self.inv.pk,
             'identifier': INV_IDENTIFIER,
             'file_name': INV_FILE_NAME,
             'project': self.project.pk,
@@ -530,29 +530,29 @@ class TestInvestigation(SamplesheetsModelTestBase):
             'archive_name': INV_ARCHIVE_NAME,
             'sharing_data': {},
             'retraction_data': {},
-            'sodar_uuid': self.investigation.sodar_uuid,
+            'sodar_uuid': self.inv.sodar_uuid,
         }
-        self.assertEqual(model_to_dict(self.investigation), expected)
+        self.assertEqual(model_to_dict(self.inv), expected)
 
     def test__str__(self):
         """Test Investigation __str__() function"""
         expected = f'{self.project.title}: {INV_TITLE}'
-        self.assertEqual(str(self.investigation), expected)
+        self.assertEqual(str(self.inv), expected)
 
     def test__repr__(self):
         """Test Investigation __repr__() function"""
         expected = "Investigation('{}', '{}')".format(
             self.project.title, INV_TITLE
         )
-        self.assertEqual(repr(self.investigation), expected)
+        self.assertEqual(repr(self.inv), expected)
 
     def test_get_study(self):
         """Test Investigation get_study() function"""
-        self.assertEqual(self.investigation.get_study(), None)
+        self.assertEqual(self.inv.get_study(), None)
 
     def test_get_project(self):
         """Test Investigation get_project() function"""
-        self.assertEqual(self.investigation.get_project(), self.project)
+        self.assertEqual(self.inv.get_project(), self.project)
 
     def test_get_url(self):
         """Test get_url()"""
@@ -560,16 +560,16 @@ class TestInvestigation(SamplesheetsModelTestBase):
             'samplesheets:project_sheets',
             kwargs={'project': self.project.sodar_uuid},
         )
-        self.assertEqual(self.investigation.get_url(), expected)
+        self.assertEqual(self.inv.get_url(), expected)
 
     def test_get_display_name(self):
         """Test get_display_name()"""
-        self.assertEqual(self.investigation.get_display_name(), INV_TITLE)
+        self.assertEqual(self.inv.get_display_name(), INV_TITLE)
 
     def test_get_display_name_no_title(self):
         """Test get_display_name() with no title"""
-        self.investigation.title = ''
-        self.assertEqual(self.investigation.get_display_name(), INV_IDENTIFIER)
+        self.inv.title = ''
+        self.assertEqual(self.inv.get_display_name(), INV_IDENTIFIER)
 
 
 class TestStudy(SamplesheetsModelTestBase):
@@ -581,7 +581,7 @@ class TestStudy(SamplesheetsModelTestBase):
             'id': self.study.pk,
             'identifier': STUDY_IDENTIFIER,
             'file_name': STUDY_FILE_NAME,
-            'investigation': self.investigation.pk,
+            'investigation': self.inv.pk,
             'title': STUDY_TITLE,
             'description': DEFAULT_DESCRIPTION,
             'submission_date': None,
@@ -654,9 +654,7 @@ class TestStudy(SamplesheetsModelTestBase):
 
     def test_get_plugin_investigation(self):
         """Test get_plugin() with config set in investigation"""
-        self.investigation.comments = {
-            sc.ISA_COMM_STUDY_CONFIG_CREATE: 'bih_germline'
-        }
+        self.inv.comments = {sc.ISA_COMM_STUDY_CONFIG_CREATE: 'bih_germline'}
         self.assertIsInstance(
             self.study.get_plugin(),
             SampleSheetStudyPluginPoint.get_plugin(
@@ -685,9 +683,7 @@ class TestStudy(SamplesheetsModelTestBase):
 
     def test_get_plugin_both(self):
         """Test get_plugin() with investigation and study configs"""
-        self.investigation.comments = {
-            sc.ISA_COMM_STUDY_CONFIG_CREATE: 'bih_germline'
-        }
+        self.inv.comments = {sc.ISA_COMM_STUDY_CONFIG_CREATE: 'bih_germline'}
         self.study.comments = {
             sc.ISA_META_STUDY_PLUGIN: 'samplesheets_study_cancer'
         }
@@ -931,7 +927,7 @@ class TestAssay(SamplesheetsModelTestBase):
         study2 = self.make_study(
             identifier=STUDY_IDENTIFIER + '2',
             file_name='s_study2.txt',
-            investigation=self.investigation,
+            investigation=self.inv,
             title=STUDY_TITLE + '2',
             description=DEFAULT_DESCRIPTION,
             comments=DEFAULT_COMMENTS,
@@ -1302,7 +1298,7 @@ class TestGenericMaterialManager(SamplesheetsModelTestBase):
             SODAR_CONSTANTS['PROJECT_TYPE_PROJECT'],
             parent=None,
         )
-        self.investigation2 = self.make_investigation(
+        self.inv2 = self.make_investigation(
             identifier='Other Investigation',
             file_name='i_Investigation_alt.txt',
             project=self.project2,
@@ -1313,7 +1309,7 @@ class TestGenericMaterialManager(SamplesheetsModelTestBase):
         self.study2 = self.make_study(
             identifier='Other Study',
             file_name='s_Study_alt.txt',
-            investigation=self.investigation2,
+            investigation=self.inv2,
             title='Other Study Title',
             description=DEFAULT_DESCRIPTION,
             comments=DEFAULT_COMMENTS,
@@ -1554,8 +1550,8 @@ class TestISATab(SamplesheetsModelTestBase):
         self.isatab = self.make_isatab(
             project=self.project,
             data=ISATAB_DATA,
-            investigation_uuid=self.investigation.sodar_uuid,
-            archive_name=self.investigation.archive_name,
+            investigation_uuid=self.inv.sodar_uuid,
+            archive_name=self.inv.archive_name,
             tags=[],
             parser_version=DEFAULT_PARSER_VERSION,
             user=self.user_owner,
@@ -1568,8 +1564,8 @@ class TestISATab(SamplesheetsModelTestBase):
             'id': self.isatab.pk,
             'project': self.project.pk,
             'data': ISATAB_DATA,
-            'investigation_uuid': self.investigation.sodar_uuid,
-            'archive_name': self.investigation.archive_name,
+            'investigation_uuid': self.inv.sodar_uuid,
+            'archive_name': self.inv.archive_name,
             'tags': [],
             'parser_version': DEFAULT_PARSER_VERSION,
             'sodar_version': site.__version__,
@@ -1606,7 +1602,7 @@ class TestISATab(SamplesheetsModelTestBase):
     def test_get_name(self):
         """Test get_name()"""
         expected = '{} ({})'.format(
-            self.investigation.title,
+            self.inv.title,
             timezone.localtime(self.isatab.date_created).strftime(
                 '%Y-%m-%d %H:%M:%S'
             ),
@@ -1615,10 +1611,10 @@ class TestISATab(SamplesheetsModelTestBase):
 
     def test_get_name_no_title(self):
         """Test get_name() with no title"""
-        self.investigation.title = ''
-        self.investigation.save()
+        self.inv.title = ''
+        self.inv.save()
         expected = '{} ({})'.format(
-            self.investigation.archive_name.split('.')[0],
+            self.inv.archive_name.split('.')[0],
             timezone.localtime(self.isatab.date_created).strftime(
                 '%Y-%m-%d %H:%M:%S'
             ),
@@ -1627,8 +1623,8 @@ class TestISATab(SamplesheetsModelTestBase):
 
     def test_get_name_no_archive(self):
         """Test get_name() with no title or archive name"""
-        self.investigation.title = ''
-        self.investigation.save()
+        self.inv.title = ''
+        self.inv.save()
         self.isatab.archive_name = ''
         expected = '{} ({})'.format(
             self.project.title,

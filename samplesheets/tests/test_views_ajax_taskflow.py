@@ -77,13 +77,11 @@ class TestStudyLinksAjaxView(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(
-            GERMLINE_SHEET_PATH, self.project
-        )
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(GERMLINE_SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Set up other variables
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.source_path = iRODSPath(self.assay_path, LIBRARY_ID)
@@ -160,10 +158,8 @@ class TestSheetCellEditAjaxView(
             owner=self.user,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(
-            GERMLINE_SHEET_PATH, self.project
-        )
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(GERMLINE_SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.assay_plugin = self.assay.get_plugin()
         # Set up library
@@ -174,7 +170,7 @@ class TestSheetCellEditAjaxView(
             self.irods_backend.get_path(self.assay), self.library.name
         )
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Set up URL and data
         self.url = reverse(
             'samplesheets:ajax_edit_cell',
@@ -470,11 +466,11 @@ class TestIrodsObjectListAjaxView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.assay_path = self.irods_backend.get_path(self.assay)
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.url = reverse(
             'samplesheets:ajax_irods_objects',
             kwargs={'project': self.project.sodar_uuid},
@@ -592,12 +588,12 @@ class TestPluginSearchResultsAjaxView(
             parent=self.category,
             owner=self.user,
         )
-        self.investigation = self.import_isa_from_file(
+        self.inv = self.import_isa_from_file(
             SHEET_DIR + 'i_small.zip', self.project
         )
-        self.study = self.investigation.studies.first()
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assay_path = self.irods_backend.get_path(self.assay)
         self.source_id = '0815'
         self.sample_id = '0815-N1'

@@ -562,11 +562,11 @@ class TestLandingZoneCreate(
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone without taskflow
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -860,10 +860,10 @@ class TestLandingZoneDelete(
         )
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.set_flow_kw()
         self.zone_kw = {
             'title': ZONE_TITLE,
@@ -1065,11 +1065,11 @@ class TestLandingZoneMove(
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -1874,11 +1874,11 @@ class TestLandingZoneMoveAltRootPath(
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -1998,11 +1998,11 @@ class TestLandingZoneReset(
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -2153,11 +2153,11 @@ class TestLandingZoneVerify(
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -2493,14 +2493,14 @@ class TestPublicAccessUpdate(
         )
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         self.sample_path = self.irods_backend.get_sample_path(self.project)
         self.set_flow_kw()
 
     def test_enable_access(self):
         """Test public_access_update to enable public access"""
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assertEqual(self.irods.collections.exists(self.sample_path), True)
         self.assert_irods_access(
             self.project_group, self.sample_path, IRODS_ACCESS_READ_OBJ
@@ -2528,7 +2528,7 @@ class TestPublicAccessUpdate(
 
     def test_enable_access_locked(self):
         """Test public_access_update with locked project"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assert_irods_access(
             self.project_group, self.sample_path, IRODS_ACCESS_READ_OBJ
         )
@@ -2555,7 +2555,7 @@ class TestPublicAccessUpdate(
         """Test public_access_update to disable public access"""
         self.project.set_public_access(self.role_guest)
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assertEqual(self.irods.collections.exists(self.sample_path), True)
         self.assert_irods_access(
             self.project_group, self.sample_path, IRODS_ACCESS_READ_OBJ
@@ -2582,7 +2582,7 @@ class TestPublicAccessUpdate(
 
     def test_revert(self):
         """Test reverting public_access_update"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assertEqual(self.irods.collections.exists(self.sample_path), True)
         self.assert_irods_access(
             self.project_group, self.sample_path, IRODS_ACCESS_READ_OBJ
@@ -2608,7 +2608,7 @@ class TestPublicAccessUpdate(
 
     def test_enable_access_anon(self):
         """Test enabling public access with anonymous access enabled"""
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assertEqual(self.irods.collections.exists(self.sample_path), True)
         self.assert_irods_access(
             self.project_group, self.sample_path, IRODS_ACCESS_READ_OBJ
@@ -2645,7 +2645,7 @@ class TestPublicAccessUpdate(
         """Test disabling public access with anonymous access enabled"""
         self.project.set_public_access(self.role_guest)
         # Create iRODS collections
-        self.make_irods_colls(self.investigation, ticket_str=TICKET_STR)
+        self.make_irods_colls(self.inv, ticket_str=TICKET_STR)
         self.assertEqual(self.irods.collections.exists(self.sample_path), True)
         self.assert_irods_access(
             self.project_group, self.sample_path, IRODS_ACCESS_READ_OBJ
@@ -3012,13 +3012,13 @@ class TestSheetCollsCreate(
         )
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
         self.sample_path = self.irods_backend.get_sample_path(self.project)
         self.set_flow_kw()
 
     def test_create(self):
         """Test sheet_colls_create for creating sample repository collections"""
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         self.assertEqual(self.irods.collections.exists(self.sample_path), False)
 
         flow_data = {'colls': [RESULTS_COLL, MISC_FILES_COLL]}
@@ -3028,8 +3028,8 @@ class TestSheetCollsCreate(
         self.assertEqual(type(flow), SheetCollsCreateFlow)
         self.build_and_run(flow)
 
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, True)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, True)
         self.assertEqual(self.irods.collections.exists(self.sample_path), True)
         self.assert_irods_access(
             self.project_group, self.sample_path, IRODS_ACCESS_READ_OBJ
@@ -3055,8 +3055,8 @@ class TestSheetCollsCreate(
         self.lock_project(self.project)
         with self.assertRaises(self.taskflow.FlowSubmitException):
             self.taskflow.run_flow(flow, self.project)
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, False)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, False)
 
     def test_create_public_access(self):
         """Test sheet_colls_create with public guest access"""
@@ -3106,7 +3106,7 @@ class TestSheetCollsCreate(
 
     def test_revert(self):
         """Test reverting sheet_colls_create"""
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         self.assertEqual(self.irods.collections.exists(self.sample_path), False)
 
         flow_data = {'colls': [RESULTS_COLL, MISC_FILES_COLL]}
@@ -3115,14 +3115,14 @@ class TestSheetCollsCreate(
         )
         self.build_and_run(flow, force_fail=True)
 
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, False)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, False)
         self.assertEqual(self.irods.collections.exists(self.sample_path), False)
 
     @override_settings(PROJECTROLES_ALLOW_ANONYMOUS=True)
     def test_revert_anon(self):
         """Test reverting with anonymous access"""
-        self.assertEqual(self.investigation.irods_status, False)
+        self.assertEqual(self.inv.irods_status, False)
         self.assertEqual(self.irods.collections.exists(self.sample_path), False)
         self.assertIsNone(self.irods_backend.get_ticket(self.irods, TICKET_STR))
 
@@ -3135,8 +3135,8 @@ class TestSheetCollsCreate(
         )
         self.build_and_run(flow, force_fail=True)
 
-        self.investigation.refresh_from_db()
-        self.assertEqual(self.investigation.irods_status, False)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.irods_status, False)
         self.assertEqual(self.irods.collections.exists(self.sample_path), False)
         self.assertIsNone(self.irods_backend.get_ticket(self.irods, TICKET_STR))
 
@@ -3157,8 +3157,8 @@ class TestSheetDelete(
         )
         self.project_group = self.irods_backend.get_group_name(self.project)
         self.project_path = self.irods_backend.get_path(self.project)
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         self.sample_path = self.irods_backend.get_sample_path(self.project)
         self.set_flow_kw()
@@ -3202,7 +3202,7 @@ class TestSheetDelete(
                 project=self.project, active=True
             ).first()
         )
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assertEqual(self.irods.collections.exists(self.sample_path), True)
 
         flow = self.taskflow.get_flow(
@@ -3225,7 +3225,7 @@ class TestSheetDelete(
                 project=self.project, active=True
             ).first()
         )
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.assertEqual(self.irods.collections.exists(self.sample_path), True)
         # Create landing zone
         zone = self.make_landing_zone(

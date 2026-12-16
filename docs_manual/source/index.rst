@@ -109,9 +109,9 @@ Table of Contents
     :name: external_tools
     :titlesonly:
 
+    ext_tool_mango
     ext_tool_igv_setup
     ext_tool_igv_opening
-    ext_tool_mango
     ext_tool_cyberduck
     ext_tool_winscp
 

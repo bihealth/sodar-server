@@ -76,11 +76,11 @@ class TestZoneIrodsListRetrieveAjaxView(
             owner=self.user_owner,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create landing zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,
@@ -340,11 +340,11 @@ class TestZoneChecksumStatusRetrieveAjaxView(
             owner=self.user_owner,
         )
         # Import investigation
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
         # Create iRODS collections
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         # Create landing zone
         self.zone = self.make_landing_zone(
             title=ZONE_TITLE,

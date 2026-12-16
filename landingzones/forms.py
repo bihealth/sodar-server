@@ -3,6 +3,7 @@
 from django import forms
 
 # Projectroles dependency
+from projectroles.forms import EMPTY_CHOICE_LABEL
 from projectroles.models import Project
 from projectroles.plugins import PluginAPI
 
@@ -84,7 +85,9 @@ class LandingZoneForm(forms.ModelForm):
 
         # Get options for configuration
         self.fields['configuration'].widget = forms.Select()
-        self.fields['configuration'].widget.choices = [(None, '--------------')]
+        self.fields['configuration'].widget.choices = [
+            (None, EMPTY_CHOICE_LABEL)
+        ]
         for plugin in config_plugins:
             self.fields['configuration'].widget.choices.append(
                 (plugin.config_name, plugin.config_display_name)

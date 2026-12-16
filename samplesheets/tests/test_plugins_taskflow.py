@@ -107,10 +107,10 @@ class SamplesheetsPluginTaskflowTestBase(
 
     def _set_up_investigation(self):
         """Set up investigation with iRODS collections"""
-        self.investigation = self.import_isa_from_file(SHEET_PATH, self.project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, self.project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
 
     def setUp(self):
         super().setUp()
@@ -397,10 +397,10 @@ class TestPerformProjectSync(
         """
         if not project:
             project = self.project
-        self.investigation = self.import_isa_from_file(SHEET_PATH, project)
-        self.study = self.investigation.studies.first()
+        self.inv = self.import_isa_from_file(SHEET_PATH, project)
+        self.study = self.inv.studies.first()
         self.assay = self.study.assays.first()
-        self.make_irods_colls(self.investigation)
+        self.make_irods_colls(self.inv)
         self.misc_path = iRODSPath(
             self.irods_backend.get_path(self.assay), MISC_FILES_COLL
         )
@@ -983,12 +983,10 @@ class TestSearch(SamplesheetsPluginTaskflowTestBase):
         self.make_assignment_taskflow(
             self.project2, self.user, self.role_delegate
         )
-        self.investigation2 = self.import_isa_from_file(
-            SHEET_PATH, self.project2
-        )
-        self.study2 = self.investigation2.studies.first()
+        self.inv2 = self.import_isa_from_file(SHEET_PATH, self.project2)
+        self.study2 = self.inv2.studies.first()
         self.assay2 = self.study2.assays.first()
-        self.make_irods_colls(self.investigation2)
+        self.make_irods_colls(self.inv2)
         self.misc_path2 = iRODSPath(
             self.irods_backend.get_path(self.assay2), MISC_FILES_COLL
         )
