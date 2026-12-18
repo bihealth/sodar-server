@@ -8,6 +8,14 @@ list of changes in current and previous releases, see the
 :ref:`full changelog<sodar_changelog>`.
 
 
+v1.4.1 (WIP)
+============
+
+Release for minor updates, maintenance and bug fixes.
+
+- Add shared data set list view managing user column
+
+
 v1.4.0 (2026-12-16)
 ===================
 

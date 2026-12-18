@@ -1,51 +1,58 @@
+#sodar-sd-table thead tr th:nth-child(2),
 #sodar-sd-table tbody tr td:nth-child(2) {
   width: 250px;
   word-wrap: break-word;
 }
 #sodar-sd-table thead tr th:nth-child(3),
 #sodar-sd-table tbody tr td:nth-child(3) {
-  white-space: nowrap;
-  width: 175px;
+  width:150px;
+  max-width: 200px;
+  word-wrap: nowrap;
 }
 #sodar-sd-table thead tr th:nth-child(4),
 #sodar-sd-table tbody tr td:nth-child(4) {
   white-space: nowrap;
-  width: 135px;
+  width: 175px;
 }
 #sodar-sd-table thead tr th:nth-child(5),
 #sodar-sd-table tbody tr td:nth-child(5) {
+  white-space: nowrap;
+  width: 135px;
+}
+#sodar-sd-table thead tr th:nth-child(6),
+#sodar-sd-table tbody tr td:nth-child(6) {
   width: 65px;
   max-width: 65px;
   white-space: nowrap;
 }
-#sodar-sd-table thead tr th:nth-child(6),
-#sodar-sd-table tbody tr td:nth-child(6) {
+#sodar-sd-table thead tr th:nth-child(7),
+#sodar-sd-table tbody tr td:nth-child(7) {
   text-align: right;
   width: 70px;
   max-width: 70px;
 }
 /* Responsive modifications */
-@media screen and (max-width: 1300px) {
-  #sodar-sd-table thead tr th:nth-child(3),
-  #sodar-sd-table tbody tr td:nth-child(3) {
-    display: none;
-  }
-}
-@media screen and (max-width: 1100px) {
-  #sodar-sd-table thead tr th:nth-child(2),
-  #sodar-sd-table tbody tr td:nth-child(2) {
-    display: none;
-  }
-}
-@media screen and (max-width: 950px) {
-  #sodar-sd-table thead tr th:nth-child(3),
-  #sodar-sd-table tbody tr td:nth-child(3) {
-    display: none;
-  }
-}
-@media screen and (max-width: 800px) {
+@media screen and (max-width: 1350px) {
   #sodar-sd-table thead tr th:nth-child(4),
   #sodar-sd-table tbody tr td:nth-child(4) {
+    display: none;
+  }
+}
+@media screen and (max-width: 1200px) {
+  #sodar-sd-table thead tr th:nth-child(3),
+  #sodar-sd-table tbody tr td:nth-child(3) {
+    display: none;
+  }
+}
+@media screen and (max-width: 1000px) {
+  #sodar-sd-table thead tr th:nth-child(5),
+  #sodar-sd-table tbody tr td:nth-child(5) {
+    display: none;
+  }
+}
+@media screen and (max-width: 850px) {
+  #sodar-sd-table thead tr th:nth-child(2),
+  #sodar-sd-table tbody tr td:nth-child(2) {
     display: none;
   }
 }

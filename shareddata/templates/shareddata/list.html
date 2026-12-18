@@ -40,12 +40,13 @@
              data-status-url="{% url 'shareddata:ajax_status' %}">
         <thead>
           <tr>
-            <th class="sodar-sd-list-header-title">Data Set</th>
-            <th class="sodar-sd-list-header-cat">Category</th>
-            <th class="sodar-sd-list-header-date">Validated</th>
-            <th class="sodar-sd-list-header-status">Status</th>
-            <th class="sodar-sd-list-header-irods">Files</th>
-            <th class="sodar-sd-list-header-edit"></th>
+            <th class="sodar-sd-list-th-title">Data Set</th>
+            <th class="sodar-sd-list-th-cat">Category</th>
+            <th class="sodar-sd-list-th-manage">Managing User</th>
+            <th class="sodar-sd-list-th-date">Validated</th>
+            <th class="sodar-sd-list-th-status">Status</th>
+            <th class="sodar-sd-list-th-irods">Files</th>
+            <th class="sodar-sd-list-th-edit"></th>
           </tr>
         </thead>
         <tbody>
@@ -55,7 +56,7 @@
           {% if object_list.count == 0 %}
             <td class="bg-faded font-italic text-center"
                 id="sodar-sd-list-td-empty"
-                colspan="6">
+                colspan="7">
               No data sets created.
             </td>
           {% endif %}

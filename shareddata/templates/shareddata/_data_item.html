@@ -1,4 +1,5 @@
 {% load rules %}
+{% load projectroles_common_tags %}
 {% if irods_backend_enabled %}
   {% load irodsbackend_tags %}
 {% endif %}
@@ -15,6 +16,14 @@
   </td>
   <td class="sodar-sd-list-td-cat">
     {{ data_set.category.name }}
+  </td>
+  <td class="sodar-sd-list-td-manage {% if not data_set.manage_user %}text-muted{% endif %}">
+    {% if data_set.manage_user %}
+      {% get_user_html data_set.manage_user request as manage_user_html %}
+      {{ manage_user_html|safe }}
+    {% else %}
+      N/A
+    {% endif %}
   </td>
   <td class="sodar-sd-list-td-date {% if not data_set.date_validate %}text-muted{% endif %}">
     {% if data_set.date_validate %}

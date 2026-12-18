@@ -26,6 +26,7 @@ plugin_api = PluginAPI()
 CREATE_BTN_ID = 'sodar-sd-set-btn-create'
 ROW_CLASS = 'sodar-sd-list-row'
 EMPTY_TD_CLASS = 'sodar-sd-list-td-empty'
+MANAGE_TD_CLASS = 'sodar-sd-list-td-manage'
 DATE_TD_CLASS = 'sodar-sd-list-td-date'
 STATUS_TD_CLASS = 'sodar-sd-list-td-status'
 # INFO_ICON_CLASS = 'sodar-sd-list-icon-info'
@@ -72,7 +73,7 @@ class TestSharedDataSetListView(ShareddataUITestBase):
         rows = self.selenium.find_elements(By.CLASS_NAME, ROW_CLASS)
         self.assertEqual(len(rows), 1)
         cols = rows[0].find_elements(By.TAG_NAME, 'td')
-        self.assertEqual(len(cols), 6)
+        self.assertEqual(len(cols), 7)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.ID, EMPTY_TD_CLASS)
 
@@ -84,7 +85,7 @@ class TestSharedDataSetListView(ShareddataUITestBase):
         rows = self.selenium.find_elements(By.CLASS_NAME, ROW_CLASS)
         self.assertEqual(len(rows), 1)
         cols = rows[0].find_elements(By.TAG_NAME, 'td')
-        self.assertEqual(len(cols), 6)
+        self.assertEqual(len(cols), 7)
         with self.assertRaises(NoSuchElementException):
             self.selenium.find_element(By.CLASS_NAME, EDIT_DROPDOWN_CLASS)
 
@@ -96,7 +97,7 @@ class TestSharedDataSetListView(ShareddataUITestBase):
         rows = self.selenium.find_elements(By.CLASS_NAME, ROW_CLASS)
         self.assertEqual(len(rows), 1)
         cols = rows[0].find_elements(By.TAG_NAME, 'td')
-        self.assertEqual(len(cols), 6)
+        self.assertEqual(len(cols), 7)
         self.assertIsNotNone(
             self.selenium.find_element(By.CLASS_NAME, EDIT_DROPDOWN_CLASS)
         )
@@ -106,6 +107,26 @@ class TestSharedDataSetListView(ShareddataUITestBase):
         self.data_set.delete()
         self.login_and_redirect(self.superuser, self.url)
         self.assertIsNotNone(self.selenium.find_element(By.ID, EMPTY_TD_CLASS))
+
+    def test_manage_user(self):
+        """Test manage_user rendering"""
+        self.login_and_redirect(self.superuser, self.url)
+        self.assertIsNotNone(self.selenium.find_element(By.ID, CREATE_BTN_ID))
+        cell = self.selenium.find_element(By.CLASS_NAME, MANAGE_TD_CLASS)
+        self.assertNotIn('text-muted', cell.get_attribute('class'))
+        self.assertEqual(
+            cell.find_element(By.TAG_NAME, 'a').text, self.manage_user.username
+        )
+
+    def test_manage_user_unset(self):
+        """Test manage_user rendering with no user"""
+        self.data_set.manage_user = None
+        self.data_set.save()
+        self.login_and_redirect(self.superuser, self.url)
+        self.assertIsNotNone(self.selenium.find_element(By.ID, CREATE_BTN_ID))
+        cell = self.selenium.find_element(By.CLASS_NAME, MANAGE_TD_CLASS)
+        self.assertIn('text-muted', cell.get_attribute('class'))
+        self.assertEqual(cell.text, 'N/A')
 
     def test_status_init(self):
         """Test status rendering for init status"""
